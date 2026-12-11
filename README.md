@@ -24,8 +24,9 @@ The same folder drops straight onto GitHub Pages as-is.)
 
 ## Art direction
 
-Flat storybook style (Sai's reference, Dec 11, 2026): bright orange Hanuman with
-yellow cap, red U tilak and red dhoti against a deep green flat jungle. Contrast
+Storybook design with painterly depth (Sai's reference, Dec 11, 2026): bright orange
+Hanuman with yellow cap, red U tilak and red dhoti, soft shading and rim light,
+against a deep green jungle with mist and light rays. Not flat. Contrast
 rule still holds: he is always the warmest, brightest thing on screen.
 
 ## Controls

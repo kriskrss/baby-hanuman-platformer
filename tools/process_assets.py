@@ -24,16 +24,16 @@ CROPS = {
     "hanuman-attack": ("concept/baby-hanuman-sheet.webp", 0.30, 0.53, 0.70, 0.86),
     "hanuman-hurt":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.61, 0.99, 0.87),
     # Jungle props / enemies (flat storybook sheet, two rows, portrait)
-    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.00, 0.26, 0.24, 0.43),
-    "cobra":       ("concept/jungle-props-sheet.webp", 0.24, 0.23, 0.42, 0.44),
-    "bee":         ("concept/jungle-props-sheet.webp", 0.42, 0.26, 0.59, 0.41),
-    "langur":      ("concept/jungle-props-sheet.webp", 0.59, 0.24, 0.78, 0.43),
-    "vine":        ("concept/jungle-props-sheet.webp", 0.80, 0.19, 0.97, 0.50),
-    "stone-platform": ("concept/jungle-props-sheet.webp", 0.00, 0.57, 0.22, 0.74),
-    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.23, 0.57, 0.41, 0.74),
-    "mango":       ("concept/jungle-props-sheet.webp", 0.41, 0.57, 0.58, 0.74),
-    "lotus":       ("concept/jungle-props-sheet.webp", 0.58, 0.59, 0.80, 0.73),
-    "temple-door": ("concept/jungle-props-sheet.webp", 0.80, 0.52, 0.99, 0.77),
+    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.0, 0.13, 0.25, 0.42),
+    "cobra":       ("concept/jungle-props-sheet.webp", 0.25, 0.13, 0.42, 0.43),
+    "bee":         ("concept/jungle-props-sheet.webp", 0.42, 0.14, 0.6, 0.39),
+    "langur":      ("concept/jungle-props-sheet.webp", 0.6, 0.14, 0.8, 0.43),
+    "vine":        ("concept/jungle-props-sheet.webp", 0.8, 0.09, 0.97, 0.46),
+    "stone-platform": ("concept/jungle-props-sheet.webp", 0.0, 0.52, 0.24, 0.82),
+    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.24, 0.52, 0.43, 0.82),
+    "mango":       ("concept/jungle-props-sheet.webp", 0.43, 0.53, 0.59, 0.81),
+    "lotus":       ("concept/jungle-props-sheet.webp", 0.59, 0.55, 0.79, 0.81),
+    "temple-door": ("concept/jungle-props-sheet.webp", 0.79, 0.49, 0.99, 0.84),
 }
 
 
@@ -104,14 +104,17 @@ def main() -> None:
 
 
 def cut_run_cycle() -> None:
-    """8-frame run cycle sheet -> hanuman-run-0..7.png, baseline-aligned."""
+    """12-frame run cycle sheet (2 rows of 6) -> hanuman-run-0..11.png."""
     img = key_out(Image.open(ROOT / "assets/concept/baby-hanuman-run-cycle.webp"))
     w, h = img.size
     frames = []
-    for i in range(8):
-        cell = drop_edge_slivers(img.crop((round(i * w / 8), 0, round((i + 1) * w / 8), h)))
-        bbox = cell.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
-        frames.append(cell.crop(bbox) if bbox else cell)
+    for row, (ry0, ry1) in enumerate([(0.17, 0.43), (0.52, 0.78)]):
+        for col in range(6):
+            cell = drop_edge_slivers(img.crop((
+                round(col * w / 6), round(ry0 * h),
+                round((col + 1) * w / 6), round(ry1 * h))))
+            bbox = cell.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+            frames.append(cell.crop(bbox) if bbox else cell)
     cw = max(f.width for f in frames)
     ch = max(f.height for f in frames)
     for i, f in enumerate(frames):

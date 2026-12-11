@@ -15,7 +15,7 @@ const SPRITE_NAMES = [
   "hanuman-idle", "hanuman-run", "hanuman-jump", "hanuman-fall",
   "hanuman-attack", "hanuman-hurt", "thorn-vine", "cobra", "bee", "langur",
   "vine", "stone-platform", "diya-shrine", "mango", "lotus", "temple-door",
-  ...Array.from({ length: 8 }, (_, i) => `hanuman-run-${i}`),
+  ...Array.from({ length: 12 }, (_, i) => `hanuman-run-${i}`),
 ];
 let assetsReady = false;
 (function loadAssets() {
@@ -491,10 +491,10 @@ function updatePlayer(dt) {
   const L = game.level;
   p.animTime += dt;
   if (p.grounded) {
-    const prevFrame = Math.floor(p.runPhase) % 8;
-    p.runPhase += Math.abs(p.vx) * dt / 15;  // fast small steps for a small character
-    const frame = Math.floor(p.runPhase) % 8;
-    if (frame !== prevFrame && (frame === 0 || frame === 4) && Math.abs(p.vx) > 120) {
+    const prevFrame = Math.floor(p.runPhase) % 12;
+    p.runPhase += Math.abs(p.vx) * dt / 11;  // 12 frames, fast small steps
+    const frame = Math.floor(p.runPhase) % 12;
+    if (frame !== prevFrame && (frame === 0 || frame === 6) && Math.abs(p.vx) > 120) {
       // footfall dust: plants him in the world
       burst(p.x + p.w / 2 - p.facing * 10, p.y + p.h - 2, 3, "#b9c9a8", 55, 2.4, 130);
     }
@@ -890,7 +890,7 @@ function drawBackground(camX) {
     let off = -(camX * 0.32) % (w * 2);
     if (off > 0) off -= w * 2;
     ctx.save();
-    try { ctx.filter = "saturate(0.92) brightness(0.88) contrast(0.98)"; } catch (e) {}
+    try { ctx.filter = "saturate(0.82) brightness(0.80) contrast(0.97)"; } catch (e) {}
     for (let x = off, i = 0; x < VIEW_W; x += w, i++) {
       ctx.save();
       if (i % 2 === 1) { ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(bg, 0, 0, w, VIEW_H); }
@@ -901,9 +901,9 @@ function drawBackground(camX) {
   }
   // Cool teal dimming wash: pushes the jungle back, Hanuman pops forward
   const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  grad.addColorStop(0, "rgba(6, 44, 48, 0.16)");
-  grad.addColorStop(0.65, "rgba(5, 36, 38, 0.20)");
-  grad.addColorStop(1, "rgba(3, 26, 28, 0.30)");
+  grad.addColorStop(0, "rgba(6, 44, 48, 0.26)");
+  grad.addColorStop(0.65, "rgba(5, 36, 38, 0.32)");
+  grad.addColorStop(1, "rgba(3, 26, 28, 0.46)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
@@ -1314,7 +1314,7 @@ function drawPlayer(camX) {
   else if (p.swinging) { sprite = "hanuman-jump"; height = 96; }
   else if (!p.grounded) sprite = p.vy < 60 ? "hanuman-jump" : "hanuman-fall";
   else if (Math.abs(p.vx) > 30)
-    sprite = `hanuman-run-${Math.floor(p.runPhase) % 8}`;
+    sprite = `hanuman-run-${Math.floor(p.runPhase) % 12}`;
   else if (p.healTimer > 0) sprite = "hanuman-hurt";
   const bob = sprite === "hanuman-idle" ? Math.sin(p.animTime * 2.4) * 2 : 0;
   // Lean into the run/dash and stretch a touch in the air: fluid, not sliding
@@ -1328,6 +1328,11 @@ function drawPlayer(camX) {
   ctx.scale(2 - stretch, stretch);
   ctx.translate(-cx, -(feet + 4));
   drawSprite(sprite, cx, feet + 4 + bob, height, p.facing < 0, blink ? 0.45 : 1);
+  if (sprite.startsWith("hanuman-run-") && !blink) {
+    const frac = p.runPhase - Math.floor(p.runPhase);
+    const next = `hanuman-run-${(Math.floor(p.runPhase) + 1) % 12}`;
+    drawSprite(next, cx, feet + 4 + bob, height, p.facing < 0, frac * 0.55);
+  }
   ctx.restore();
 
   // Attack arc swoosh
