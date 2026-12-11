@@ -1316,10 +1316,18 @@ function drawPlayer(camX) {
   else if (Math.abs(p.vx) > 30)
     sprite = `hanuman-run-${Math.floor(p.runPhase) % 12}`;
   else if (p.healTimer > 0) sprite = "hanuman-hurt";
-  const bob = sprite === "hanuman-idle" ? Math.sin(p.animTime * 2.4) * 2 : 0;
-  // Lean into the run/dash and stretch a touch in the air: fluid, not sliding
-  const lean = clamp(p.vx * 0.00016, -0.09, 0.09) + (p.dashTimer > 0 ? p.facing * 0.12 : 0);
-  const stretch = p.grounded ? 1 : clamp(1 + Math.abs(p.vy) * 0.00006, 1, 1.07);
+  const running = sprite.startsWith("hanuman-run-");
+  const cycle = p.runPhase / 12 * Math.PI * 2;   // one full stride cycle
+  // Body bob: rises between footfalls (frames 0 and 6), settles on each step
+  const bob = running ? -Math.abs(Math.sin(cycle)) * 4.5
+    : sprite === "hanuman-idle" ? Math.sin(p.animTime * 2.4) * 2 : 0;
+  // Lean into the run/dash, plus a gentle rock synced to the stride
+  const lean = clamp(p.vx * 0.00034, -0.16, 0.16)
+    + (p.dashTimer > 0 ? p.facing * 0.14 : 0)
+    + (running ? Math.sin(cycle) * 0.035 * p.facing : 0);
+  // Squash on footfall, stretch at the top of the bob and in the air
+  const stretch = running ? 1 + Math.abs(Math.sin(cycle)) * 0.035 - 0.02
+    : p.grounded ? 1 : clamp(1 + Math.abs(p.vy) * 0.00006, 1, 1.07);
 
   ctx.save();
   try { ctx.filter = "saturate(1.18) brightness(1.06)"; } catch (e) {}
