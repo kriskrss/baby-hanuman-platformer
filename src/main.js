@@ -1523,6 +1523,7 @@ function pollGamepad() {
     joyPointers.delete(id);
     if (joyPointers.size === 0) {
       joyBase.classList.remove("active");
+      joyBase.style.left = ""; joyBase.style.top = ""; joyBase.style.bottom = "";
       joyKnob.style.transform = "";
       heldBy.touch.delete("left"); heldBy.touch.delete("right");
       heldBy.touch.delete("down");
@@ -1533,9 +1534,14 @@ function pollGamepad() {
     e.preventDefault(); AudioSys.init();
     joyZone.setPointerCapture(e.pointerId);
     const rect = layer.getBoundingClientRect();
+    const zone = joyZone.getBoundingClientRect();
+    const half = joyBase.offsetWidth / 2 || 48;
     joyPointers.set(e.pointerId, { ox: e.clientX, oy: e.clientY });
-    joyBase.style.left = `${e.clientX - rect.left - 62}px`;
-    joyBase.style.top = `${e.clientY - rect.top - 62}px`;
+    const bx = clamp(e.clientX - rect.left, half + 4, rect.width - half - 4);
+    const by = clamp(e.clientY - rect.top, half + 4, rect.height - half - 4);
+    joyBase.style.bottom = "auto";
+    joyBase.style.left = `${bx - (zone.left - rect.left) - half}px`;
+    joyBase.style.top = `${by - (zone.top - rect.top) - half}px`;
     joyBase.classList.add("active");
     joyVector(0, 0);
   });
