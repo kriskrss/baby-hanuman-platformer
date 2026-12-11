@@ -16,24 +16,24 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # name -> (sheet, x0, y0, x1, y1) as fractions of sheet size
 CROPS = {
-    # Baby Hanuman poses (flat storybook sheet, 3 x 2 grid, portrait)
-    "hanuman-idle":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.16, 0.32, 0.48),
-    "hanuman-run":    ("concept/baby-hanuman-sheet.webp", 0.30, 0.18, 0.68, 0.47),
-    "hanuman-jump":   ("concept/baby-hanuman-sheet.webp", 0.64, 0.11, 0.99, 0.46),
-    "hanuman-fall":   ("concept/baby-hanuman-sheet.webp", 0.01, 0.56, 0.34, 0.86),
-    "hanuman-attack": ("concept/baby-hanuman-sheet.webp", 0.30, 0.53, 0.70, 0.86),
-    "hanuman-hurt":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.61, 0.99, 0.87),
-    # Jungle props / enemies (flat storybook sheet, two rows, portrait)
-    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.0, 0.13, 0.25, 0.42),
-    "cobra":       ("concept/jungle-props-sheet.webp", 0.25, 0.13, 0.42, 0.43),
-    "bee":         ("concept/jungle-props-sheet.webp", 0.42, 0.14, 0.6, 0.39),
-    "langur":      ("concept/jungle-props-sheet.webp", 0.6, 0.14, 0.8, 0.43),
-    "vine":        ("concept/jungle-props-sheet.webp", 0.8, 0.09, 0.97, 0.46),
-    "stone-platform": ("concept/jungle-props-sheet.webp", 0.0, 0.52, 0.24, 0.82),
-    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.24, 0.52, 0.43, 0.82),
-    "mango":       ("concept/jungle-props-sheet.webp", 0.43, 0.53, 0.59, 0.81),
-    "lotus":       ("concept/jungle-props-sheet.webp", 0.59, 0.55, 0.79, 0.81),
-    "temple-door": ("concept/jungle-props-sheet.webp", 0.79, 0.49, 0.99, 0.84),
+    # Baby Hanuman poses (3 x 2 grid)
+    "hanuman-idle":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.03, 0.34, 0.50),
+    "hanuman-run":    ("concept/baby-hanuman-sheet.webp", 0.36, 0.03, 0.68, 0.50),
+    "hanuman-jump":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.02, 0.99, 0.50),
+    "hanuman-fall":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.50, 0.35, 0.97),
+    "hanuman-attack": ("concept/baby-hanuman-sheet.webp", 0.35, 0.50, 0.675, 0.97),
+    "hanuman-hurt":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.53, 0.99, 0.97),
+    # Jungle props / enemies (top row, then bottom row)
+    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.00, 0.16, 0.25, 0.45),
+    "cobra":       ("concept/jungle-props-sheet.webp", 0.26, 0.13, 0.42, 0.45),
+    "bee":         ("concept/jungle-props-sheet.webp", 0.44, 0.15, 0.545, 0.285),
+    "langur":      ("concept/jungle-props-sheet.webp", 0.60, 0.13, 0.80, 0.45),
+    "vine":        ("concept/jungle-props-sheet.webp", 0.81, 0.04, 0.95, 0.50),
+    "stone-platform": ("concept/jungle-props-sheet.webp", 0.00, 0.55, 0.25, 0.89),
+    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.24, 0.55, 0.42, 0.89),
+    "mango":       ("concept/jungle-props-sheet.webp", 0.43, 0.58, 0.56, 0.86),
+    "lotus":       ("concept/jungle-props-sheet.webp", 0.575, 0.58, 0.80, 0.86),
+    "temple-door": ("concept/jungle-props-sheet.webp", 0.80, 0.49, 0.99, 0.90),
 }
 
 
@@ -108,7 +108,7 @@ def cut_run_cycle() -> None:
     img = key_out(Image.open(ROOT / "assets/concept/baby-hanuman-run-cycle.webp"))
     w, h = img.size
     frames = []
-    for row, (ry0, ry1) in enumerate([(0.17, 0.43), (0.52, 0.78)]):
+    for row, (ry0, ry1) in enumerate([(0.08, 0.46), (0.50, 0.89)]):
         for col in range(6):
             cell = drop_edge_slivers(img.crop((
                 round(col * w / 6), round(ry0 * h),

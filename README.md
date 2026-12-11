@@ -24,9 +24,9 @@ The same folder drops straight onto GitHub Pages as-is.)
 
 ## Art direction
 
-Storybook design with painterly depth (Sai's reference, Dec 11, 2026): bright orange
-Hanuman with yellow cap, red U tilak and red dhoti, soft shading and rim light,
-against a deep green jungle with mist and light rays. Not flat. Contrast
+Original painterly style (Sai's call, Dec 11, 2026): Hanuman as a human cartoon
+child, golden skin, topknot, red tilak, saffron dhoti, slim curling tail, warm
+gold against the dim teal jungle. Contrast
 rule still holds: he is always the warmest, brightest thing on screen.
 
 ## Controls
