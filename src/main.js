@@ -492,7 +492,7 @@ function updatePlayer(dt) {
   p.animTime += dt;
   if (p.grounded) {
     const prevFrame = Math.floor(p.runPhase) % 8;
-    p.runPhase += Math.abs(p.vx) * dt / 19;  // foot speed matched to ground speed
+    p.runPhase += Math.abs(p.vx) * dt / 15;  // fast small steps for a small character
     const frame = Math.floor(p.runPhase) % 8;
     if (frame !== prevFrame && (frame === 0 || frame === 4) && Math.abs(p.vx) > 120) {
       // footfall dust: plants him in the world
