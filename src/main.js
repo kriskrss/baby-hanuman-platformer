@@ -15,6 +15,7 @@ const SPRITE_NAMES = [
   "hanuman-idle", "hanuman-run", "hanuman-jump", "hanuman-fall",
   "hanuman-attack", "hanuman-hurt", "thorn-vine", "cobra", "bee", "langur",
   "vine", "stone-platform", "diya-shrine", "mango", "lotus", "temple-door",
+  ...Array.from({ length: 8 }, (_, i) => `hanuman-run-${i}`),
 ];
 let assetsReady = false;
 (function loadAssets() {
@@ -266,7 +267,7 @@ function newPlayer(x, y) {
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashCd: 0,
     attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
     iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
-    animTime: 0, safeX: x, safeY: y, deadTimer: 0,
+    animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
   };
 }
 
@@ -489,6 +490,7 @@ function updatePlayer(dt) {
   const p = game.player;
   const L = game.level;
   p.animTime += dt;
+  if (p.grounded) p.runPhase += Math.abs(p.vx) * dt / 44;  // one frame per 44px
   p.iframes = Math.max(0, p.iframes - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.attackCd = Math.max(0, p.attackCd - dt);
@@ -1063,24 +1065,6 @@ function drawWorld() {
     roundRect(x - 26, s.y - 84, 52, 34, 5); ctx.stroke();
     ctx.fillStyle = "#ffd9a0"; ctx.textAlign = "center";
     ctx.fillText("?", x, s.y - 61);
-    if (p && Math.abs(s.x - (p.x + p.w / 2)) < 120 && game.state === "playing") {
-      ctx.font = "15px Georgia, serif";
-      const words = s.text.split(" ");
-      const lines = []; let line = "";
-      for (const w of words) {
-        if (ctx.measureText(line + " " + w).width > 300 && line) { lines.push(line); line = w; }
-        else line = line ? line + " " + w : w;
-      }
-      lines.push(line);
-      const bw = 330, bh = 24 + lines.length * 20;
-      const bx = clamp(x - bw / 2, 8, VIEW_W - bw - 8), by = s.y - 108 - bh;
-      ctx.fillStyle = "rgba(6, 34, 32, 0.88)";
-      roundRect(bx, by, bw, bh, 10); ctx.fill();
-      ctx.strokeStyle = "rgba(255, 196, 110, 0.6)"; ctx.stroke();
-      ctx.fillStyle = "#f3e9d2";
-      lines.forEach((ln, i) => ctx.fillText(ln, bx + bw / 2, by + 28 + i * 20));
-      ctx.font = "600 14px Georgia, serif";
-    }
   }
 
   for (const plat of L.platforms) drawPlatform(plat, camX);
@@ -1232,10 +1216,41 @@ function drawWorld() {
   vg.addColorStop(1, "rgba(2, 18, 18, 0.5)");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
+  drawSignBubble(camX);
   drawHUD();
   if (game.fade > 0) {
     ctx.fillStyle = `rgba(3, 20, 20, ${game.fade * 0.85})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+}
+
+function drawSignBubble(camX) {
+  const L = game.level, p = game.player;
+  if (!p || game.state !== "playing") return;
+  for (const s of L.signs) {
+    if (Math.abs(s.x - (p.x + p.w / 2)) >= 120) continue;
+    const x = s.x - camX;
+    ctx.font = "15px Georgia, serif"; ctx.textAlign = "center";
+    const words = s.text.split(" ");
+    const lines = []; let line = "";
+    for (const w of words) {
+      if (ctx.measureText(line + " " + w).width > 300 && line) { lines.push(line); line = w; }
+      else line = line ? line + " " + w : w;
+    }
+    lines.push(line);
+    const bw = 330, bh = 24 + lines.length * 20;
+    const bx = clamp(x - bw / 2, 8, VIEW_W - bw - 8);
+    const by = Math.max(12, s.y - 108 - bh);
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = "rgba(6, 34, 32, 0.94)";
+    roundRect(bx, by, bw, bh, 10); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255, 196, 110, 0.75)"; ctx.lineWidth = 1.6;
+    roundRect(bx, by, bw, bh, 10); ctx.stroke();
+    ctx.fillStyle = "#f7edd6";
+    lines.forEach((ln, i) => ctx.fillText(ln, bx + bw / 2, by + 28 + i * 20));
+    break;
   }
 }
 
@@ -1290,13 +1305,20 @@ function drawPlayer(camX) {
   if (p.attackTimer > 0) { sprite = "hanuman-attack"; height = 100; }
   else if (p.swinging) { sprite = "hanuman-jump"; height = 96; }
   else if (!p.grounded) sprite = p.vy < 60 ? "hanuman-jump" : "hanuman-fall";
-  else if (Math.abs(p.vx) > 30) sprite = "hanuman-run";
+  else if (Math.abs(p.vx) > 30)
+    sprite = `hanuman-run-${Math.floor(p.runPhase) % 8}`;
   else if (p.healTimer > 0) sprite = "hanuman-hurt";
-  const bob = sprite === "hanuman-run" ? Math.abs(Math.sin(p.animTime * 13)) * -5
-    : sprite === "hanuman-idle" ? Math.sin(p.animTime * 2.4) * 2 : 0;
+  const bob = sprite === "hanuman-idle" ? Math.sin(p.animTime * 2.4) * 2 : 0;
+  // Lean into the run/dash and stretch a touch in the air: fluid, not sliding
+  const lean = clamp(p.vx * 0.00016, -0.09, 0.09) + (p.dashTimer > 0 ? p.facing * 0.12 : 0);
+  const stretch = p.grounded ? 1 : clamp(1 + Math.abs(p.vy) * 0.00006, 1, 1.07);
 
   ctx.save();
   try { ctx.filter = "saturate(1.18) brightness(1.06)"; } catch (e) {}
+  ctx.translate(cx, feet + 4);
+  ctx.rotate(lean);
+  ctx.scale(2 - stretch, stretch);
+  ctx.translate(-cx, -(feet + 4));
   drawSprite(sprite, cx, feet + 4 + bob, height, p.facing < 0, blink ? 0.45 : 1);
   ctx.restore();
 

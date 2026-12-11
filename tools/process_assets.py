@@ -85,5 +85,26 @@ def main() -> None:
         print(f"{name:16s} {crop.width}x{crop.height}")
 
 
+def cut_run_cycle() -> None:
+    """8-frame run cycle sheet -> hanuman-run-0..7.png, baseline-aligned."""
+    img = key_out(Image.open(ROOT / "assets/concept/baby-hanuman-run-cycle.webp"))
+    w, h = img.size
+    frames = []
+    for i in range(8):
+        cell = img.crop((round(i * w / 8), 0, round((i + 1) * w / 8), h))
+        bbox = cell.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+        frames.append(cell.crop(bbox) if bbox else cell)
+    cw = max(f.width for f in frames)
+    ch = max(f.height for f in frames)
+    for i, f in enumerate(frames):
+        canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        canvas.paste(f, ((cw - f.width) // 2, ch - f.height), f)  # feet on one baseline
+        if ch > 420:
+            canvas = canvas.resize((round(cw * 420 / ch), 420), Image.LANCZOS)
+        canvas.save(OUT / f"hanuman-run-{i}.png", optimize=True)
+        print(f"hanuman-run-{i}    {canvas.width}x{canvas.height}")
+
+
 if __name__ == "__main__":
     main()
+    cut_run_cycle()
