@@ -22,6 +22,12 @@ python3 -m http.server 8000
 block audio loading over `file://`, so the little server is the safe route.
 The same folder drops straight onto GitHub Pages as-is.)
 
+## Art direction
+
+Flat storybook style (Sai's reference, Dec 11, 2026): bright orange Hanuman with
+yellow cap, red U tilak and red dhoti against a deep green flat jungle. Contrast
+rule still holds: he is always the warmest, brightest thing on screen.
+
 ## Controls
 
 | Action | Keyboard | Controller (standard mapping) | Touch |
