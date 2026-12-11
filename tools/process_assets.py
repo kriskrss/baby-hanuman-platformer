@@ -8,6 +8,7 @@ non-background pixels inside it.
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "sprites"
@@ -15,24 +16,24 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # name -> (sheet, x0, y0, x1, y1) as fractions of sheet size
 CROPS = {
-    # Baby Hanuman poses (3 x 2 grid)
-    "hanuman-idle":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.03, 0.34, 0.50),
-    "hanuman-run":    ("concept/baby-hanuman-sheet.webp", 0.36, 0.03, 0.68, 0.50),
-    "hanuman-jump":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.02, 0.99, 0.50),
-    "hanuman-fall":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.50, 0.35, 0.97),
-    "hanuman-attack": ("concept/baby-hanuman-sheet.webp", 0.35, 0.50, 0.675, 0.97),
-    "hanuman-hurt":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.53, 0.99, 0.97),
-    # Jungle props / enemies (top row, then bottom row)
-    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.00, 0.16, 0.25, 0.45),
-    "cobra":       ("concept/jungle-props-sheet.webp", 0.26, 0.13, 0.42, 0.45),
-    "bee":         ("concept/jungle-props-sheet.webp", 0.44, 0.15, 0.545, 0.285),
-    "langur":      ("concept/jungle-props-sheet.webp", 0.60, 0.13, 0.80, 0.45),
-    "vine":        ("concept/jungle-props-sheet.webp", 0.81, 0.04, 0.95, 0.50),
-    "stone-platform": ("concept/jungle-props-sheet.webp", 0.00, 0.55, 0.25, 0.89),
-    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.24, 0.55, 0.42, 0.89),
-    "mango":       ("concept/jungle-props-sheet.webp", 0.43, 0.58, 0.56, 0.86),
-    "lotus":       ("concept/jungle-props-sheet.webp", 0.575, 0.58, 0.80, 0.86),
-    "temple-door": ("concept/jungle-props-sheet.webp", 0.80, 0.49, 0.99, 0.90),
+    # Baby Hanuman poses (flat storybook sheet, 3 x 2 grid, portrait)
+    "hanuman-idle":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.16, 0.32, 0.48),
+    "hanuman-run":    ("concept/baby-hanuman-sheet.webp", 0.30, 0.18, 0.68, 0.47),
+    "hanuman-jump":   ("concept/baby-hanuman-sheet.webp", 0.64, 0.11, 0.99, 0.46),
+    "hanuman-fall":   ("concept/baby-hanuman-sheet.webp", 0.01, 0.56, 0.34, 0.86),
+    "hanuman-attack": ("concept/baby-hanuman-sheet.webp", 0.30, 0.53, 0.70, 0.86),
+    "hanuman-hurt":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.61, 0.99, 0.87),
+    # Jungle props / enemies (flat storybook sheet, two rows, portrait)
+    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.00, 0.26, 0.24, 0.43),
+    "cobra":       ("concept/jungle-props-sheet.webp", 0.24, 0.23, 0.42, 0.44),
+    "bee":         ("concept/jungle-props-sheet.webp", 0.42, 0.26, 0.59, 0.41),
+    "langur":      ("concept/jungle-props-sheet.webp", 0.59, 0.24, 0.78, 0.43),
+    "vine":        ("concept/jungle-props-sheet.webp", 0.80, 0.19, 0.97, 0.50),
+    "stone-platform": ("concept/jungle-props-sheet.webp", 0.00, 0.57, 0.22, 0.74),
+    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.23, 0.57, 0.41, 0.74),
+    "mango":       ("concept/jungle-props-sheet.webp", 0.41, 0.57, 0.58, 0.74),
+    "lotus":       ("concept/jungle-props-sheet.webp", 0.58, 0.59, 0.80, 0.73),
+    "temple-door": ("concept/jungle-props-sheet.webp", 0.80, 0.52, 0.99, 0.77),
 }
 
 
@@ -55,6 +56,23 @@ def key_out(img: Image.Image) -> Image.Image:
     return Image.fromarray(out, "RGBA")
 
 
+def drop_edge_slivers(img: Image.Image) -> Image.Image:
+    """Remove tiny neighbour fragments touching a crop edge (sheet bleed)."""
+    arr = np.asarray(img).copy()
+    mask = arr[..., 3] > 24
+    labels, n = ndimage.label(mask)
+    if n <= 1:
+        return img
+    sizes = ndimage.sum(mask, labels, range(1, n + 1))
+    largest = sizes.max()
+    edge = set(np.unique(np.concatenate([
+        labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1]]))) - {0}
+    for i, size in enumerate(sizes, start=1):
+        if i in edge and size < 0.02 * largest:
+            arr[labels == i, 3] = 0
+    return Image.fromarray(arr, "RGBA")
+
+
 def main() -> None:
     sheets = {}
     for name, (sheet, x0, y0, x1, y1) in CROPS.items():
@@ -62,7 +80,7 @@ def main() -> None:
             sheets[sheet] = key_out(Image.open(ROOT / "assets" / sheet))
         img = sheets[sheet]
         w, h = img.size
-        crop = img.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+        crop = drop_edge_slivers(img.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h))))
         bbox = crop.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
         if bbox:
             pad = 6
@@ -91,7 +109,7 @@ def cut_run_cycle() -> None:
     w, h = img.size
     frames = []
     for i in range(8):
-        cell = img.crop((round(i * w / 8), 0, round((i + 1) * w / 8), h))
+        cell = drop_edge_slivers(img.crop((round(i * w / 8), 0, round((i + 1) * w / 8), h)))
         bbox = cell.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
         frames.append(cell.crop(bbox) if bbox else cell)
     cw = max(f.width for f in frames)

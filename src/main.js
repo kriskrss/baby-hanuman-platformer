@@ -890,7 +890,7 @@ function drawBackground(camX) {
     let off = -(camX * 0.32) % (w * 2);
     if (off > 0) off -= w * 2;
     ctx.save();
-    try { ctx.filter = "saturate(0.68) brightness(0.74) contrast(0.96)"; } catch (e) {}
+    try { ctx.filter = "saturate(0.92) brightness(0.88) contrast(0.98)"; } catch (e) {}
     for (let x = off, i = 0; x < VIEW_W; x += w, i++) {
       ctx.save();
       if (i % 2 === 1) { ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(bg, 0, 0, w, VIEW_H); }
@@ -901,9 +901,9 @@ function drawBackground(camX) {
   }
   // Cool teal dimming wash: pushes the jungle back, Hanuman pops forward
   const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  grad.addColorStop(0, "rgba(6, 44, 48, 0.34)");
-  grad.addColorStop(0.65, "rgba(5, 36, 38, 0.42)");
-  grad.addColorStop(1, "rgba(3, 26, 28, 0.58)");
+  grad.addColorStop(0, "rgba(6, 44, 48, 0.16)");
+  grad.addColorStop(0.65, "rgba(5, 36, 38, 0.20)");
+  grad.addColorStop(1, "rgba(3, 26, 28, 0.30)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
