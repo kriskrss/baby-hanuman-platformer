@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Baby Hanuman: Jungle of Kishkindha</title>
+<meta name="description" content="A hand-drawn 2D platformer. Baby Hanuman leaps through the jungles of Kishkindha with his gada, chasing the Sun-Mango.">
+<link rel="icon" href="assets/sprites/mango.png">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main id="wrap">
+  <div id="stage">
+    <canvas id="game" width="960" height="540" aria-label="Baby Hanuman platformer game"></canvas>
+
+    <div id="title" class="overlay">
+      <div class="panel">
+        <p class="kicker">A tiny leap through Kishkindha</p>
+        <h1>Baby Hanuman</h1>
+        <p class="sub">Jungle of Kishkindha</p>
+        <p class="story">Little Hanuman has spotted a mango glowing like the sun,
+          deep past the thorn hollow, the lotus pond and the old temple door.
+          Leap, swing, bonk — and bring it home.</p>
+        <div class="controls">
+          <span><b>A / D</b> or <b>&larr; &rarr;</b> run</span>
+          <span><b>Space / W</b> jump (hold = higher)</span>
+          <span><b>J / X</b> gada swing</span>
+          <span><b>Shift / K</b> tail dash</span>
+          <span><b>E</b> pick up / throw boulder</span>
+          <span><b>F</b> heal with prana</span>
+          <span><b>P</b> pause &nbsp; <b>R</b> restart &nbsp; <b>M</b> mute</span>
+          <span class="wide"><b>Controller:</b> stick / D-pad move &middot; A jump &middot;
+            X gada &middot; B or RB dash &middot; Y heal &middot; LB lift boulder &middot; Start pause</span>
+          <span class="wide"><b>Touch:</b> left thumbstick, buttons on the right</span>
+        </div>
+        <button id="startBtn" type="button">Begin the leap</button>
+        <p class="hint">Sound on for the bansuri. Headphones recommended.</p>
+      </div>
+    </div>
+
+    <div id="win" class="overlay hidden">
+      <div class="panel">
+        <p class="kicker">The Sun-Mango is yours</p>
+        <h1>Well leapt, little one</h1>
+        <p class="story" id="winStats"></p>
+        <button id="againBtn" type="button">Leap again</button>
+      </div>
+    </div>
+
+    <div id="paused" class="overlay hidden">
+      <div class="panel small">
+        <h1>Paused</h1>
+        <p class="story">Press <b>P</b> to keep leaping.</p>
+      </div>
+    </div>
+
+    <div id="rotateHint">Rotate your phone sideways for the full jungle</div>
+
+    <div id="touch" aria-hidden="true">
+      <div id="joyZone">
+        <div id="joyBase"><div id="joyKnob"></div></div>
+      </div>
+      <div id="touchButtons">
+        <button data-key="heal" class="tbtn small" type="button">Heal</button>
+        <button data-key="pickup" class="tbtn small" type="button">Lift</button>
+        <button data-key="dash" class="tbtn" type="button">Dash</button>
+        <button data-key="attack" class="tbtn" type="button">Gada</button>
+        <button data-key="jump" class="tbtn big" type="button">Jump</button>
+      </div>
+      <button data-key="pause" id="touchPause" type="button" aria-label="Pause">&#10073;&#10073;</button>
+    </div>
+  </div>
+  <footer>
+    Baby Hanuman: Jungle of Kishkindha &middot; one level, hand-drawn jungle,
+    original bansuri-and-tabla theme &middot; <b>M</b> mutes
+  </footer>
+</main>
+<script src="src/main.js"></script>
+</body>
+</html>

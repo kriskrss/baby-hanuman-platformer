@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Cut generated concept sheets (solid dark-teal background) into transparent sprites.
+
+Alpha comes from colour distance to the sheet background, so soft edges survive.
+Each sprite is a hand-picked crop box (fractions of the sheet) tightened to the
+non-background pixels inside it.
+"""
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "sprites"
+OUT.mkdir(parents=True, exist_ok=True)
+
+# name -> (sheet, x0, y0, x1, y1) as fractions of sheet size
+CROPS = {
+    # Baby Hanuman poses (3 x 2 grid)
+    "hanuman-idle":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.03, 0.34, 0.50),
+    "hanuman-run":    ("concept/baby-hanuman-sheet.webp", 0.36, 0.03, 0.68, 0.50),
+    "hanuman-jump":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.02, 0.99, 0.50),
+    "hanuman-fall":   ("concept/baby-hanuman-sheet.webp", 0.02, 0.50, 0.35, 0.97),
+    "hanuman-attack": ("concept/baby-hanuman-sheet.webp", 0.35, 0.50, 0.675, 0.97),
+    "hanuman-hurt":   ("concept/baby-hanuman-sheet.webp", 0.70, 0.53, 0.99, 0.97),
+    # Jungle props / enemies (top row, then bottom row)
+    "thorn-vine":  ("concept/jungle-props-sheet.webp", 0.00, 0.16, 0.25, 0.45),
+    "cobra":       ("concept/jungle-props-sheet.webp", 0.26, 0.13, 0.42, 0.45),
+    "bee":         ("concept/jungle-props-sheet.webp", 0.44, 0.15, 0.545, 0.285),
+    "langur":      ("concept/jungle-props-sheet.webp", 0.60, 0.13, 0.80, 0.45),
+    "vine":        ("concept/jungle-props-sheet.webp", 0.81, 0.04, 0.95, 0.50),
+    "stone-platform": ("concept/jungle-props-sheet.webp", 0.00, 0.55, 0.25, 0.89),
+    "diya-shrine": ("concept/jungle-props-sheet.webp", 0.24, 0.55, 0.42, 0.89),
+    "mango":       ("concept/jungle-props-sheet.webp", 0.43, 0.58, 0.56, 0.86),
+    "lotus":       ("concept/jungle-props-sheet.webp", 0.575, 0.58, 0.80, 0.86),
+    "temple-door": ("concept/jungle-props-sheet.webp", 0.80, 0.49, 0.99, 0.90),
+}
+
+
+def key_out(img: Image.Image) -> Image.Image:
+    """Make the solid teal sheet background transparent."""
+    arr = np.asarray(img.convert("RGB")).astype(np.int16)
+    bg = np.median(np.concatenate([
+        arr[:8, :8].reshape(-1, 3), arr[:8, -8:].reshape(-1, 3),
+        arr[-8:, :8].reshape(-1, 3), arr[-8:, -8:].reshape(-1, 3),
+    ]), axis=0)
+    dist = np.sqrt(((arr - bg) ** 2).sum(axis=2))
+    # 18 -> fully transparent, 70 -> fully opaque, feather between
+    alpha = np.clip((dist - 18) / 52.0, 0, 1)
+    # Un-multiply the teal fringe on semi-transparent edge pixels
+    rgb = arr.astype(np.float32)
+    a = alpha[..., None]
+    safe = np.maximum(a, 0.15)
+    rgb = np.where(a > 0.02, (rgb - bg * (1 - a)) / safe, rgb)
+    out = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def main() -> None:
+    sheets = {}
+    for name, (sheet, x0, y0, x1, y1) in CROPS.items():
+        if sheet not in sheets:
+            sheets[sheet] = key_out(Image.open(ROOT / "assets" / sheet))
+        img = sheets[sheet]
+        w, h = img.size
+        crop = img.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+        bbox = crop.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+        if bbox:
+            pad = 6
+            bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
+                    min(crop.width, bbox[2] + pad), min(crop.height, bbox[3] + pad))
+            crop = crop.crop(bbox)
+        # Sprites render at ~100-200px; 420px tall is plenty and keeps the repo light
+        if crop.height > 420:
+            crop = crop.resize((round(crop.width * 420 / crop.height), 420),
+                               Image.LANCZOS)
+        if name == "mango":
+            yy, xx = np.mgrid[0:crop.height, 0:crop.width]
+            r = np.sqrt(((xx - crop.width / 2) / (crop.width / 2)) ** 2 +
+                        ((yy - crop.height / 2) / (crop.height / 2)) ** 2)
+            fade = np.clip((1.0 - r) / 0.35, 0, 1)
+            arr = np.asarray(crop).astype(np.float32)
+            arr[..., 3] *= fade
+            crop = Image.fromarray(arr.astype(np.uint8), "RGBA")
+        crop.save(OUT / f"{name}.png", optimize=True)
+        print(f"{name:16s} {crop.width}x{crop.height}")
+
+
+if __name__ == "__main__":
+    main()
