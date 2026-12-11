@@ -490,7 +490,15 @@ function updatePlayer(dt) {
   const p = game.player;
   const L = game.level;
   p.animTime += dt;
-  if (p.grounded) p.runPhase += Math.abs(p.vx) * dt / 44;  // one frame per 44px
+  if (p.grounded) {
+    const prevFrame = Math.floor(p.runPhase) % 8;
+    p.runPhase += Math.abs(p.vx) * dt / 19;  // foot speed matched to ground speed
+    const frame = Math.floor(p.runPhase) % 8;
+    if (frame !== prevFrame && (frame === 0 || frame === 4) && Math.abs(p.vx) > 120) {
+      // footfall dust: plants him in the world
+      burst(p.x + p.w / 2 - p.facing * 10, p.y + p.h - 2, 3, "#b9c9a8", 55, 2.4, 130);
+    }
+  }
   p.iframes = Math.max(0, p.iframes - dt);
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.attackCd = Math.max(0, p.attackCd - dt);

@@ -98,7 +98,7 @@ def cut_run_cycle() -> None:
     ch = max(f.height for f in frames)
     for i, f in enumerate(frames):
         canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        canvas.paste(f, ((cw - f.width) // 2, ch - f.height), f)  # feet on one baseline
+        canvas.paste(f, ((cw - f.width) // 2, 0), f)  # head-aligned; feet lift in tuck frames
         if ch > 420:
             canvas = canvas.resize((round(cw * 420 / ch), 420), Image.LANCZOS)
         canvas.save(OUT / f"hanuman-run-{i}.png", optimize=True)
