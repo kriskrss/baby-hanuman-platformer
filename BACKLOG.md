@@ -4,8 +4,8 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
-- [ ] Music written to picture for films 5 and 6 once they are cut, as films 2 to 4 have
-- [ ] Films 5 and 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
+- [ ] Music written to picture for film 6 once it is cut, as films 2 to 5 have
+- [ ] Film 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
 - [ ] Check two mangoes the playtester never reaches: level 4 at 5130,210 and level 17 at 3480,130
 
@@ -19,6 +19,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: World 5 cutscene is a film, "Until someone reminds you", cut from clips generated with Muse, with its own music
 - [x] Dec 25, 2026: World 4 cutscene is a film, "A name", cut from clips generated with Muse, with its own music
 - [x] Dec 25, 2026: films 2 and 3 have their own music, timed to the picture
 - [x] Dec 25, 2026: World 3 cutscene is a film, "Breathe", cut from clips generated with Muse

@@ -23,7 +23,12 @@ FILMS = {
         ("shot-6", 1.0, 4.8), ("shot-7", 1.0, 4.8), ("shot-8", 0.6, 4.8), ("shot-9", 0.5, 4.8)],
     4: [("shot-1", 0.8, 4.8), ("shot-2", 0.6, 4.8), ("shot-3", 0.8, 4.8), ("shot-4", 1.0, 4.8), ("shot-5", 1.0, 7.2),
         ("shot-6", 0.6, 4.8), ("shot-7", 0.6, 4.8), ("shot-8", 0.6, 4.8), ("shot-9", 1.0, 7.2)],
+    5: [("shot-1", 0.8, 4.8), ("shot-2", 0.6, 4.8), ("shot-3", 0.9, 7.2), ("shot-4", 0.6, 4.8), ("shot-5", 0.6, 4.8),
+        ("shot-6", 1.6, 7.2), ("shot-7", 1.0, 4.8), ("shot-8", 0.15, 9.6)],
 }
+# Leave out part of a clip: (from, to, seconds of dissolve, how much slower the rest runs).
+# In film 5 they float up off the path for a second before they are out of the picture.
+SKIP = {(5, "shot-8"): (8.15, 9.6, 0.8, 1.75)}
 WORLD = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 CUT = FILMS[WORLD]
 CLIPS = ROOT / "docs" / f"cutscene-{WORLD}" / "clips"
@@ -34,7 +39,14 @@ for i, (name, start, length, *white) in enumerate(CUT):
     n = round(clock * 24) - frames
     frames += n
     args += ["-i", str(CLIPS / f"{name}.mp4")]
-    parts.append(f"[{i}:v]trim=start={start},setpts=PTS-STARTPTS,fps=24,trim=end_frame={n},setpts=PTS-STARTPTS,scale=1280:720,setsar=1"
+    src = f"[{i}:v]"
+    if (WORLD, name) in SKIP:
+        a, b, mix, slow = SKIP[WORLD, name]
+        parts.append(f"[{i}:v]split[p{i}][q{i}];[p{i}]trim={start}:{a},setpts=PTS-STARTPTS,fps=24,settb=1/24[r{i}];"
+                     f"[q{i}]trim=start={b},setpts=(PTS-STARTPTS)*{slow},minterpolate=fps=24:mi_mode=blend,settb=1/24[s{i}];"
+                     f"[r{i}][s{i}]xfade=duration={mix}:offset={a - start - mix:.3f}[t{i}]")
+        src, start = f"[t{i}]", 0
+    parts.append(f"{src}trim=start={start},setpts=PTS-STARTPTS,fps=24,trim=end_frame={n},setpts=PTS-STARTPTS,scale=1280:720,setsar=1"
                  + (f",fade=t=in:d={white[0]}:color=white" if white else "") + f"[v{i}]")
 graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(CUT))) + \
     f"concat=n={len(CUT)}:v=1,fade=t=in:d=0.5,fade=t=out:st={clock - 0.6}:d=0.6,format=yuv420p[v]"

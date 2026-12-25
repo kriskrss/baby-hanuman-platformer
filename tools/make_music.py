@@ -845,6 +845,62 @@ def film4():
     return q.play(3.2, 3200, [(47.2, 48.0, 99)]), -18.5
 
 
+def film5():
+    """Until someone reminds you. As the light leaves him his motif loses a note at a time.
+    The one that goes first, high Sa, is the star; he gets it back when he takes her hand."""
+    q = Score(48, 63)
+    # 0.0 dusk, and five old men who are not angry
+    q.cue(0, 0.4)
+    for t in (0.05, 2.4, 4.8, 7.2):
+        q.add(s.pluck("tanpura", SA - 12, 4.5, 0.15), t, -0.2, 1, 0.45)
+    q.pads(0, ["S P g'", "d, S g", "m, S d", "P, R n"], vel=0.20, attack=1.0, bright=950, send=0.5)
+    q.breath(0, "P2 m~1 g~3 | R2 g1 S3 | m2 g~1 R~3 | n,2 R1 S3", vel=0.32, send=0.6)
+    # 9.6 it goes: S G P S', then S G P, then S G, then S
+    for t, line in ((9.8, "S1 G1 P1 S'3"), (11.7, "S1 G1 P1 -3"), (13.3, "S1 G1 -4"), (15.0, "S1 -5")):
+        q.cue(t, 0.32)
+        q.notes(0, line, kalimba, 0, 0.24, -0.1, 0.7)
+        q.notes(0, line, glock, 0, 0.07, 0.3, 0.8)
+    q.add(s.strings([SA + 12, SA + 19], 4.6, 0.13, 2.0, 2400), 9.7, 0.2, 1, 0.8)
+    q.add(s.bell(86, 3.5, 0.07, True), 14.4, 0.4, 1, 0.9)        # his fingers reach the last spark
+    # 16.8 he tries to hum it, and cannot find the end
+    q.cue(17.3, 0.4)
+    q.notes(0, "S1 G1 -2 S1 R1 | -6", pizz, 0, 0.30, 0, 0.35)
+    q.breath(1, "G1 R~3 -2", vel=0.24, send=0.7)
+    # 21.6 for ever?
+    q.cue(21.6, 0.4)
+    q.add(s.pluck("tanpura", SA - 12, 5, 0.13), 21.7, -0.2, 1, 0.5)
+    q.pads(0, ["n, m R'"], every=2, vel=0.15, attack=1.6, bright=900, send=0.6)
+    q.breath(0, "-1 m2 g~1 R~4", vel=0.28, send=0.7)
+    # 26.4 until; the star is out at 31.2
+    q.cue(26.4, 0.4)
+    q.pads(0, ["d, S g", "n, R m"], vel=0.22, attack=0.8, bright=1200, send=0.5)
+    q.breath(0, "g2 R1 g3 | m2 g1 m3", vel=0.32, send=0.55)
+    q.add(s.strings([SA - 12, SA - 5, SA + 4, SA + 12], 3.2, 0.28, 1.0, 1900), 31.0, 0, 1, 0.5)
+    q.add(s.bell(74, 4, 0.13), 31.2, 0.2, 1, 0.8)
+    q.add(s.bar("glock", SA + 24, 0.22), 31.2, 0.3, 1, 0.9)
+    q.add(s.bar("glock", SA + 24, 0.12), 32.4, 0.3, 1, 0.9)
+    # 33.6 two people walking; at 35.7 one of them stops
+    q.cue(33.6, 0.35)
+    q.notes(0, "S1 P1 G'1 P1 S'1 P1", harp, 0, 0.18, 0.2, 0.45)
+    q.notes(0, "S3 P,3", bass, -1, 0.26, 0, 0.2)
+    q.cue(36.0, 0.45)
+    q.breath(0, "S1 G1 P~2 -1", vel=0.28, send=0.65)
+    # 38.4 her answer. He takes her hand at 43.4, and the motif is whole
+    q.cue(38.4, 0.4)
+    for i, c in enumerate(["S P G'", "D, G S'"]):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {d}1 {b}1", harp, 0, 0.20, 0.25, 0.45)
+        q.notes(i, f"{ROOT[a[0]]}6", bass, -1, 0.28, 0, 0.2)
+    q.pads(0, ["S P G'", "D, G S'"], vel=0.22, attack=0.8, bright=1300, send=0.45)
+    q.breath(0, "G2 R1 G3 | P2 G1 R2 -1", vel=0.38, send=0.5)
+    q.cue(43.4, 0.4)
+    q.notes(0, "S1 G1 P1 S'1 P1 G1 | S'1 P1 G1 S2 -1", harp, 0, 0.20, 0.25, 0.5)
+    q.breath(0, "S1 G1 P1 S'~5", vel=0.40, send=0.6)
+    q.add(s.strings([SA - 12, SA - 5, SA + 4, SA + 7], 3.6, 0.30, 0.9, 1600), 43.5, 0, 1, 0.5)
+    q.add(s.bar("glock", SA + 24, 0.20), 46.4, 0.3, 1, 0.9)      # the star is still there
+    return q.play(3.8, 2900, [(16.0, 16.8, 17.0), (47.3, 48.0, 99)]), -19.5
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -953,7 +1009,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
-           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3, film4,
+           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3, film4, film5,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 

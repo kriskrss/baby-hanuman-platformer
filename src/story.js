@@ -129,6 +129,16 @@ const FILMS = {
     ["Hanuman", "Everything!"],
     ["", "She laughed. Then she looked at the size of the gada, and at the size of the world."],
   ] },
+  world5: { src: "assets/story/world5.mp4", music: "film5", cuts: [0, 4.8, 9.6, 16.8, 21.6, 26.4, 33.6, 38.4], end: 48, lines: [
+    ["Eldest sage", "Child, you do not know how strong you are."],
+    ["Eldest sage", "So: you shall not know how strong you are."],
+    ["", ""],
+    ["Hanuman", "I had something. Just now. What was it?"],
+    ["Anjana", "For ever?"],
+    ["Eldest sage", "Until someone who loves him reminds him, on the day it is needed."],
+    ["Hanuman", "Am I still me?"],
+    ["Anjana", "You mended nineteen water pots today without being told. You are more you than you were yesterday."],
+  ] },
 };
 
 const Story = {
