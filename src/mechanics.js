@@ -7,6 +7,13 @@
 /* Returns true if it moved the platform itself. */
 function moveSpecial(plat, dt) {
   const p = game.player;
+  if (plat.type === "pan") {                       // hangs from a turning gear
+    const a = game.time * plat.speed + plat.phase;
+    const nx = plat.cx + Math.cos(a) * plat.r - plat.w / 2, ny = plat.cy + Math.sin(a) * plat.r;
+    plat.dx = nx - plat.x; plat.dy = ny - plat.y; plat.x = nx; plat.y = ny;
+    if (p && p.groundPlat === plat && Math.abs(plat.dx) < 40) { p.x += plat.dx; p.y += plat.dy; }
+    return true;
+  }
   if (plat.type !== "goose") return false;
   const on = p && p.groundPlat === plat, far = Math.abs(plat.span);
   plat.dip += ((on ? 12 : 0) - plat.dip) * Math.min(1, dt * 8);
@@ -21,6 +28,39 @@ function moveSpecial(plat, dt) {
   return true;
 }
 
+/* ------------------------------------------------------------------- boons */
+const TOYS = new Set(["guard", "clockbird"]);      // things made by hands: they cannot hurt him
+/* Water carries him while he runs. */
+const onWater = () => Math.abs(game.player.vx) > 200 && !keys.down;
+function swim(p, dt) {
+  const L = game.level;
+  if (!L.pools.length) return;
+  const was = p.wet, pool = L.pools.find(q => p.x + p.w / 2 > q.x && p.x + p.w / 2 < q.x + q.w && p.y + p.h > q.y + 16);
+  p.wet = !!pool;
+  if (p.wet && !was) { AudioSys.play("splash", 0.7); p.vy = Math.min(p.vy, 240); burst(p.x + p.w / 2, pool.y, 14, "#e2fbff", 200, 4, 500); }
+  if (p.grounded && p.groundPlat.type === "water" && Math.random() < 0.6) burst(p.x + p.w / 2 - p.facing * 12, p.y + p.h, 2, "#effeff", 170, 3.5, 700);
+  if (!p.wet) return;
+  p.vx *= 1 - 1.1 * dt;
+  if (p.jumpBuffer > 0) {                          // one stroke; near the top it clears the bank
+    const top = p.y < pool.y + 14;
+    p.vy = top ? -660 : -330; p.jumpBuffer = 0; p.jumpHeld = false; p.coyote = 0; p.grounded = false;
+    AudioSys.play("splash", 0.35, 1.4);
+  }
+  if (Math.random() < dt * 5) game.particles.push({ x: p.x + p.w / 2, y: p.y + 8, vx: 0, vy: -50, life: 0.9, maxLife: 0.9, color: "rgba(230, 252, 255, 0.8)", size: 3, grav: -60 });
+}
+/* Kubera's great gada: longer reach, and blue glaze does not survive it. */
+function greatSwing(p, hb) {
+  hb.x -= 14; hb.w += 28; hb.y -= 10; hb.h += 20;
+  for (const g of game.level.platforms) {
+    if (g.type !== "glaze" || g.broken || !overlap(hb, g)) continue;
+    g.broken = true;
+    AudioSys.play("boulder-smash", 0.9, 1.15, g.x); rumble(0.7, 0.5, 160);
+    game.shake = Math.max(game.shake, 9); game.freeze = 0.05;
+    game.impacts.push({ x: g.x + g.w / 2, y: g.y + g.h / 2, life: 1, turn: Math.random(), big: true });
+    for (const c of ["#2f6fc4", "#7fb4ee", "#e2b04a"]) burst(g.x + g.w / 2, g.y + g.h / 2, 12, c, 340, 6, 900);
+  }
+}
+
 /* -------------------------------------------------------------------- foes */
 function updateFoe(e, dt, pcx, pcy, dist) {
   if (e.kind === "imp") {                          // floats over him and drops sparks
@@ -33,6 +73,17 @@ function updateFoe(e, dt, pcx, pcy, dist) {
       e.timer = 2.1;
       AudioSys.play("zap", 0.7, 1, ex);
       game.projectiles.push({ kind: "spark", owner: e, x: ex, y: e.y + e.h, vx: 0, vy: 60, r: 9, life: 3 });
+    }
+  } else if (TOYS.has(e.kind)) {
+    const p = game.player;
+    if (e.kind === "clockbird") { e.x = e.homeX + Math.sin(game.time * 0.9 + e.homeX) * 26; e.y = e.homeY + Math.sin(game.time * 2.1 + e.homeX) * 10; }
+    e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+    e.sprung = Math.max(0, (e.sprung || 0) - dt * 2.4);
+    if (p.vy > 40 && overlap(p, e) && p.y + p.h < e.y + 34) {        // boing
+      p.vy = e.kind === "guard" ? -1080 : -880; p.jumpHeld = false; p.y = e.y - p.h;
+      e.sprung = 1;
+      AudioSys.play("clang", 0.8, 1.25, e.x); AudioSys.play("bud"); AudioSys.voice("v-bud", 0.5);
+      burst(p.x + p.w / 2, e.y, 10, "#ffe08a", 190, 4, 300);
     }
   } else if (e.kind === "hush") {                  // a scrap of the Stillness: takes breath, not petals
     const sp = dist < 300 ? 80 : 0;
@@ -105,9 +156,29 @@ function updateMechanics(dt) {
       if (near > 0) { AudioSys.play("thunder", near, 1, b.x); game.shake = Math.max(game.shake, 5 * near); }
       burst(b.x, b.y1, 12, "#fff3b0", 240, 4, 500);
     }
+    if (on && L.thunder) {                         // Indra's apology: it throws him instead
+      if (!b.on && overlap(p, { x: b.x - b.w / 2, y: b.y1 - 130, w: b.w, h: 140 })) {
+        p.vy = -1290; p.grounded = false; p.jumpHeld = false; p.coyote = 0; game.shake = 9;
+        AudioSys.voice("v-bud"); burst(p.x + p.w / 2, p.y + p.h, 26, "#fff3b0", 320, 5, 200);
+      }
+      b.on = on; continue;
+    }
     b.on = on;
     if (on && p.dashSafe <= 0 && overlap(p, { x: b.x - b.w / 2, y: -3000, w: b.w, h: b.y1 + 3000 })) hurtPlayer(1, b.x);
     if (game.state !== "playing") return;
+  }
+  for (const j of L.jets) {
+    const t = (game.time + j.phase) % j.every, on = t > j.every - 0.9;
+    if (on && !j.on) AudioSys.play("whoomp", clamp(1.1 - Math.abs(j.x - p.x) / 600, 0, 1), 1, j.x);
+    j.on = on;
+    if (on && p.dashSafe <= 0 && overlap(p, { x: j.x - 24, y: j.y - j.h, w: 48, h: j.h })) hurtPlayer(1, j.x);
+    if (game.state !== "playing") return;
+  }
+  for (const w of L.walls) {                       // Yama's doors
+    if (!w.door || w.broken || L.lamps.some(m => m.x < w.x && !m.lit)) continue;
+    w.broken = true; w.lift = game.time;
+    AudioSys.play("checkpoint", 0.8); game.shake = 5;
+    showHint("Every lamp is lit. The door opens.", 2.4);
   }
   if (L.breath) { updateBreath(dt); if (game.state !== "playing") return; }
   if (L.chase) { updateChase(L.chase, dt); if (game.state !== "playing") return; }
@@ -144,10 +215,11 @@ function updateChase(c, dt) {
 /* ----------------------------------------------------------------- drawing */
 /* Ground from a one-storey painting: the strip on top, plain earth below. */
 function drawSkinGround(plat, camX) {
-  const [name, top, c0, c1] = game.level.skin.ground, img = SPRITES[name];
+  // painting, surface row, earth colours, then the part of the painting that repeats
+  const [name, top, c0, c1, x0 = 0, x1 = 1, rows = 100] = game.level.skin.ground, img = SPRITES[name];
   const x = plat.x - camX, y = plat.y, s = 1.1;
   if (!ready(img)) return;
-  const tw = img.naturalWidth * s, th = img.naturalHeight * s;
+  const sx = img.naturalWidth * x0, sw = img.naturalWidth * (x1 - x0), tw = sw * s, th = rows * s;
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y - 60, plat.w, 900); ctx.clip();
   const g = ctx.createLinearGradient(0, y + 20, 0, y + 190);
@@ -157,13 +229,110 @@ function drawSkinGround(plat, camX) {
     ctx.save();
     ctx.translate(i * tw - camX + tw / 2, y - top * s);
     if (i % 2) ctx.scale(-1, 1);                   // mirrored, so the ends always meet
-    ctx.drawImage(img, -tw / 2 - 0.5, 0, tw + 1, th);
+    ctx.drawImage(img, sx, 0, sw, rows, -tw / 2 - 0.5, 0, tw + 1, th);
     ctx.restore();
   }
-  const f = ctx.createLinearGradient(0, y + (100 - top) * s - 26, 0, y + (100 - top) * s + 2);
+  const f = ctx.createLinearGradient(0, y + (rows - top) * s - 26, 0, y + (rows - top) * s + 2);
   f.addColorStop(0, "rgba(0, 0, 0, 0)"); f.addColorStop(1, c0);
   ctx.fillStyle = f; ctx.fillRect(x, y + th - top * s - 26, plat.w, 29);
   ctx.restore();
+}
+/* Marble with an underside, banded in gold. */
+function drawBeam(b, x) {
+  const y = Math.max(b.y, game.camera.y - 40), h = b.y + b.h - y;
+  if (h <= 0) return;
+  const g = b.w > b.h ? ctx.createLinearGradient(0, b.y, 0, b.y + b.h) : ctx.createLinearGradient(x, 0, x + b.w, 0);
+  g.addColorStop(0, "#fbf0d8"); g.addColorStop(0.55, "#e2cba2"); g.addColorStop(1, "#b08d62");
+  ctx.fillStyle = g; ctx.strokeStyle = "#5e3f22"; ctx.lineWidth = 2.5;
+  roundRect(x, y, b.w, h, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#cf9a3c"; ctx.strokeStyle = "#7a4f18"; ctx.lineWidth = 1.2;
+  if (b.w > b.h) {
+    ctx.fillRect(x + 2, b.y + 12, b.w - 4, 5);
+    for (let i = Math.max(30, Math.ceil(-x / 90) * 90); i < b.w - 20 && x + i < VIEW_W + 20; i += 90) {
+      ctx.beginPath(); ctx.ellipse(x + i, b.y + 31, 13, 8, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + i, b.y + 31, 3.4, 0, TAU); ctx.stroke();
+    }
+  } else {
+    ctx.fillRect(x + 9, y, 4, h); ctx.fillRect(x + b.w - 13, y, 4, h);
+    ctx.fillRect(x - 5, b.y + b.h - 20, b.w + 10, 14); ctx.strokeRect(x - 5, b.y + b.h - 20, b.w + 10, 14);
+  }
+}
+function drawGlaze(b, x) {
+  if (b.broken) return;
+  const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+  g.addColorStop(0, "#5d9be6"); g.addColorStop(0.25, "#2c66b8"); g.addColorStop(1, "#173c7c");
+  ctx.fillStyle = g; ctx.strokeStyle = "#0e2450"; ctx.lineWidth = 2.5;
+  ctx.fillRect(x + 1, b.y, b.w - 2, b.h); ctx.strokeRect(x + 1, b.y, b.w - 2, b.h);
+  ctx.strokeStyle = "#e2b04a"; ctx.lineWidth = 2; ctx.strokeRect(x + 7, b.y + 6, b.w - 14, b.h - 12);
+  ctx.strokeStyle = "rgba(10, 24, 56, 0.85)"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i < 6; i++) {                    // cracks from the middle
+    const a = i / 6 * TAU + hash(b.x + i), cx = x + b.w / 2, cy = b.y + b.h / 2;
+    ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * b.w * 0.2, cy + Math.sin(a + 0.4) * b.h * 0.24); ctx.lineTo(cx + Math.cos(a) * b.w * 0.42, cy + Math.sin(a) * b.h * 0.42);
+  }
+  ctx.stroke();
+  ctx.fillStyle = `rgba(255, 255, 255, ${0.16 + 0.12 * Math.sin(ambientTime * 3 + b.x)})`; ctx.fillRect(x + 9, b.y + 8, b.w - 18, 5);
+}
+/* Bars of lamplight; they rise when every lamp before them burns. */
+function drawLampDoor(w, x) {
+  const k = w.broken ? 1 - (game.time - w.lift) / 1.2 : 1;
+  if (k <= 0) return;
+  const all = game.level.lamps.filter(m => m.x < w.x), lit = all.filter(m => m.lit).length, bottom = w.y + w.h, y0 = bottom - 300 - (1 - k) * 300;
+  glow(x + w.w / 2, y0 + 170, 130, "255, 190, 90", 0.4 * k);
+  ctx.globalAlpha = k;
+  ctx.fillStyle = "#8a5a22"; ctx.strokeStyle = "#3a1c08"; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) { roundRect(x + 4 + i * 16, y0 - 400, 10, 700, 4); ctx.fill(); ctx.stroke(); }
+  for (const by of [40, 150, 260]) { ctx.fillStyle = "#cf9a3c"; roundRect(x - 6, y0 + by, w.w + 12, 14, 4); ctx.fill(); ctx.stroke(); }
+  all.forEach((m, i) => {                          // one small flame per lamp still wanted
+    const fx = x + w.w / 2 + (i - (all.length - 1) / 2) * 15;
+    ctx.fillStyle = i < lit ? "#ffd27a" : "#4a3018"; ctx.beginPath(); ctx.arc(fx, y0 + 108, 6, 0, TAU); ctx.fill(); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+}
+/* The painting comes lit; an unlit one is drawn without its flame. */
+function drawLampstand(m, x) {
+  const img = SPRITES.lampstand, h = 118, w = h * img.naturalWidth / img.naturalHeight, cut = 0.17;
+  if (x < -80 || x > VIEW_W + 80) return;
+  if (m.lit) glow(x, m.y - 106, 90, "255, 190, 80", 0.8);
+  const from = m.lit ? 0 : cut;
+  ctx.drawImage(img, 0, img.naturalHeight * from, img.naturalWidth, img.naturalHeight * (1 - from), x - w / 2, m.y + 5 - h * (1 - from), w, h * (1 - from));
+}
+function drawPools(camX, camY) {
+  for (const q of game.level.pools) {
+    const x0 = Math.max(q.x - camX, -10), x1 = Math.min(q.x + q.w - camX, VIEW_W + 10), y = q.y - camY;
+    if (x1 < x0) continue;
+    const g = ctx.createLinearGradient(0, y, 0, y + 190);
+    g.addColorStop(0, "rgba(96, 214, 214, 0.42)"); g.addColorStop(1, "rgba(18, 92, 132, 0.62)");
+    const top = sx => y + Math.sin(ambientTime * 2.4 + (sx + camX) * 0.03) * 3 + Math.sin(ambientTime * 1.3 + (sx + camX) * 0.011) * 3;
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y + 176);
+    for (let sx = x0; sx <= x1; sx += 10) ctx.lineTo(sx, top(sx));
+    ctx.lineTo(x1, top(x1)); ctx.lineTo(x1, y + 176); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(244, 255, 252, 0.95)"; ctx.lineWidth = 3; ctx.beginPath();
+    for (let sx = x0; sx <= x1; sx += 10) ctx.lineTo(sx, top(sx));
+    ctx.stroke();
+    ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (let i = Math.floor((x0 + camX) / 70); i * 70 < x1 + camX; i++) {
+      const gx = i * 70 - camX + Math.sin(ambientTime * 0.8 + i) * 14, gy = y + 24 + hash(i) * 110;
+      if (gx < x0 + 6 || gx > x1 - 34) continue;
+      ctx.strokeStyle = `rgba(236, 255, 252, ${0.18 + 0.16 * Math.sin(ambientTime * 1.7 + i * 2)})`;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + 14, gy - 5, gx + 28, gy); ctx.stroke();
+    }
+  }
+}
+function drawJet(j, camX) {
+  const x = j.x - camX, t = (game.time + j.phase) % j.every - (j.every - 0.9);
+  if (x < -90 || x > VIEW_W + 90) return;
+  ctx.fillStyle = "#4a2a14"; ctx.strokeStyle = "#20100a"; ctx.lineWidth = 2;
+  roundRect(x - 30, j.y - 10, 60, 14, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = t > -0.7 ? "#ffb02e" : "#8a3a14"; ctx.fillRect(x - 20, j.y - 8, 40, 4);
+  if (t < 0) { if (t > -0.7) glow(x, j.y - 14, 44, "255, 170, 60", 0.5 + 0.5 * (1 + t / 0.7)); return; }
+  const k = Math.min(1, t * 9) * Math.min(1, (0.9 - t) * 6);
+  glow(x, j.y - j.h * 0.4 * k, 120, "255, 150, 50", 0.7);
+  for (const [c, w, tall] of [["#e2451c", 27, 1], ["#ff9a2a", 19, 0.86], ["#fff0a8", 9, 0.62]]) {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w, j.y - 8);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(x - w * (1 - i / 7) + Math.sin(ambientTime * 24 + i * 2) * 6, j.y - 8 - j.h * tall * k * i / 6);
+    for (let i = 5; i >= 0; i--) ctx.lineTo(x + w * (1 - i / 7) + Math.sin(ambientTime * 21 + i * 3) * 6, j.y - 8 - j.h * tall * k * i / 6);
+    ctx.closePath(); ctx.fill();
+  }
 }
 function drawFog(w, x) {
   const k = w.broken ? 1 - (game.time - w.lift) / 1.6 : 1;
@@ -255,6 +424,7 @@ function drawBreath(p) {
 }
 /* A long floor made of one repeating painting. Returns true if it drew the platform. */
 function drawSpecial(plat, x, y) {
+  if (plat.type === "water") return true;           // drawn over him, by drawPools
   if (plat.hut) {
     ctx.fillStyle = "rgba(20, 30, 40, 0.18)";
     ctx.beginPath(); ctx.ellipse(x + plat.w / 2, y + 280, 170, 10, 0, 0, TAU); ctx.fill();
@@ -283,6 +453,11 @@ function drawSpecial(plat, x, y) {
     }
     return true;
   }
+  if (plat.type === "pan" && plat.hub && ready(SPRITES.gear)) {      // the gear the pans hang from
+    const cx = plat.cx - (plat.x - x), r = plat.r * 0.8;
+    ctx.save(); ctx.translate(cx, plat.cy); ctx.rotate(game.time * plat.speed);
+    ctx.drawImage(SPRITES.gear, -r, -r, r * 2, r * 2); ctx.restore();
+  }
   if (plat.type === "goose") {
     const flap = Math.sin(ambientTime * 9 + plat.phase * 20), up = flap > 0;
     const edge = Math.min(plat.x - plat.ox, plat.ox + plat.span - plat.x), a = clamp(edge / 70, 0, 1);
@@ -305,6 +480,14 @@ const FOE_ART = {
     const wind = clamp(1 - e.timer / 0.5, 0, 1), sy = 1 + Math.sin(ambientTime * 5 + e.homeX) * 0.04;
     return { name: "imp", h: 78, flip: e.facing > 0, sx: 2 - sy, sy, rot: Math.sin(ambientTime * 30) * 0.03 * wind, y: feet + 12 };
   },
+};
+FOE_ART.guard = (e, feet) => {
+  const q = Math.sin((e.sprung || 0) * 14) * (e.sprung || 0) * 0.3;
+  return { name: "guard", h: 100, flip: e.facing > 0, sx: 1 + q, sy: 1 - q, rot: Math.sin(ambientTime * 3 + e.homeX) * 0.02, y: feet + 4 };
+};
+FOE_ART.clockbird = (e, feet) => {
+  const q = Math.sin((e.sprung || 0) * 14) * (e.sprung || 0) * 0.3 + Math.sin(ambientTime * 14) * 0.02;
+  return { name: "clockbird", h: 84, flip: e.facing > 0, sx: 1 + q, sy: 1 - q, rot: 0, y: feet + 16 };
 };
 FOE_ART.hush = (e, feet) => {
   const sy = 1 + Math.sin(ambientTime * 2 + e.homeX) * 0.06;
@@ -331,6 +514,8 @@ function jagged(x, y0, y1, seed) {
   ctx.lineTo(x, y1); ctx.stroke();
 }
 function drawMechanics(camX) {
+  for (const [name, wx, y, h, flip] of game.level.props) if (Math.abs(wx - camX - VIEW_W / 2) < VIEW_W) drawSprite(name, wx - camX, y + 5, h, flip);
+  for (const j of game.level.jets) drawJet(j, camX);
   for (const b of game.level.bowls) drawBowl(b, camX);
   for (const s of game.level.sleepers) drawSleeper(s, camX);
   if (game.level.chase) drawChase(game.level.chase, camX);
@@ -376,6 +561,7 @@ function drawGate(x, y, open) {
 }
 function drawWeather(camX) {
   const L = game.level;
+  drawPools(camX, game.camera.y);
   if (!L.rain) return;
   ctx.strokeStyle = "rgba(214, 232, 246, 0.42)"; ctx.lineWidth = 1.4;
   ctx.beginPath();

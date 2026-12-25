@@ -298,6 +298,9 @@ const SLABS = { stone: ["slab", 14], crumble: ["slab-cracked", 10], branch: ["br
 function drawPlatform(plat, camX) {
   const x = plat.x - camX, y = plat.y;
   if (x + plat.w < -80 || x > VIEW_W + 80) return;
+  if (plat.beam) return drawBeam(plat, x);
+  if (plat.type === "glaze") return drawGlaze(plat, x);
+  if (plat.door) return drawLampDoor(plat, x);
   if (plat.type === "ground") return game.level.skin.ground ? drawSkinGround(plat, camX) : drawGround(plat, camX);
   if (plat.fog) return drawFog(plat, x);
   if (plat.type === "wall") {
@@ -380,6 +383,7 @@ function drawDraft(d, camX) {
   }
 }
 function drawLamp(m, camX) {
+  if (LEVELS[game.index].world.art && ready(SPRITES.lampstand)) return drawLampstand(m, m.x - camX);
   const x = m.x - camX;
   ctx.fillStyle = "#b8642c"; ctx.strokeStyle = "#3d1a0a"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x - 15, m.y - 12); ctx.quadraticCurveTo(x, m.y + 6, x + 15, m.y - 12); ctx.closePath();
@@ -403,7 +407,7 @@ function drawDark(camX, camY, k0 = 1) {
   };
   const flick = 1 + Math.sin(ambientTime * 9) * 0.02;
   hole(p.x + p.w / 2, p.y + 10, 230);
-  for (const m of L.lamps) hole(m.x, m.y - 24, (m.lit ? 210 : 46) * flick, m.lit ? 1 : 0.5);
+  for (const m of L.lamps) hole(m.x, m.y - (L.chance !== undefined && LEVELS[game.index].name === "The House of Lamps" ? 90 : 24), (m.lit ? 210 : 46) * flick, m.lit ? 1 : 0.5);
   for (const c of L.checkpoints) hole(c.x, c.y - 60, (c.lit ? 260 : 90) * flick, c.lit ? 1 : 0.6);
   for (const m of L.mangoes) if (!m.taken) hole(m.x, m.y, 64, 0.8);
   for (const w of L.walls) if (!w.broken) hole(w.x + w.w / 2, w.y + w.h - 110, 170, 0.75);
@@ -748,8 +752,8 @@ function drawWorld() {
     if (x > -80 && x < VIEW_W + 80) drawSprite("sign", x, s.y + 5, 74);
   }
   for (const hz of L.hazards) if (hz.kind === "water") drawHazard(hz, camX);
-  for (const plat of L.platforms) if (plat.type !== "ground") drawPlatform(plat, camX);
-  for (const plat of L.platforms) if (plat.type === "ground") drawPlatform(plat, camX);
+  for (const plat of L.platforms) if ((plat.type !== "ground" || plat.beam) && !(plat.after && !L.boss.bowed)) drawPlatform(plat, camX);
+  for (const plat of L.platforms) if (plat.type === "ground" && !plat.beam) drawPlatform(plat, camX);
   for (const hz of L.hazards) if (hz.kind !== "water") drawHazard(hz, camX);
   for (const v of L.vines) drawVine(v, camX);
   for (const d of L.drafts) drawDraft(d, camX);
@@ -896,6 +900,7 @@ function drawHUD() {
     ctx.restore();
   }
   drawPrana(p, L);
+  if (L.chance) { drawFlame(236, 48, 0.8); }     // Yama's one second chance
 
   plaque(VIEW_W - 144, 12, 130, 58, 16);
   drawSprite("mango", VIEW_W - 118, 58, 36);

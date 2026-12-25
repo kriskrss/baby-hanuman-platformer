@@ -77,7 +77,7 @@ function newPlayer(x, y) {
     x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: 1,
     hp: 5, maxHp: 5, prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
-    attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
+    wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
     iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
     hurtTimer: 0, landTimer: 0, attackPose: 0,
@@ -257,6 +257,12 @@ function hurtPlayer(dmg, fromX) {
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 300;
   p.vy = -320;
   game.shake = Math.max(game.shake, 7);
+  if (p.hp <= 0 && game.level.chance) {            // Yama looks the other way, once
+    game.level.chance = false; p.hp = 3; p.iframes = 2.4;
+    AudioSys.play("elder-bow", 0.7);
+    burst(p.x + p.w / 2, p.y + p.h / 2, 40, "#ffd27a", 280, 5, -40);
+    showHint("Yama: \"I saw nothing. Do go on.\"", 3);
+  }
   if (p.hp > 0) { AudioSys.play("hurt"); AudioSys.voice("v-hurt"); }
   AudioSys.duck(0.35);
   rumble(0.65, 0.35, 170);
@@ -296,6 +302,11 @@ function respawn() {
 
 function damageEnemy(e, dmg, fromX, knock = 260) {
   if (e.dead || e.bowed || e.state === "sleep") return;
+  if (TOYS.has(e.kind)) {                          // bronze: clangs, and enjoys it
+    e.flash = 0.2; AudioSys.play("clang", 1, 1, e.x);
+    game.impacts.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, life: 1, turn: Math.random(), big: false });
+    return;
+  }
   if (e.boss && BOSSES[e.kind].guard && BOSSES[e.kind].guard(e)) return;
   e.hp -= dmg;
   e.flash = 0.15;
@@ -408,7 +419,7 @@ function updateBoulder(b, dt) {
 /* ------------------------------------------------------------------ update */
 function solidPlatforms() {
   return game.level.platforms.filter(p =>
-    !(p.type === "wall" && p.broken) &&
+    !p.broken && !(p.after && !game.level.boss.bowed) && !(p.type === "water" && !onWater()) &&
     !(p.type === "crumble" && p.state === "gone"));
 }
 
@@ -557,10 +568,11 @@ function updatePlayer(dt) {
     const hb = p.attackDown
       ? { x: p.x - 8, y: p.y + p.h - 6, w: p.w + 16, h: 52 }
       : { x: p.facing > 0 ? p.x + p.w - 6 : p.x - 56, y: p.y + 2, w: 62, h: 52 };
+    if (L.great) greatSwing(p, hb);
     for (const e of L.enemies) {
       if (!e.dead && !p.attackHit.has(e) && overlap(hb, e)) {
         p.attackHit.add(e);
-        damageEnemy(e, 1, p.x + p.w / 2);
+        damageEnemy(e, L.great ? 2 : 1, p.x + p.w / 2);
         if (p.attackDown) p.vy = -620;         // pogo bounce
         else p.vx -= p.facing * 90;             // little recoil
       }
@@ -605,6 +617,7 @@ function updatePlayer(dt) {
 
   /* --- jumping: coyote + buffer + variable height --- */
   if (p.grounded) p.coyote = 0.1; else p.coyote = Math.max(0, p.coyote - dt);
+  swim(p, dt);
   if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0) && p.healTimer <= 0) {
     p.vy = p.carrying ? -715 : -800;
     p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpHeld = true;
@@ -615,7 +628,7 @@ function updatePlayer(dt) {
   if (!keys.jump && p.jumpHeld && p.vy < -300) { p.vy = -300; p.jumpHeld = false; }
   if (p.vy >= 0) p.jumpHeld = false;
 
-  p.vy = Math.min(p.vy + GRAV * L.grav * dt, L.grav < 1 ? 520 : 980);
+  p.vy = Math.min(p.vy + GRAV * (p.wet ? 0.3 : L.grav) * dt, p.wet ? 190 : L.grav < 1 ? 520 : 980);
   p.lifted = L.drafts.some(d => overlap(p, d));
   if (p.lifted && p.dashTimer <= 0) {            // Vayu's breath
     if (p.vy > -430) p.vy = Math.max(-430, p.vy - 4400 * dt);
@@ -626,9 +639,11 @@ function updatePlayer(dt) {
   const wasGrounded = p.grounded;
   const prevBottom = p.y + p.h;
   p.x += p.vx * dt;
-  p.x = clamp(p.x, game.fight ? L.arena.x0 : 8, (game.fight ? L.arena.x1 : L.width - 8) - p.w);
+  const pen = game.fight && !L.arena.open;
+  const end = pen ? L.arena.x1 : L.boss && !L.boss.bowed && L.arena.open ? L.arena.x1 + 130 : L.width - 8;
+  p.x = clamp(p.x, pen ? L.arena.x0 : 8, end - p.w);
   for (const plat of solidPlatforms()) {
-    if ((plat.type === "ground" || plat.type === "wall") && overlap(p, plat)) {
+    if (SOLID.has(plat.type) && overlap(p, plat) && !(p.y + p.h <= plat.y + 14 && p.vy >= 0)) {
       if (p.vx > 0) p.x = plat.x - p.w;
       else if (p.vx < 0) p.x = plat.x + plat.w;
       p.vx = 0;
@@ -638,7 +653,7 @@ function updatePlayer(dt) {
   p.grounded = false; p.groundPlat = null;
   for (const plat of solidPlatforms()) {
     if (!overlap(p, plat)) continue;
-    const oneWay = plat.type !== "ground" && plat.type !== "wall";
+    const oneWay = !SOLID.has(plat.type);
     if (p.vy >= 0 && prevBottom <= plat.y + 14) {
       p.y = plat.y - p.h;
       if (plat.type === "bud") {                 // sprung! hold nothing, just fly
@@ -796,7 +811,7 @@ function updateEnemies(dt) {
 
     else updateFoe(e, dt, pcx, pcy, dist);
 
-    if (p.dashSafe <= 0 && e.kind !== "hush" && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
+    if (p.dashSafe <= 0 && e.kind !== "hush" && !TOYS.has(e.kind) && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
   }
   AudioSys.setBuzz(nearestBee < 340 ? clamp(0.4 * (1 - nearestBee / 340), 0, 0.4) : 0);
 }
@@ -944,7 +959,7 @@ function recordRun(i, time, mangoes) {
 
 function cameraTarget() {
   const p = game.player;
-  if (game.fight) return game.level.arena.x0 - 30;
+  if (game.fight) return game.level.arena.x0 - (game.level.arena.open ? 50 : 30);
   return clamp(p.x + p.w / 2 - VIEW_W / 2 + p.facing * 70, 0, game.level.width - VIEW_W);
 }
 const cameraTargetY = () => clamp(game.player.y - 290, game.level.top, 0);

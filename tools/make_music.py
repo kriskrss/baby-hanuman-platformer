@@ -108,7 +108,7 @@ MOTIF_B = "S1 G1 P1 S'3 | R'~2 S'1 N2 -1 | P2 G1 R2 G1 | S5 -1"
 LIFT = "G'3 R'2 S'1 | N2 S'1 P2 -1 | G'3 R'2 S'1 | R'5 -1 | N2 S'1 R'2 N1 | P2 N1 G2 -1 | R2 G1 P2 N1 | S'5 -1"
 HOME = ["S P G'", "S P G'", "P, R N", "P, R N", "S P G'", "D, G S'", "P, R N", "S P G'"]
 AWAY = ["D, G S'", "D, G S'", "R, P N", "P, R N", "R, P N", "G, P N", "P, R N", "S P G'"]
-ROOT = {"S": "S", "P": "P,", "D": "D,", "R": "R", "G": "G", "m": "m", "n": "n,", "d": "d,", "N": "N,", "g": "g"}
+ROOT = {"S": "S", "P": "P,", "D": "D,", "R": "R", "G": "G", "m": "m", "n": "n,", "d": "d,", "N": "N,", "g": "g", "M": "M,"}
 
 
 def roots(chords): return [ROOT[c.split()[0][0]] for c in chords]
@@ -435,6 +435,103 @@ def hush():
     return q.render(5.0, 2200), -23
 
 
+def river():
+    """The river court and the treasury. Raga Kafi's bright cousin Khamaj, and a boy with new toys."""
+    q = Song(0.20, 8, 36, 45)
+    q.drone(0.07, 4)
+    A = ["S G P", "S G P", "F, D, S", "F, D, S", "G, B, R", "G, B, R", "S P G'", "P, R G"]
+    prog = [c.replace("F", "M").replace("B", "N").replace("G, N, R", "P, N, R") for c in A * 4 + A[:4]]
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {a}1 {d}1 {b}1 {d}1", marimba, 0, 0.17, 0.3, 0.25)
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}3 {r}1 -2 {r}2", bass, -1, 0.34, 0, 0.1)
+    q.pads(8, prog[8:], vel=0.18, attack=0.4, bright=1700)
+    RUN = "S1 G1 P1 S'2 P1 G1 P1 | M1 D1 S'2 D1 P2 -1 | P1 N1 R'2 S'1 N2 -1 | D1 P1 M1 G1 R2 -2"
+    TOP = "G'2 R'1 S'2 P1 S'2 | D2 S'1 D2 M1 D2 | R'2 S'1 N2 P1 N2 | S'4 -4"
+    q.breath(4, RUN, vel=0.42)
+    q.notes(8, RUN + " | " + TOP, sant, 0, 0.25, 0.2, 0.3)
+    q.breath(16, RUN + " | " + TOP, vel=0.44)
+    q.notes(20, TOP, glock, 0, 0.06, 0.35, 0.5)
+    q.notes(24, RUN + " | " + TOP, harp, 0, 0.26, -0.2, 0.3)
+    q.breath(28, TOP, vel=0.40)
+    q.breath(32, RUN, vel=0.36, send=0.5)
+    q.beat(range(2, 36), "D.nkD.n.", tab, 0.32, 0.12, 0.18)
+    q.beat(range(4, 36), "x.x.x.xx", shake, 0.12, -0.45, 0.08)
+    q.beat(range(8, 36), "..o...o.", claps, 0.12, -0.2, 0.25)
+    return q.render(2.2, 3600), -18.5
+
+
+def lamps():
+    """The House of Lamps: courteous, slow, and only slightly unnerving."""
+    q = Song(0.30, 6, 32, 46)
+    q.drone(0.08, 3)
+    prog = ["S P S'", "S P S'", "M, D, M", "M, D, M", "R, M D", "P, N, R", "S P G'", "S P G'"] * 4
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {d}1 {b}1 {a}1 {d}1 {b}1", harp, 0, 0.18, 0.25, 0.5)
+        q.notes(i, f"{ROOT[a[0]]}4 {ROOT[a[0]]}2", bass, -1, 0.28, 0, 0.15)
+    q.pads(2, prog[2:], octave=-1, vel=0.16, attack=0.9, bright=1000, send=0.6)
+    TOUR = "P3 D1 P1 M1 | G4 -2 | M3 D1 S'1 D1 | P4 -2 | R3 M1 D2 | N3 D1 P2 | G3 R1 S2 | S4 -2"
+    q.breath(8, TOUR, vel=0.38, send=0.6)
+    q.notes(16, TOUR, kalimba, 0, 0.2, -0.2, 0.5)
+    q.breath(24, TOUR, vel=0.34, send=0.7)
+    q.notes(16, "-3 S'1 -1 P1 | -6 | -3 D1 -2 | -6 | -3 M1 -2 | -6 | -3 G1 -2 | -6", glock, 1, 0.05, 0.45, 0.7)
+    q.beat(range(8, 32), "D..n..", tab, 0.24, 0.1, 0.35)
+    for b in range(0, 32, 8):
+        q.add(s.bell(62, 5, 0.14), q.at(b), -0.25, 1, 0.8)
+    return q.render(4.0, 2800), -19.5
+
+
+def forge():
+    """The forge and the rainbow gate: anvils in time, and a tune that keeps standing up straighter."""
+    q = Song(0.21, 8, 32, 47)
+    q.drone(0.06, 4)
+    prog = (["S G P", "S G P", "M, D, S", "P, N, R", "S G P", "S G P", "R, M D", "P, N, R"] * 4)
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}1 -1 {r}1 -1 {r}1 {r}1 -1 {r}1", bass, -1, 0.40, 0, 0.08)
+        q.notes(i, f"-1 {b}1 -1 {d}1 -1 {b}1 {d}1 {b}1", pizz, 0, 0.22, 0.3, 0.2)
+        for j, (step, m) in enumerate(((2, 86), (5, 81), (6, 86))):     # hammers
+            q.add(s.bell(m, 0.5, 0.10 if j else 0.15, True), q.at(i, step), 0.4 - 0.3 * j, 1, 0.25)
+    q.pads(8, prog[8:], vel=0.2, attack=0.3, bright=1600)
+    MARCH = "S2 G1 P1 S'3 -1 | N1 S'1 R'1 S'1 P3 -1 | D2 S'1 D1 M3 -1 | P1 N1 R'1 N1 P3 -1 | S2 G1 P1 S'2 R'2 | G'3 R'1 S'3 -1 | R'1 S'1 D1 M1 D2 S'2 | N2 R'2 S'3 -1"
+    q.breath(4, MARCH.split(" | ")[0] + " | " + " | ".join(MARCH.split(" | ")[1:4]), vel=0.38)
+    q.breath(8, MARCH, s.shehnai, 0, 0.18, -0.1, 0.35)
+    q.notes(16, MARCH, sant, 0, 0.27, 0.2, 0.25)
+    q.breath(24, MARCH, vel=0.44)
+    q.notes(24, MARCH, sitar, 0, 0.18, 0.25, 0.25)
+    q.beat(range(2, 32), "O..xO.x.", dhol, 0.27, 0, 0.18)
+    q.beat(range(4, 32), "D.nkn.nk", tab, 0.22, 0.2, 0.15)
+    q.beat(range(8, 32), "x.xxx.xx", shake, 0.11, -0.45, 0.08)
+    return q.render(2.2, 3400), -18.2
+
+
+def sumo():
+    """Airavata: a very large animal trying to dance."""
+    q = Song(0.20, 8, 32, 48)
+    prog = (["S G P", "P, N, R", "S G P", "P, N, R", "M, D, S", "S G P", "R, M D", "P, N, R"] * 4)
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}2 -2 {r}2 -2", bass, -1, 0.50, 0, 0.1)
+        q.notes(i, f"-2 {b}1 {d}1 -2 {b}1 {d}1", pizz, 0, 0.26, 0.3, 0.2)
+        q.notes(i, f"-2 {d}2 -2 {d}2", marimba, 0, 0.13, -0.3, 0.25)
+    JIG = "P1 S'1 S'1 P1 D1 P1 M1 G1 | R2 G1 M1 P3 -1 | P1 S'1 S'1 P1 D1 S'1 R'2 | N2 D1 N1 P3 -1 | M1 D1 D1 M1 P1 D1 S'2 | G1 P1 P1 G1 M1 G1 S2 | R1 M1 D2 S'1 D1 M2 | P1 N1 R'2 S'3 -1"
+    q.notes(0, JIG, marimba, 0, 0.30, 0.1, 0.25)
+    q.breath(8, JIG, vel=0.42)
+    q.breath(16, JIG, s.shehnai, 0, 0.19, -0.15, 0.3)
+    q.notes(16, JIG, glock, 0, 0.05, 0.35, 0.4)
+    q.breath(24, JIG, vel=0.42)
+    q.notes(24, JIG, sitar, 0, 0.2, 0.25, 0.2)
+    q.beat(range(0, 32), "O...O...", dhol, 0.42, 0, 0.2)
+    q.beat(range(4, 32), "..xx..xx", dhol, 0.22, 0.2, 0.18)
+    q.beat(range(8, 32), "nkgnnkgn", tab, 0.2, 0.25, 0.15)
+    q.beat(range(8, 32), "..o...o.", claps, 0.15, -0.25, 0.25)
+    return q.render(2.0, 3400), -17.8
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -543,6 +640,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
+           river, lamps, forge, sumo,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 

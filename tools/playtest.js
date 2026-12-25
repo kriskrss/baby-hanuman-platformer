@@ -50,6 +50,7 @@ function play(level, seconds = 50) {
   const T = loadGame(), { game } = T;
   // repeatable runs
   let seed = 7;
+  const extra = [[["down"], "attack", 16], [["right", "down"], "attack", 16], [["left"], "jump", 30]];
   const step = (held, press, n) => {
     for (const k in T.keys) T.keys[k] = held.includes(k);
     if (press) T.pressed.add(press);
@@ -65,12 +66,12 @@ function play(level, seconds = 50) {
   const score = g => {
     const boss = g.level.enemies.find(e => e.boss);
     const carry = g.player.carrying ? 120 : 0;
-    const broken = g.level.platforms.filter(p => p.type === "wall" && p.broken).length;
+    const broken = g.level.platforms.filter(p => p.broken).length;
     const progress = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.5 : g.player.x;
     // below every floor in reach he is only falling
     const near = g.level.platforms.filter(f => Math.abs(f.x + f.w / 2 - g.player.x) < 700).map(f => f.y);
     const lost = near.length ? Math.max(0, g.player.y - Math.max(...near)) * 3 : 0;
-    const woken = g.level.sleepers.filter(s => s.awake).length * 260;
+    const woken = g.level.sleepers.filter(s => s.awake).length * 260 + (g.level.walls.some(w => w.door) ? g.level.lamps.filter(m => m.lit).length * 260 : 0);
     const breath = g.level.breath ? g.player.prana * (g.fight ? 1.5 : 0.6) : 0;
     return progress - lost + woken + breath + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
       - g.petalsLost * 220 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
@@ -80,7 +81,7 @@ function play(level, seconds = 50) {
   while (Date.now() - start < seconds * 1000) {
     const bins = new Map();
     for (const node of beam) {
-      for (const [held, press, n] of MOVES) {
+      for (const [held, press, n] of game.level.great ? [...MOVES, ...extra] : MOVES) {
         Object.assign(game, structuredClone(node.s));
         step(held, press, n);
         game.level.mangoes.forEach((m, i) => { if (m.taken) seen.add(i); });
@@ -91,12 +92,12 @@ function play(level, seconds = 50) {
         if (game.state !== "playing") continue;
         const v = score(game), p = game.player, e = game.level.enemies.find(q => q.boss);
         const key = [p.x >> 5, p.y >> 6, !!p.carrying, !!p.swinging, e && game.fight ? e.hp : 0,
-          game.level.sleepers.filter(s => s.awake).length, game.level.breath && game.fight ? p.prana / 30 | 0 : 0].join();
+          game.level.sleepers.filter(s => s.awake).length + game.level.lamps.filter(m => m.lit).length + game.level.platforms.filter(f => f.broken).length, game.level.breath && game.fight ? p.prana / 30 | 0 : 0].join();
         if (!bins.has(key) || bins.get(key).v < v) bins.set(key, { s: snap(), v });
       }
     }
     if (!bins.size) return { level, ok: false, why: "every attempt died", x: best.s.player.x | 0, y: best.s.player.y | 0 };
-    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, game.level.grav < 1 ? 70 : 40);
+    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, game.level.great ? 110 : game.level.grav < 1 ? 70 : 40);
     if (beam[0].v > best.v) best = beam[0];
   }
   return { level, ok: false, why: "ran out of time", x: best.s.player.x | 0, y: best.s.player.y | 0,

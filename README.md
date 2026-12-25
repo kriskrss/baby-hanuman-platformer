@@ -7,7 +7,7 @@ glows like the sun, and nobody has told him how far away it is.
 
 ![The langur elder guards the temple door](docs/preview.jpg)
 
-Worlds 1 to 3 are complete: five levels, a boss and a closing cutscene each. The story for all six
+Worlds 1 to 4 are complete: five levels, a boss and a closing cutscene each. The story for all six
 worlds is in [docs/STORY.md](docs/STORY.md); wanted work is in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
@@ -53,6 +53,16 @@ at zero the petals start to fall. `E` gives some away to wake whatever is beside
 | 4. The Still Sea | A wave behind you remembers to break |
 | 5. The Bottom of the Breath | Dark and silent, then the Stillness |
 
+## World 4: The Hall of Boons
+
+| Level | The gift |
+|---|---|
+| 1. The River Court | Run on water while you keep your speed; slow down and swim |
+| 2. The House of Lamps | Light every lamp to open the doors. One fall is forgiven |
+| 3. The Maker's Forge | Bronze guards and clockwork birds are springs. Fire is still fire |
+| 4. The Treasury | The great gada breaks blue glaze, floors included, and hits twice as hard |
+| 5. The Rainbow Gate | Lightning throws him into the sky, then Airavata |
+
 Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
 ## Controls
@@ -91,6 +101,7 @@ best; portrait shows a gentle rotate hint and still plays.
 - **Prana.** Landing hits fills it; 40 heals one petal.
 - **Rahu** is smoke until he bites the sun. Hit him while he chews, or bat his embers back.
 - **The Stillness** cannot be hit. Fill up at a bowl, dash in close, and give it your breath four times.
+- **Airavata** takes no petals. Leap his charge, then push him while he teeters on the edge, three times.
 - **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
 
 ## Code
@@ -100,7 +111,8 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/level.js` | The level kit, the list of worlds, and World 1 as data |
 | `src/world2.js` | World 2: levels, skins and Rahu |
 | `src/world3.js` | World 3: levels and the Stillness |
-| `src/mechanics.js` | What later worlds add: geese, lightning, breath, sleepers, the wave, new foes |
+| `src/world4.js` | World 4: levels and Airavata |
+| `src/mechanics.js` | What later worlds add: geese, lightning, breath, the wave, water, gears, glaze, new foes |
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
@@ -155,6 +167,10 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `stars` | The Star Fields | The motif in slow motion |
 | `still` | World 3 | A tanpura and very little else |
 | `hush` | The Stillness | A note held longer than is comfortable |
+| `river` | The River Court, The Treasury | Marimba and flute, new toys |
+| `lamps` | The House of Lamps | Slow, courteous harp |
+| `forge` | The Maker's Forge, The Rainbow Gate | Anvils in time |
+| `sumo` | Airavata | A very large animal trying to dance |
 | `story` | Cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.

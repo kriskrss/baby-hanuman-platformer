@@ -21,7 +21,7 @@ const DUSK = { sky: "banyan-dusk", haze: "#6f8fa8", trees: ["banyan"] };
 const HALL = { sky: "sunken-hall", haze: "#3f6a6c", trees: ["pillar"] };
 const zones = (...list) => list.map(([to, z]) => ({ to, ...z }));
 
-/* Platform types: ground and wall are solid, everything else is one-way.
+/* Platform types: ground, wall and glaze (the great gada breaks it) are solid, everything else is one-way.
    crumble falls after a moment; lotus and mover drift; bud is a spring; bank is a long
    floating floor; goose flies from x to x + span and starts again. */
 function pieces() {
@@ -45,8 +45,10 @@ function pieces() {
   };
 }
 
-const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46], hush: [1, 46, 44] };
-const FLIERS = new Set(["bee", "imp", "hush"]);
+const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46], hush: [1, 46, 44],
+  guard: [9, 56, 78], clockbird: [9, 64, 50] };
+const FLIERS = new Set(["bee", "imp", "hush", "clockbird"]);
+const SOLID = new Set(["ground", "wall", "glaze"]);
 /* y is a flier's own height, or the floor under anything that stands. */
 function foe(kind, x, y) {
   const [hp, w, h] = ENEMY[kind], top = FLIERS.has(kind) ? y : y - h;
@@ -63,7 +65,8 @@ function level(o) {
   const L = { top: 0, vertical: false, dark: false, spawn: { x: 120, y: 468 }, hazards: [],
     vines: [], drafts: [], lamps: [], boulders: [], enemies: [], signs: [], boss: null, arena: null,
     grav: 1, bolts: [], skin: {}, bites: null,
-    breath: false, sleepers: [], bowls: [], chase: null, ...o };
+    breath: false, sleepers: [], bowls: [], chase: null, pools: [], jets: [], props: [],
+    chance: false, great: false, thunder: false, ...o };
   L.walls = L.platforms.filter(p => p.type === "wall");
   L.checkpoints = [L.spawn, ...o.checkpoints].map((c, i) => ({ ...c, lit: i === 0 }));
   L.mangoes = o.mangoes.map(([x, y]) => ({ x, y, taken: false }));
@@ -72,6 +75,8 @@ function level(o) {
   L.boulders = L.boulders.map(([x, y]) => ({ homeX: x, homeY: y, x, y: y - 27, vx: 0, vy: 0,
     r: 27, state: "idle", respawn: 0, spin: 0 }));
   L.bolts = L.bolts.map(([x, w, y1, every, phase = 0]) => ({ x, w, y1, every, phase, on: false }));
+  L.jets = L.jets.map(([x, y, h, every, phase = 0]) => ({ x, y, h, every, phase, on: false }));
+  for (const q of L.pools) L.platforms.push({ x: q.x, y: q.y, w: q.w, h: 26, type: "water" });
   L.sleepers = L.sleepers.map(([kind, x, y, more]) => ({ kind, x, y, awake: false, t: 0, ...more }));
   L.bowls = L.bowls.map(([x, y]) => ({ x, y, empty: 0 }));
   L.enemies = L.enemies.map(e => foe(...e));

@@ -8,7 +8,7 @@
 const LOOP_PAD = 0.25;
 const LOOPS = {
   title: 43.2, leap: 56.448, lake: 55.68, banyan: 57.4, temple: 63.36,
-  court: 59.04, boss: 58.24, story: 48, sky: 57.6, storm: 53.76, stars: 57.6, still: 60, hush: 44.8,
+  court: 59.04, boss: 58.24, story: 48, sky: 57.6, storm: 53.76, stars: 57.6, still: 60, hush: 44.8, river: 57.6, lamps: 57.6, forge: 53.76, sumo: 51.2,
   "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27,
 };
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
@@ -19,6 +19,7 @@ const TAKES = {
   "boulder-pickup": 1, "boulder-throw": 1, "boulder-smash": 1, splash: 1, crumble: 1, "crumble-fall": 1,
   lamp: 1, "elder-roar": 1, "elder-call": 1, "elder-leap": 1, "elder-land": 1,
   "step-soft": 3, thunder: 2, zap: 1, chomp: 1, honk: 2, "rahu-growl": 1,
+  clang: 2, whoomp: 1, trumpet: 1,
   wake: 1, "breathe-in": 1, heartbeat: 1, "wave-roar": 1,
   "ui-move": 1, "ui-ok": 1, page: 1,
   // Hanuman himself (tools/make_voice.py)

@@ -1,7 +1,7 @@
 # Baby Hanuman: the whole story
 
 Six worlds, five levels each, one cutscene at the end of every world.
-Worlds 1 to 3 are built and playable. Worlds 4 to 6 are the plan.
+Worlds 1 to 4 are built and playable. Worlds 5 and 6 are the plan.
 
 ## The idea in one paragraph
 
@@ -151,7 +151,7 @@ beaten by giving away the breath he has gathered, not by the gada.
 
 ---
 
-## World 4: The Hall of Boons, the gifts of the gods
+## World 4: The Hall of Boons, the gifts of the gods  (playable)
 
 The gods owe the wind an apology and give it to his son. Each gift must be tried on,
 and he tries things on the way a child does, at full speed. This is the bright, funny
@@ -277,4 +277,5 @@ world, and the answer is always the thing that world taught.
 1. World 1, five levels and cutscene 1. *Done.*
 2. World 2. *Done.*
 3. World 3. *Done.*
-4. Worlds 4, 5 and 6, in order.
+4. World 4. *Done.*
+5. Worlds 5 and 6, in order.

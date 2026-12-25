@@ -378,6 +378,19 @@ sfx("heartbeat", 0.5)(lambda k: mix(0.7, (0, 1, thud(48, 0.3, 0.5, 14)), (0.24, 
 sfx("wave-roar", 0.6)(lambda k: mix(2.3, (0, 1, whoosh(2.2, 260, 900, 0.45, 0.9)), (0.2, 0.8, crunch(1.8, 260, 500, 5000, 2)), (0, 0.6, thud(46, 1.4, 0.4, 3))))
 
 
+# ---------------------------------------------------------------- the hall of boons
+sfx("clang", 0.42, 2)(lambda k: mix(1.1, (0, 1, s.bell(67 + 3 * k, 1.0, 0.4, True)), (0, 0.6, s.bell(74.4 + 3 * k, 0.7, 0.3, True)), (0, 0.5, crunch(0.08, 40, 2500, 9000, 20))))
+sfx("whoomp", 0.5)(lambda k: mix(1.1, (0, 1, thud(62, 0.5, 0.8, 7)), (0, 0.9, whoosh(0.95, 300, 1400, 0.2, 0.9)), (0.05, 0.4, crunch(0.8, 120, 400, 3000, 3))))
+
+
+@sfx("trumpet", 0.6)
+def trumpet(k):                                  # an elephant in a very good mood
+    n = int(0.95 * SR)
+    t = np.linspace(0, 1, n)
+    p = np.interp(t, [0, 0.18, 0.5, 0.8, 1], [280, 520, 610, 560, 380]) + 9 * np.sin(s.TAU * 24 * t * 0.95)
+    return mix(1.2, (0, 1, voice(p, AAK, 0.10) * swell(n, 0.15)), (0.02, 0.5, voice(p * 1.5, AAK, 0.12) * swell(n, 0.2)))
+
+
 # ---------------------------------------------------------------- menus and endings
 sfx("ui-move", 0.12)(lambda k: mix(0.3, (0, 1, s.bar("marimba", D5, 1))))
 sfx("ui-ok", 0.28)(lambda k: mix(0.8, (0, 0.6, s.bar("marimba", D4 + 7, 1)), (0.07, 0.7, s.bar("marimba", D5, 1)), (0.07, 0.4, s.sampled("harp", D5, 0.5))))
