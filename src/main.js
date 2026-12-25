@@ -75,7 +75,7 @@ const game = {
 function newPlayer(x, y) {
   return {
     x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: 1,
-    hp: 5, maxHp: 5, prana: 30, grounded: false, groundPlat: null,
+    hp: 5, maxHp: 5, prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
     attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
     iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
@@ -280,6 +280,7 @@ function respawn() {
   game.player.iframes = 2;      // blinking and safe, as after a hit; longer because the screen is fading in
   game.projectiles = [];
   game.fight = false;
+  if (game.level.chase) Object.assign(game.level.chase, { x: game.checkpoint.x - 900, on: false });
   game.camera.x = cameraTarget(); game.camera.y = cameraTargetY();
   for (const e of game.level.enemies) {
     if (e.boss) { if (!e.bowed) BOSSES[e.kind].reset(e); continue; }
@@ -516,7 +517,7 @@ function updatePlayer(dt) {
   }
 
   /* --- boulder pickup / throw --- */
-  if (pressed.has("pickup")) {
+  if (pressed.has("pickup") && !useNearby()) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 540 + p.vx * 0.35, -430);
@@ -587,7 +588,7 @@ function updatePlayer(dt) {
   /* --- horizontal movement --- */
   const move = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   if (move !== 0 && p.healTimer <= 0) p.facing = move;
-  const maxSpeed = (p.carrying ? 272 : 335);
+  const maxSpeed = (p.carrying ? 272 : 335) * p.slow;
   if (p.dashTimer > 0) {
     p.dashTimer -= dt;
     p.vx = p.facing * 640;
@@ -795,7 +796,7 @@ function updateEnemies(dt) {
 
     else updateFoe(e, dt, pcx, pcy, dist);
 
-    if (p.dashSafe <= 0 && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
+    if (p.dashSafe <= 0 && e.kind !== "hush" && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
   }
   AudioSys.setBuzz(nearestBee < 340 ? clamp(0.4 * (1 - nearestBee / 340), 0, 0.4) : 0);
 }

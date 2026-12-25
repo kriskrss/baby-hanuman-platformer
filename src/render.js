@@ -279,6 +279,7 @@ function drawGround(plat, camX) {
 }
 /* Flowers, ferns and broken pillars standing behind the path. */
 function drawDecor(camX) {
+  if (game.level.open) return;
   for (const plat of game.level.platforms) {
     if (plat.type !== "ground") continue;
     for (let wx = Math.ceil((plat.x + 70) / 170) * 170; wx < plat.x + plat.w - 60; wx += 170) {
@@ -297,7 +298,8 @@ const SLABS = { stone: ["slab", 14], crumble: ["slab-cracked", 10], branch: ["br
 function drawPlatform(plat, camX) {
   const x = plat.x - camX, y = plat.y;
   if (x + plat.w < -80 || x > VIEW_W + 80) return;
-  if (plat.type === "ground") return drawGround(plat, camX);
+  if (plat.type === "ground") return game.level.skin.ground ? drawSkinGround(plat, camX) : drawGround(plat, camX);
+  if (plat.fog) return drawFog(plat, x);
   if (plat.type === "wall") {
     if (plat.broken) {
       for (let i = 0; i < 4; i++) {
@@ -406,8 +408,11 @@ function drawDark(camX, camY, k0 = 1) {
   for (const m of L.mangoes) if (!m.taken) hole(m.x, m.y, 64, 0.8);
   for (const w of L.walls) if (!w.broken) hole(w.x + w.w / 2, w.y + w.h - 110, 170, 0.75);
   for (const pr of game.projectiles) hole(pr.x, pr.y, 80, 0.9);
+  for (const b of L.bowls) hole(b.x, b.y - 70, b.empty > 0 ? 70 : 190, 0.9);
+  for (const s of L.sleepers) hole(s.x, s.y - 40, s.awake ? 200 : 100, 0.85);
   for (const f of L.platforms) if (f.type === "mover" || f.type === "bud") hole(f.x + f.w / 2, f.y + 10, 100, 0.7);
   for (const e of L.enemies) if (!e.dead && e.kind !== "bee") hole(e.x + e.w / 2 + e.facing * 8, e.y + 4, 46, 0.7);
+  if (L.boss) hole(L.boss.x + L.boss.w / 2, L.boss.y + L.boss.h / 2, 260, 0.9);
   hole(L.goal.x, L.goal.y - 110, 240, 0.95);
   g.globalCompositeOperation = "source-over";
   ctx.drawImage(nightCanvas, 0, 0, VIEW_W, VIEW_H);
@@ -858,6 +863,21 @@ function drawSignBubble(camX) {
   lines.forEach((ln, i) => ctx.fillText(ln, bx + bw / 2, by + 28 + i * 21));
 }
 
+/* The bar under the petals: prana, or breath in World 3. */
+function drawPrana(p, L) {
+  if (L.breath) return drawBreath(p);
+  const able = p.prana >= 40, x = 26, w = 178;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.4)"; roundRect(x, 60, w, 14, 7); ctx.fill();
+  if (p.prana > 3) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, able ? "#ff9a2a" : "#8a7a5c"); g.addColorStop(1, able ? "#ffe07a" : "#b3a27c");
+    ctx.fillStyle = g; roundRect(x + 2, 62, Math.max(10, (w - 4) * p.prana / 100), 10, 5); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255, 241, 214, 0.8)"; ctx.fillRect(x + w * 0.4, 60, 1.5, 14);
+  ctx.font = `700 10.5px ${FONT}`; ctx.textAlign = "center";
+  ctx.fillStyle = able ? "#3a1c06" : "#fff1d6";
+  ctx.fillText(able && p.hp < p.maxHp ? (touchOn() ? "TAP HEAL" : "F TO HEAL") : "PRANA", x + w * 0.7, 70.8);
+}
 function drawHUD() {
   const p = game.player, L = game.level;
   plaque(14, 12, 204, 76, 16);
@@ -875,17 +895,7 @@ function drawHUD() {
     }
     ctx.restore();
   }
-  const able = p.prana >= 40, x = 26, w = 178;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.4)"; roundRect(x, 60, w, 14, 7); ctx.fill();
-  if (p.prana > 3) {
-    const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, able ? "#ff9a2a" : "#8a7a5c"); g.addColorStop(1, able ? "#ffe07a" : "#b3a27c");
-    ctx.fillStyle = g; roundRect(x + 2, 62, Math.max(10, (w - 4) * p.prana / 100), 10, 5); ctx.fill();
-  }
-  ctx.fillStyle = "rgba(255, 241, 214, 0.8)"; ctx.fillRect(x + w * 0.4, 60, 1.5, 14);
-  ctx.font = `700 10.5px ${FONT}`; ctx.textAlign = "center";
-  ctx.fillStyle = able ? "#3a1c06" : "#fff1d6";
-  ctx.fillText(able && p.hp < p.maxHp ? (touchOn() ? "TAP HEAL" : "F TO HEAL") : "PRANA", x + w * 0.7, 70.8);
+  drawPrana(p, L);
 
   plaque(VIEW_W - 144, 12, 130, 58, 16);
   drawSprite("mango", VIEW_W - 118, 58, 36);

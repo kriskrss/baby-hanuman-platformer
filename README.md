@@ -7,7 +7,7 @@ glows like the sun, and nobody has told him how far away it is.
 
 ![The langur elder guards the temple door](docs/preview.jpg)
 
-Worlds 1 and 2 are complete: five levels, a boss and a closing cutscene each. The story for all six
+Worlds 1 to 3 are complete: five levels, a boss and a closing cutscene each. The story for all six
 worlds is in [docs/STORY.md](docs/STORY.md); wanted work is in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
@@ -40,6 +40,19 @@ Then open http://localhost:8000. Pushing to `main` deploys to GitHub Pages.
 | 4. The Star Fields | Half the gravity: leap once, then steer |
 | 5. The Shadow | The light goes out in bites, then Rahu |
 
+## World 3: The Breathless World
+
+Prana becomes breath. It runs down all the time; bowls of trapped wind refill it, and
+at zero the petals start to fall. `E` gives some away to wake whatever is beside him.
+
+| Level | New idea |
+|---|---|
+| 1. The Cave Mouth | Wake a sleeping breeze and it lifts you |
+| 2. Leaves That Do Not Fall | A climb on glass, and on leaves that remember how to fall |
+| 3. The Hushed Village | Wake every deer and drum and the fog lifts; drums become springs |
+| 4. The Still Sea | A wave behind you remembers to break |
+| 5. The Bottom of the Breath | Dark and silent, then the Stillness |
+
 Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
 ## Controls
@@ -50,7 +63,7 @@ Finishing a level unlocks the next. Best time and mango count are saved in the b
 | Jump (hold = higher) | `Space` / `W` / `↑` | A / Cross | Jump button |
 | Gada swing / throw boulder | `J` or `X` | X / Square | Gada button |
 | Tail dash | `Shift` or `K` | B / Circle or RB | Dash button |
-| Pick up boulder | `E` | LB or LT | Lift button |
+| Pick up boulder, give breath | `E` | LB or LT | Lift button |
 | Heal (40 prana) | `F` | Y / Triangle | Heal button |
 | Pause | `P` | Start | Pause button |
 | Restart level | `R` | - | Pause menu |
@@ -77,6 +90,7 @@ best; portrait shows a gentle rotate hint and still plays.
 - **Pogo.** Hold down and swing in mid-air to bounce off an enemy.
 - **Prana.** Landing hits fills it; 40 heals one petal.
 - **Rahu** is smoke until he bites the sun. Hit him while he chews, or bat his embers back.
+- **The Stillness** cannot be hit. Fill up at a bowl, dash in close, and give it your breath four times.
 - **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
 
 ## Code
@@ -85,7 +99,8 @@ best; portrait shows a gentle rotate hint and still plays.
 |---|---|
 | `src/level.js` | The level kit, the list of worlds, and World 1 as data |
 | `src/world2.js` | World 2: levels, skins and Rahu |
-| `src/mechanics.js` | What later worlds add: geese, lightning, darkness, new foes |
+| `src/world3.js` | World 3: levels and the Stillness |
+| `src/mechanics.js` | What later worlds add: geese, lightning, breath, sleepers, the wave, new foes |
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
@@ -138,6 +153,8 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `sky` | Above the Mist, The Goose Road | Bhupali, harp and flute in open air |
 | `storm` | Monsoon Wall, The Shadow | Megh, the raga of rain, drums first |
 | `stars` | The Star Fields | The motif in slow motion |
+| `still` | World 3 | A tanpura and very little else |
+| `hush` | The Stillness | A note held longer than is comfortable |
 | `story` | Cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.

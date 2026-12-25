@@ -366,6 +366,18 @@ def rahu_growl(k):
     return mix(1.2, (0, 1, voice(p, OOK, 0.12) * swell(n, 0.25)), (0, 0.4, voice(p * 0.5, AAK, 0.2) * swell(n, 0.3)))
 
 
+# ---------------------------------------------------------------- the breathless world
+@sfx("wake", 0.5)
+def wake(k):                                     # a breath out, and something answers
+    bells = [(0.16 + 0.11 * i, 0.5, s.bell(m, 1.6, 0.3, True)) for i, m in enumerate((74, 78, 81))]
+    return mix(2.0, (0, 0.8, whoosh(0.5, 500, 1700, 0.4, 0.7)), *bells)
+
+
+sfx("breathe-in", 0.5)(lambda k: mix(1.1, (0, 1, whoosh(0.95, 380, 2300, 0.75, 0.6)), (0.75, 0.25, s.bell(86, 0.3, 0.2, True))))
+sfx("heartbeat", 0.5)(lambda k: mix(0.7, (0, 1, thud(48, 0.3, 0.5, 14)), (0.24, 0.7, thud(44, 0.3, 0.5, 14))))
+sfx("wave-roar", 0.6)(lambda k: mix(2.3, (0, 1, whoosh(2.2, 260, 900, 0.45, 0.9)), (0.2, 0.8, crunch(1.8, 260, 500, 5000, 2)), (0, 0.6, thud(46, 1.4, 0.4, 3))))
+
+
 # ---------------------------------------------------------------- menus and endings
 sfx("ui-move", 0.12)(lambda k: mix(0.3, (0, 1, s.bar("marimba", D5, 1))))
 sfx("ui-ok", 0.28)(lambda k: mix(0.8, (0, 0.6, s.bar("marimba", D4 + 7, 1)), (0.07, 0.7, s.bar("marimba", D5, 1)), (0.07, 0.4, s.sampled("harp", D5, 0.5))))

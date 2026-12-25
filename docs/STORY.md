@@ -1,7 +1,7 @@
 # Baby Hanuman: the whole story
 
 Six worlds, five levels each, one cutscene at the end of every world.
-Worlds 1 and 2 are built and playable. Worlds 3 to 6 are the plan.
+Worlds 1 to 3 are built and playable. Worlds 4 to 6 are the plan.
 
 ## The idea in one paragraph
 
@@ -117,7 +117,7 @@ chews. He runs to Indra, crying.
 
 ---
 
-## World 3: The Breathless World, when the wind stopped
+## World 3: The Breathless World, when the wind stopped  (playable)
 
 Vayu has carried the child into a cave and shut the world out. Nothing moves:
 leaves hang where they fell, waterfalls stand like glass. Maruti is dreaming, and
@@ -275,6 +275,6 @@ world, and the answer is always the thing that world taught.
 ## Build order
 
 1. World 1, five levels and cutscene 1. *Done.*
-2. World 2. Needs cloud terrain, a goose, Rahu, and a storm sky.
-3. World 5 before 3 and 4 if a shorter game is wanted: it reuses World 1's jungle and
-   carries the heart of the story. Worlds 1, 2, 5 and 6 stand alone as a four-world cut.
+2. World 2. *Done.*
+3. World 3. *Done.*
+4. Worlds 4, 5 and 6, in order.

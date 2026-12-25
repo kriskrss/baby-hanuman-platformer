@@ -70,7 +70,9 @@ function play(level, seconds = 50) {
     // below every floor in reach he is only falling
     const near = g.level.platforms.filter(f => Math.abs(f.x + f.w / 2 - g.player.x) < 700).map(f => f.y);
     const lost = near.length ? Math.max(0, g.player.y - Math.max(...near)) * 3 : 0;
-    return progress - lost + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
+    const woken = g.level.sleepers.filter(s => s.awake).length * 260;
+    const breath = g.level.breath ? g.player.prana * (g.fight ? 1.5 : 0.6) : 0;
+    return progress - lost + woken + breath + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
       - g.petalsLost * 220 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
   };
   const seen = new Set();                          // mangoes any attempt reached
@@ -88,7 +90,8 @@ function play(level, seconds = 50) {
         }
         if (game.state !== "playing") continue;
         const v = score(game), p = game.player, e = game.level.enemies.find(q => q.boss);
-        const key = [p.x >> 5, p.y >> 6, !!p.carrying, !!p.swinging, e && game.fight ? e.hp : 0].join();
+        const key = [p.x >> 5, p.y >> 6, !!p.carrying, !!p.swinging, e && game.fight ? e.hp : 0,
+          game.level.sleepers.filter(s => s.awake).length, game.level.breath && game.fight ? p.prana / 30 | 0 : 0].join();
         if (!bins.has(key) || bins.get(key).v < v) bins.set(key, { s: snap(), v });
       }
     }

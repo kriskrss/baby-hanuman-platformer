@@ -5,7 +5,7 @@ All wanted work for the game, most useful first. Keep it current.
 ## Next
 
 - [ ] Films 2 to 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
-- [ ] World 3, The Breathless World, then Worlds 4, 5 and 6, one at a time (see docs/STORY.md)
+- [ ] World 4, The Hall of Boons, then Worlds 5 and 6, one at a time (see docs/STORY.md)
 
 ## Later
 
@@ -17,6 +17,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: World 3, The Breathless World: breath, sleepers, the chasing wave, the Stillness, music, painted cutscene 3
 - [x] Dec 25, 2026: World 2, The Sky Road: five levels, the storm imp, Rahu, music, effects, painted cutscene 2
 - [x] Dec 25, 2026: World 1 cutscene is a film, cut from clips generated with Muse
 - [x] Dec 25, 2026: heavier gada hits and dash, safe moment after respawn and dash, Hanuman's voice

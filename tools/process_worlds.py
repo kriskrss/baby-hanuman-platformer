@@ -24,8 +24,12 @@ SHEETS = {
     "w4-airavata": {"airavata": (30, 240, 640, 800), "airavata-charge": (850, 225, 1534, 800)},
     "w5-sheet": {"pot": (40, 208, 276, 442), "pot-broken": (340, 200, 706, 466), "goat": (760, 183, 1072, 480), "hut": (1118, 122, 1508, 484),
                  "sage": (38, 528, 230, 892), "bridge": (246, 655, 782, 856), "straw": (795, 670, 1114, 844), "yoke": (1134, 612, 1494, 864)},
+    "wave": {"wave": (0, 190, 1530, 972)},
+    "flood": {"flood": (0, 60, 1530, 962)},
     "w6-sheet": {"chariot": (328, 122, 1192, 604), "goldcloud": (16, 683, 446, 872), "book": (436, 720, 896, 862), "tortoise": (904, 682, 1238, 877), "ember": (1248, 648, 1492, 886)},
 }
+# deepened so a thing to run from stands clear of its own sky
+TINT = {"wave": (0.42, 0.78, 0.82)}
 SKIES = ["clouds", "storm", "stars", "sun", "still", "sea", "breath", "river", "lamps", "forge", "rainbow",
          "ashram", "moon", "eastsea", "plains", "noon", "ghats", "evening"]
 
@@ -42,8 +46,11 @@ def main(folder):
         for name, box in table.items():
             rgb, alpha = key_magenta(crop(a, box))
             big = max(box[2] - box[0], box[3] - box[1])
+            if name in TINT:
+                light = (rgb.mean(axis=2, keepdims=True) / 255) ** 1.5       # leave the foam white
+                rgb = rgb * (np.array(TINT[name], np.float32) * (1 - light) + light)
             save(name, rgb, alpha)
-            limit = 1155 if name in ("cloudbank", "still-ground", "marble-floor", "chariot") else 460
+            limit = 1155 if name in ("cloudbank", "still-ground", "marble-floor", "chariot", "wave", "flood") else 460
             path = ROOT / "assets/sprites" / f"{name}.webp"
             out = Image.open(path)
             if max(out.size) > limit:

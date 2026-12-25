@@ -45,8 +45,8 @@ function pieces() {
   };
 }
 
-const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46] };
-const FLIERS = new Set(["bee", "imp"]);
+const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46], hush: [1, 46, 44] };
+const FLIERS = new Set(["bee", "imp", "hush"]);
 /* y is a flier's own height, or the floor under anything that stands. */
 function foe(kind, x, y) {
   const [hp, w, h] = ENEMY[kind], top = FLIERS.has(kind) ? y : y - h;
@@ -62,7 +62,8 @@ function langurElder(x, floor) {
 function level(o) {
   const L = { top: 0, vertical: false, dark: false, spawn: { x: 120, y: 468 }, hazards: [],
     vines: [], drafts: [], lamps: [], boulders: [], enemies: [], signs: [], boss: null, arena: null,
-    grav: 1, bolts: [], skin: {}, bites: null, ...o };
+    grav: 1, bolts: [], skin: {}, bites: null,
+    breath: false, sleepers: [], bowls: [], chase: null, ...o };
   L.walls = L.platforms.filter(p => p.type === "wall");
   L.checkpoints = [L.spawn, ...o.checkpoints].map((c, i) => ({ ...c, lit: i === 0 }));
   L.mangoes = o.mangoes.map(([x, y]) => ({ x, y, taken: false }));
@@ -71,6 +72,8 @@ function level(o) {
   L.boulders = L.boulders.map(([x, y]) => ({ homeX: x, homeY: y, x, y: y - 27, vx: 0, vy: 0,
     r: 27, state: "idle", respawn: 0, spin: 0 }));
   L.bolts = L.bolts.map(([x, w, y1, every, phase = 0]) => ({ x, w, y1, every, phase, on: false }));
+  L.sleepers = L.sleepers.map(([kind, x, y, more]) => ({ kind, x, y, awake: false, t: 0, ...more }));
+  L.bowls = L.bowls.map(([x, y]) => ({ x, y, empty: 0 }));
   L.enemies = L.enemies.map(e => foe(...e));
   if (L.boss) L.enemies.push(L.boss);
   return L;

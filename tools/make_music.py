@@ -414,6 +414,27 @@ def stars():
     return q.render(5.0, 3000), -20
 
 
+def still():
+    """World 3. A tanpura and very little else; the motif comes once, unfinished."""
+    q = Song(0.5, 8, 15, 43)
+    q.drone(0.15, 4, -1)
+    q.breath(4, "S4 G4 | P8 | -8", vel=0.20, send=0.9)
+    q.breath(9, "P,4 D,4 | S6 -2 | -8", vel=0.18, send=0.9)
+    q.notes(7, "-4 P1 -3 | -8", kalimba, 1, 0.07, 0.4, 0.9)
+    q.notes(12, "-2 S1 -1 G1 -3 | -8", kalimba, 1, 0.07, -0.4, 0.9)
+    return q.render(5.0, 2600), -24
+
+
+def hush():
+    """The Stillness: a tanpura, and a note held longer than is comfortable."""
+    q = Song(0.4, 8, 14, 44)
+    q.drone(0.14, 4, -1)
+    q.pads(2, ["S P S'", "S P S'", "n, m P", "n, m P", "m, S m", "m, S m", "S P S'", "S P S'", "n, m P", "P, R n", "S P S'", "S P S'"],
+           octave=-1, vel=0.16, attack=1.8, bright=700, send=0.8)
+    q.breath(4, "S~8 | -8 | n,~8 | -8 | P~8 | -4 G4 | S8", vel=0.22, send=0.9)
+    return q.render(5.0, 2200), -23
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -521,7 +542,7 @@ def amb_rain():
 
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
-          (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars,
+          (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 
