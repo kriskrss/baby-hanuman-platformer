@@ -31,7 +31,7 @@ function loadGame() {
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "audio.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "audio.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);
@@ -84,7 +84,7 @@ function play(level, seed = 7, seconds = 90) {
   while (spent() - start < seconds) {
     const bins = new Map();
     for (const node of beam) {
-      for (const [held, press, n] of game.level.dir < 0 ? MOVES.map(flip) : game.level.great ? [...MOVES, ...extra] : MOVES) {
+      for (const [held, press, n] of game.level.dir < 0 ? MOVES.map(flip) : game.level.great ? [...MOVES, ...extra] : game.index >= 2 && !game.level.low ? [...MOVES, [["right", "jump", "down"], "jump", 44]] : MOVES) {
         Object.assign(game, structuredClone(node.s));
         step(held, press, n);
         game.level.mangoes.forEach((m, i) => { if (m.taken) seen.add(i); });

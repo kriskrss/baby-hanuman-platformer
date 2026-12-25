@@ -120,7 +120,7 @@ function breakPots(hb) {
 
 /* -------------------------------------------------------------------- foes */
 function updateFoe(e, dt, pcx, pcy, dist) {
-  if (e.kind === "imp") {                          // floats over him and drops sparks
+  if (e.kind === "imp" || e.kind === "coal") {                          // floats over him and drops sparks
     const ex = e.x + e.w / 2, tx = dist < 420 ? clamp(pcx, e.homeX - 230, e.homeX + 230) : e.homeX + Math.sin(game.time + e.homeX) * 60;
     e.vx += (clamp((tx - ex) * 1.6, -125, 125) - e.vx) * 3 * dt;
     e.vy += ((e.homeY + Math.sin(game.time * 2 + e.homeX) * 12 - e.y) * 3 - e.vy) * 3 * dt;
@@ -128,8 +128,9 @@ function updateFoe(e, dt, pcx, pcy, dist) {
     e.facing = pcx >= ex ? 1 : -1;
     if (e.timer <= 0 && Math.abs(pcx - ex) < 70 && pcy > e.y && pcy - e.y < 420) {
       e.timer = 2.1;
-      AudioSys.play("zap", 0.7, 1, ex);
-      game.projectiles.push({ kind: "spark", owner: e, x: ex, y: e.y + e.h, vx: 0, vy: 60, r: 9, life: 3 });
+      const hot = e.kind === "coal";
+      AudioSys.play(hot ? "whoomp" : "zap", 0.7, hot ? 1.4 : 1, ex);
+      game.projectiles.push({ kind: hot ? "ember" : "spark", owner: e, x: ex, y: e.y + e.h, vx: 0, vy: 60, r: hot ? 11 : 9, life: 3 });
     }
   } else if (TOYS.has(e.kind)) {
     const p = game.player;
@@ -261,12 +262,22 @@ function updateChase(c, dt) {
   const p = game.player;
   if (!c.on) {
     if (p.x < c.from || (game.checkpoint.x > c.from && p.x < game.checkpoint.x + 60)) return;
-    c.on = true; c.x = Math.max(c.x, p.x - 760); c.roar = 0;
+    c.on = true; c.x = Math.max(c.x, p.x - 760); c.roar = 0; c.beat = 0; c.surge = 0;
     AudioSys.play("wave-roar", 1);
     showHint(c.kind === "sea" ? "The wave remembers. RUN!" : "The dam! RUN!", 1.8);
   }
   const gap = p.x - c.x;
-  c.x += Math.min(320, c.speed + Math.max(0, gap - 520) * 0.5) * dt;
+  /* Now and then it rears up, hanging back, and then throws itself forward. */
+  c.beat = (c.beat || 0) + dt;
+  if (c.beat > 5.6) c.beat = 0;
+  const was = c.surge || 0, rear = c.beat > 3.4 && c.beat <= 4.4, lunge = c.beat > 4.4 && gap > 230;
+  c.surge = rear ? Math.min(1, was + dt * 1.5) : Math.max(0, was - dt * 1.3);
+  if (rear && was === 0) AudioSys.play("wave-roar", clamp(1.3 - gap / 800, 0.3, 1), 0.75, c.x);
+  if (lunge && was > 0.95) { game.shake = Math.max(game.shake, 7 * clamp(1.3 - gap / 700, 0.2, 1)); AudioSys.play("splash", 0.8, 0.6, c.x); }
+  c.x += Math.min(330, c.speed + Math.max(0, gap - 520) * 0.5 + (rear ? -90 : lunge ? 85 : 0)) * dt;
+  for (const e of game.level.enemies) if (!e.dead && e.x < c.x - 10) {               // it is not choosy
+    e.dead = true; e.fling = { t: 0, vx: 420, vy: -520, dir: 1 }; burst(e.x + e.w / 2, e.y + e.h / 2, 18, "#eafcff", 280, 5, 500);
+  }
   if ((c.roar -= dt) <= 0) { c.roar = 1.6; AudioSys.play("wave-roar", clamp(1.1 - gap / 800, 0.15, 1), 1, c.x); }
   if (gap < 420) game.shake = Math.max(game.shake, 3 * (1 - gap / 420));
   if (p.x < c.x + 20) {
@@ -501,21 +512,62 @@ function drawBowl(b, camX) {
   }
   ctx.restore();
 }
+/* The painting is cut in upright strips that ride a swell, so the whole wave rolls. Behind it
+   comes a darker one; on it, foam is dragged up the face; under it, the front churns. */
+const WAVES = { sea: ["wave", 0.70, "#dff6f4", "#0f4a50", [[0.99, 0.93], [0.80, 0.55], [0.63, 0.22], [0.47, 0.06], [0.30, 0.10]]],
+  dam: ["flood", 0.74, "#fff0cf", "#54481f", [[0.95, 0.94], [0.84, 0.70], [0.76, 0.40], [0.66, 0.16], [0.45, 0.06]]] };
+function drawWaveBody(img, x, base, w, h, t, roll) {
+  const n = 44, sw = img.width / n, dw = w / n;
+  for (let i = 0; i < n; i++) {
+    const u = i / n, swell = Math.sin(t * 3.1 - u * 9) * 9 * (1 - u * 0.7) + Math.sin(t * 5.3 - u * 21) * 3.5;
+    const tall = h + swell + roll * 46 * Math.sin(Math.min(1, u * 1.25) * Math.PI);
+    ctx.drawImage(img, i * sw, 0, Math.min(sw + 1, img.width - i * sw), img.height, x + i * dw, base - tall, dw + 1, tall);
+  }
+}
 function drawChase(c, camX) {
-  const name = c.kind === "sea" ? "wave" : "flood", img = SPRITES[name], x = c.x - camX;
-  if (x < -420 || !ready(img)) return;
-  const h = 500 + Math.sin(ambientTime * 2.2) * 12, w = h * img.naturalWidth / img.naturalHeight, base = VIEW_H + 14;
-  ctx.save();
-  ctx.translate(x + 40 - w * 0.72, base - h);
-  ctx.transform(1, 0, Math.sin(ambientTime * 1.7) * 0.03, 1, 0, 0);
-  ctx.drawImage(img, 0, 0, w, h);
-  ctx.scale(-1, 1);                                // the sea behind it, mirrored so the edge meets
-  ctx.drawImage(img, 0, 0, img.naturalWidth * 0.5, img.naturalHeight, -1, 0, w * 0.5, h);
-  ctx.restore();
-  for (let i = 0; i < 22; i++) {                   // spray off the front
-    const t = (ambientTime * (0.9 + hash(i) * 0.6) + hash(i + 7)) % 1;
-    ctx.fillStyle = `rgba(255, 255, 250, ${0.9 * (1 - t)})`;
-    ctx.beginPath(); ctx.arc(x + 30 + t * 120 + hash(i) * 50, base - 60 - hash(i + 2) * 300 - Math.sin(t * Math.PI) * 60, 2 + hash(i + 3) * 5, 0, TAU); ctx.fill();
+  const [name, edge, foam, deep, face] = WAVES[c.kind], img = SPRITES[name], x = c.x - camX, t = ambientTime, roll = c.surge || 0, base = VIEW_H + 14;
+  if (!ready(img)) return;
+  if (x < -300) {                                  // out of sight, not gone
+    if (c.on) for (let i = 0; i < 9; i++) {
+      const k = (t * (0.8 + hash(i) * 0.5) + hash(i + 3)) % 1;
+      ctx.fillStyle = `rgba(255, 255, 250, ${0.6 * (1 - k)})`;
+      ctx.beginPath(); ctx.arc(k * 110 - 10, base - 60 - hash(i + 5) * 330 - Math.sin(k * 3.1) * 40, 2 + hash(i) * 4, 0, TAU); ctx.fill();
+    }
+    return;
+  }
+  const h = 486, w = h * img.naturalWidth / img.naturalHeight, x0 = x + 40 - w * edge, back = wash(name, deep, 0.55);
+  if (x0 > -20) { ctx.fillStyle = deep; ctx.fillRect(-20, base - h * 0.72, x0 + 24, h); }
+  if (back) drawWaveBody(back, x0 - 150 + Math.sin(t * 0.9) * 26, base, w, h * 1.1, t + 1.7, roll * 0.6);
+  drawWaveBody(img, x0, base, w, h, t, roll);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let i = 0; i < 6; i++) {                    // water climbing the face and going over
+    const inset = i * 0.05, sway = Math.sin(t * 2 + i) * 6;
+    ctx.setLineDash([34 + hash(i) * 60, 70 + hash(i + 4) * 90]); ctx.lineDashOffset = -t * (330 + hash(i + 2) * 190) - i * 90;
+    ctx.strokeStyle = foam; ctx.globalAlpha = 0.5 - i * 0.05; ctx.lineWidth = 5 - i * 0.5;
+    ctx.beginPath();
+    face.forEach(([u, v], k) => {
+      const px = x0 + (u - inset - 0.04) * w + sway * (k / 4), py = base - h * (1 - v) + inset * h * (k > 2 ? 0.9 : 0.2) - roll * 40 * (k / 4);
+      if (!k) ctx.moveTo(px, py); else ctx.quadraticCurveTo(px + 26 * (k < 3 ? 1 : 0), py + 40, px, py);
+    });
+    ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  if (c.kind === "dam") for (let i = 0; i < 3; i++) {   // the logs he was so curious about
+    const k = (t * 0.33 + i / 3) % 1, a = k * Math.PI;
+    ctx.save(); ctx.translate(x0 + w * (0.42 + 0.5 * k), base - 90 - Math.sin(a) * (300 + 60 * hash(i)) - roll * 40); ctx.rotate(t * (2 + hash(i)) + i);
+    ctx.fillStyle = "#7a4a24"; ctx.strokeStyle = "#2f1a0c"; ctx.lineWidth = 2; roundRect(-34, -8, 68, 16, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.2; for (const [u, v, q] of [[-26, -3, 20], [-8, 3, 24], [2, -4, 18]]) { ctx.beginPath(); ctx.moveTo(u, v); ctx.quadraticCurveTo(u + q / 2, v + 2, u + q, v); ctx.stroke(); }
+    ctx.fillStyle = "#d9a866"; ctx.beginPath(); ctx.ellipse(32, 0, 4.5, 7.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = 0; i < 16; i++) {                   // mist boiling up from its foot
+    const k = (t * (0.5 + hash(i) * 0.4) + hash(i + 11)) % 1;
+    glow(x + 110 - hash(i + 1) * 360 + k * 40, base - 26 - hash(i + 5) * 50 - k * 60, 34 + hash(i + 2) * 46, "255, 255, 252", 0.55 * Math.sin(k * Math.PI));
+  }
+  for (let i = 0; i < 34; i++) {                   // spray, thrown further when it rears
+    const k = (t * (0.9 + hash(i) * 0.6) + hash(i + 7)) % 1, far = 120 + roll * 90;
+    ctx.fillStyle = `rgba(255, 255, 250, ${0.9 * (1 - k)})`;
+    ctx.beginPath(); ctx.arc(x - 60 + k * far + hash(i) * 110, base - 90 - hash(i + 2) * 340 - Math.sin(k * Math.PI) * (60 + roll * 50), 1.5 + hash(i + 3) * 5, 0, TAU); ctx.fill();
   }
 }
 function drawBreath(p) {
@@ -656,25 +708,42 @@ function drawMechanics(camX) {
     }
   }
 }
-/* A ring of light: the way out of levels that have no door to stand on. */
+/* The way out of Worlds 2 to 6: a painted gate, and moving light in its opening. The numbers
+   are the opening's left, right, top and bottom as parts of the painting. */
+const GATES = {
+  "gate-sky": [0.286, 0.724, 0.222, 0.892],
+  "gate-still": [0.297, 0.725, 0.189, 0.903],
+  "gate-boon": [0.284, 0.714, 0.182, 0.874],
+  "gate-grove": [0.32, 0.706, 0.259, 0.972],
+  "gate-sun": [0.301, 0.699, 0.302, 0.93],
+};
 function drawGate(x, y, open) {
-  if (x < -200 || x > VIEW_W + 200) return;
-  const cy = y - 78;
-  glow(x, cy, open ? 170 : 80, "255, 222, 130", open ? 0.9 : 0.35);
+  if (x < -220 || x > VIEW_W + 220) return;
+  const name = LEVELS[game.index].world.gate, img = SPRITES[name], [l, r, top, bottom] = GATES[name], t = ambientTime;
+  if (!ready(img)) return;
+  const h = 236, w = h * img.naturalWidth / img.naturalHeight, X = v => x + (v - 0.5) * w, Y = v => y + 9 - h + v * h;
+  const x0 = X(l), x1 = X(r), y0 = Y(top), y1 = Y(bottom), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rw = (x1 - x0) / 2;
+  if (open) glow(x, cy, 200, "255, 222, 130", 0.7 + 0.12 * Math.sin(t * 2));
   ctx.save();
-  ctx.translate(x, cy);
-  for (let i = 0; i < 16; i++) {                   // marigolds round the rim
-    const a = i / 16 * TAU + ambientTime * (open ? 0.5 : 0.08);
-    ctx.fillStyle = i % 2 ? "#ffb02e" : "#f5821f"; ctx.strokeStyle = "#7a3208"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(Math.cos(a) * 58, Math.sin(a) * 74, 10, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0 + rw); ctx.arc(cx, y0 + rw, rw, Math.PI, 0); ctx.lineTo(x1, y1); ctx.closePath(); ctx.clip();
+  const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, h * 0.42);
+  if (open) { g.addColorStop(0, "#fffef0"); g.addColorStop(0.45, "#ffe69a"); g.addColorStop(1, "#f59a35"); }
+  else { g.addColorStop(0, "rgba(70, 84, 120, 0.75)"); g.addColorStop(1, "rgba(24, 28, 52, 0.85)"); }
+  ctx.fillStyle = g; ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4);
+  ctx.lineCap = "round";
+  for (let arm = 0; arm < 5; arm++) {              // light winding inwards
+    ctx.strokeStyle = open ? `rgba(255, 255, 245, ${arm % 2 ? 0.55 : 0.8})` : "rgba(170, 190, 230, 0.16)"; ctx.lineWidth = arm % 2 ? 3 : 5;
+    ctx.beginPath();
+    for (let i = 0; i <= 22; i++) { const k = i / 22, a = arm / 5 * TAU + t * (open ? 1.5 : 0.25) + k * 3.4; ctx.lineTo(cx + Math.cos(a) * k * rw * 1.25, cy + Math.sin(a) * k * h * 0.4); }
+    ctx.stroke();
   }
-  if (open) {
-    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 66);
-    g.addColorStop(0, "rgba(255, 255, 238, 0.98)"); g.addColorStop(1, "rgba(255, 205, 100, 0.55)");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(0, 0, 48, 64, 0, 0, TAU); ctx.fill();
-  }
+  if (open) { const s = 0.85 + 0.15 * Math.sin(t * 3); glow(cx, cy, 58 * s, "255, 255, 250", 1); }
   ctx.restore();
+  ctx.drawImage(img, x - w / 2, y + 9 - h, w, h);
+  if (open) for (let i = 0; i < 12; i++) {         // motes drawn in to it
+    const k = (t * (0.35 + hash(i) * 0.25) + hash(i + 4)) % 1, a = hash(i + 9) * TAU + t * 0.4, d = 130 * (1 - k);
+    glow(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.9, 9, "255, 236, 150", Math.sin(k * Math.PI));
+  }
 }
 function drawWeather(camX) {
   const L = game.level;

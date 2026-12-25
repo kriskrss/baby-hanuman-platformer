@@ -16,12 +16,12 @@ function backwards(o) {
     if (p.rx !== undefined) { p.ox = f(p.ox, p.w); p.rx = -p.rx; }
   }
   const second = l => (l || []).map(([k, x, ...rest]) => [k, f(x), ...rest]), first = l => (l || []).map(([x, ...rest]) => [f(x), ...rest]);
-  return level({ dir: -1, backward: true, ...o, spawn: at(o.spawn || { x: 120, y: 468 }), goal: at(o.goal),
+  return level({ dir: -1, backward: true, forget: true, ...o, lesson: o.lesson ? at(o.lesson) : null, spawn: at(o.spawn || { x: 120, y: 468 }), goal: at(o.goal),
     checkpoints: o.checkpoints.map(at), signs: (o.signs || []).map(at), mangoes: first(o.mangoes), enemies: second(o.enemies),
     bolts: first(o.bolts), boulders: first(o.boulders), lamps: first(o.lamps), sleepers: second(o.sleepers),
     hazards: (o.hazards || []).map(h => ({ ...h, x: f(h.x, h.w) })), arena: o.arena ? { ...o.arena, x0: f(o.arena.x1), x1: f(o.arena.x0) } : null });
 }
-const schoolLevel = o => backwards({ open: true, gate: true, step: "step-soft", fade: true, skin: GOLDEN, ...o });
+const schoolLevel = o => backwards({ open: true, step: "step-soft", fade: true, skin: GOLDEN, ...o });
 /* ghost: seen once, then only remembered. beat: solid on its half of the chant. */
 function lessons(P) {
   return {
@@ -32,22 +32,24 @@ function lessons(P) {
 
 /* --------------------------------------------------------- 1. First Light */
 function firstLight() {
-  const { P, bank } = pieces(), { ghost } = lessons(P);
+  const { P, bank, wall } = pieces(), { ghost } = lessons(P);
   bank(-80, 468, 720);
   ghost(720, 400); ghost(950, 340); ghost(1190, 390); ghost(1430, 320);
   bank(1660, 456, 460);
   ghost(2190, 390); ghost(2420, 320); ghost(2650, 250); ghost(2890, 320); ghost(3130, 390);
-  bank(3360, 450, 400);
+  bank(3360, 450, 400); wall(3650, 450);
   ghost(3830, 380); ghost(4060, 310); ghost(4300, 240); ghost(4540, 330);
   bank(4770, 450, 640);
   return schoolLevel({
     platforms: P, width: 5320, zones: zones([1e9, EAST_SEA]),
+    boulders: [[1900, 456], [3540, 450]],
     checkpoints: [{ x: 1760, y: 456 }, { x: 3460, y: 450 }],
     mangoes: [[420, 410], [800, 340], [1030, 280], [1270, 330], [1510, 260], [1950, 400], [2270, 330], [2500, 260], [2730, 190],
       [2970, 260], [3210, 330], [3640, 390], [3910, 320], [4140, 250], [4380, 180], [4620, 270]],
-    enemies: [["bee", 1350, 180], ["bee", 2800, 130], ["imp", 3600, 200], ["bee", 4420, 100]],
+    enemies: [["firebird", 1350, 180], ["firebird", 2800, 130], ["coal", 3600, 200], ["firebird", 4420, 100]],
     signs: [
       { x: 230, y: 468, text: "Surya: \"I cannot stop the sun for one pupil. Keep up. Face me while I speak.\" So he runs backwards." },
+      { x: 400, y: 468, text: "\"What you were given can be forgotten. What you learned was only waiting.\" His legs remember the great leap." },
       { x: 560, y: 468, text: "\"First lesson: attention. I show the path once. After that, it is only there.\"" },
     ],
     goal: { x: 5220, y: 450 },
@@ -56,20 +58,21 @@ function firstLight() {
 
 /* --------------------------------------------------------- 2. Mid-Morning */
 function midMorning() {
-  const { P, bank, stone } = pieces(), { beat } = lessons(P);
+  const { P, bank, stone, wall } = pieces(), { beat } = lessons(P);
   bank(-80, 468, 700);
   beat(690, 410, 0); beat(910, 350, 1); beat(1130, 410, 0); beat(1350, 340, 1);
   bank(1580, 456, 440);
   beat(2080, 390, 0); beat(2300, 320, 1); beat(2520, 250, 0); stone(2740, 200, 150); beat(2960, 270, 1); beat(3180, 350, 0);
-  bank(3400, 450, 420);
+  bank(3400, 450, 420); wall(3710, 450);
   beat(3880, 390, 1); beat(4100, 330, 0); beat(4320, 270, 1); beat(4540, 330, 0); beat(4760, 390, 1);
   bank(4990, 450, 640);
   return schoolLevel({
     platforms: P, width: 5540, zones: zones([1e9, PLAINS]),
+    lesson: { x: 345, y: 468, power: "sun" }, boulders: [[3590, 450]],
     checkpoints: [{ x: 1680, y: 456 }, { x: 3500, y: 450 }],
     mangoes: [[430, 410], [770, 350], [990, 290], [1210, 350], [1430, 280], [1860, 400], [2160, 330], [2380, 260], [2600, 190], [2815, 140],
       [3040, 210], [3260, 290], [3700, 390], [3960, 330], [4180, 270], [4400, 210], [4620, 270], [4840, 330]],
-    enemies: [["imp", 1800, 210], ["bee", 2850, 60], ["imp", 3650, 210], ["bee", 4450, 120]],
+    enemies: [["coal", 1800, 210], ["firebird", 2850, 60], ["coal", 3650, 210], ["firebird", 4450, 120]],
     signs: [
       { x: 300, y: 468, text: "\"Second lesson: speech. A verse is made of sound and of silence.\"" },
       { x: 540, y: 468, text: "Some pages are open on the first half of the chant, some on the second. They flutter before they close." },
@@ -94,7 +97,7 @@ function noon() {
     checkpoints: [],
     mangoes: [[430, 410], [740, 330], [1135, 390], [1325, 390], [1690, 320], [1900, 260], [2135, 200], [2370, 270], [2705, 390], [2875, 390],
       [3305, 300], [3520, 250]],
-    enemies: [["imp", 1500, 160], ["bee", 2400, 160], ["imp", 3100, 150]],
+    enemies: [["coal", 1500, 160], ["firebird", 2400, 160], ["coal", 3100, 150]],
     signs: [{ x: 300, y: 468, text: "\"Third lesson: endurance. There is no shade at noon, and no shrine. It is short. Breathe.\"" }],
     goal: { x: 4050, y: 440 },
   });
@@ -108,12 +111,12 @@ function longAfternoon() {
   ground(3330, 440, 700); mover(4120, 410, 170, 40, 0, 0.8); ground(4400, 440, 520);
   crumble(5000, 390, 160); ground(5230, 440, 900);
   return backwards({
-    platforms: P, width: 6060, zones: zones([1e9, GHATS]), gate: true, hazards: moats(P), tortoise: true, noDash: false,
+    platforms: P, width: 6060, zones: zones([1e9, GHATS]), hazards: moats(P), tortoise: true, noDash: false,
     boulders: [[330, 468]],
     checkpoints: [{ x: 1120, y: 468 }, { x: 1980, y: 440 }, { x: 3430, y: 440 }, { x: 4500, y: 440 }],
     mangoes: [[560, 410], [820, 410], [980, 360], [1300, 410], [1725, 340], [2100, 380], [2350, 380], [2670, 320], [2910, 250], [3165, 300],
       [3600, 380], [3850, 380], [4205, 330], [4700, 380], [5080, 320], [5450, 380], [5700, 380]],
-    enemies: [["langur", 1430, 468], ["bee", 2250, 230], ["cobra", 3760, 440], ["bee", 4650, 230], ["langur", 5560, 440]],
+    enemies: [["scorpion", 1430, 468], ["firebird", 2250, 230], ["scorpion", 3760, 440], ["firebird", 4650, 230], ["scorpion", 5560, 440]],
     signs: [
       { x: 230, y: 468, text: "\"Fourth lesson. This is Kurma. He would like to see the evening. He is not fast.\" E lifts him.",
         touch: "\"Fourth lesson. This is Kurma. He would like to see the evening. He is not fast.\" Lift picks him up." },
@@ -125,21 +128,21 @@ function longAfternoon() {
 
 /* ------------------------------------------------------------- 5. Evening */
 function evening() {
-  const { P, bank, stone, crumble } = pieces(), { ghost, beat } = lessons(P);
+  const { P, bank, stone, crumble, wall } = pieces(), { ghost, beat } = lessons(P);
   bank(-80, 468, 660);
   ghost(660, 400); ghost(890, 340); bank(1120, 456, 440);
   beat(1620, 390, 0); beat(1840, 330, 1); beat(2060, 390, 0);
-  bank(2290, 450, 420);
+  bank(2290, 450, 420); wall(2590, 450);
   crumble(2770, 380, 140); crumble(2970, 320, 140); ghost(3180, 370);
   bank(3400, 440, 1200);
   stone(3620, 344, 130); stone(3850, 244, 140); stone(4090, 344, 130);
   return schoolLevel({
     platforms: P, width: 4540, zones: zones([1e9, EVENING]), heat: true,
-    bolts: [[1330, 100, 456, 3.0]],
+    bolts: [[1330, 100, 456, 3.0]], boulders: [[2470, 450]],
     boss: examination(4540 - 3920, 440), arena: { x0: 3510, x1: 4330 },
     checkpoints: [{ x: 1190, y: 456 }, { x: 2380, y: 450 }, { x: 3460, y: 440 }],
     mangoes: [[420, 410], [740, 330], [970, 270], [1450, 400], [1700, 320], [1920, 260], [2140, 320], [2560, 390], [2840, 310], [3040, 250], [3260, 300]],
-    enemies: [["bee", 1000, 180], ["imp", 1500, 190], ["bee", 2200, 180], ["imp", 2700, 170]],
+    enemies: [["firebird", 1000, 180], ["coal", 1500, 190], ["firebird", 2200, 180], ["coal", 2700, 170]],
     signs: [
       { x: 280, y: 468, text: "\"Fifth lesson: all of it. Nobody is counting but you.\"" },
       { x: 3490, y: 440, text: "The chariot slows. \"One more thing,\" says Surya. \"Five questions.\"" },
@@ -230,8 +233,8 @@ BOSSES.exam = {
 };
 
 addWorld({
-  place: "The Sun's School", story: "world6", done: "The fee",
-  art: ["goldcloud", "book", "tortoise", "ember", "chariot", "cloudbank", "wisp", "imp", "deer"],
+  gate: "gate-sun", rock: "rock-sun", tint: "#d08a5a", place: "The Sun's School", story: "world6", done: "The fee",
+  art: ["gate-sun", "goldcloud", "book", "tortoise", "ember", "chariot", "cloudbank", "wisp", "firebird", "coal", "scorpion", "rock-sun", "deer"],
   levels: [
     { name: "First Light", pic: "chariot", on: "eastsea", build: firstLight, music: "school", amb: "amb-wind" },
     { name: "Mid-Morning", pic: "book", on: "plains", build: midMorning, music: "school", amb: null, echo: 0.15 },

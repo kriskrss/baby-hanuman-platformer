@@ -35,8 +35,9 @@ function grove() {
 /* ------------------------------------------------------ 1. The Quiet Ashram */
 function quietAshram() {
   const P = grove();
+  P.push({ x: 3700, y: 90, w: 58, h: 378, type: "wall", broken: false });
   return groveLevel({
-    platforms: P, width: 5560, hazards: moats(P), great: true, mischief: true,
+    platforms: P, width: 5560, hazards: moats(P), great: true, mischief: true, boulders: [[1480, 468], [3240, 468]],
     pots: POTS.map(([x, y]) => [x, y, false]),
     drafts: [{ x: 3320, y: 60, w: 130, h: 408 }],
     sleepers: [["goat", 1640, 468, { cost: 0 }], ["goat", 3800, 468, { cost: 0 }], ["goat", 5080, 440, { cost: 0 }]],
@@ -44,7 +45,7 @@ function quietAshram() {
     checkpoints: [{ x: 1290, y: 468 }, { x: 2760, y: 468 }, { x: 4200, y: 440 }],
     mangoes: [[560, 410], [690, 320], [755, 226], [900, 130], [1165, 380], [1560, 400], [1985, 300], [2565, 380], [2805, 320],
       [2900, 226], [3050, 130], [3385, 330], [3385, 170], [3590, 90], [4065, 380], [4485, 290], [4560, 196], [4700, 100], [5240, 380]],
-    enemies: [["bee", 1700, 260], ["bee", 3300, 330], ["langur", 2380, 468], ["bee", 4400, 200]],
+    enemies: [["crow", 1700, 260], ["crow", 3300, 330], ["boar", 2380, 468], ["crow", 4400, 200]],
     signs: [
       { x: 250, y: 468, text: "The hermits' grove. Silence, please. (He has every power there is, and he is five.)" },
       { x: 1160 - 50, y: 468, text: "That pot made a very good noise. There are more. Nobody SAID not to." },
@@ -65,11 +66,11 @@ function brokenDam() {
   ground(5740, 460, 1100);
   return groveLevel({
     platforms: P, width: 6700, hazards: moats(P), chase: { kind: "dam", x: -400, from: 560, on: false, speed: 240 },
-    props: [["hut", 330, 468, 230, false], ["goat", 2820, 460, 92, true], ["hut", 4700, 468, 230, false], ["sage", 6260, 460, 122, false], ["sage", 6400, 460, 126, false]],
+    props: [["hut", 330, 468, 230, false], ["goat", 2820, 460, 92, true], ["hut", 4700, 468, 230, false], ["sage", 6260, 460, 122, false], ["sage", 6370, 460, 126, false]],
     checkpoints: [{ x: 2780, y: 460 }, { x: 4480, y: 468 }],
     mangoes: [[520, 410], [820, 380], [1125, 360], [1370, 330], [1700, 380], [2085, 330], [2330, 280], [2580, 320], [3070, 300], [3200, 390],
       [3520, 340], [3760, 290], [4020, 240], [4275, 310], [4860, 390], [5125, 350], [5365, 300], [5590, 330], [6000, 390]],
-    enemies: [["bee", 1900, 240], ["bee", 3600, 210], ["langur", 4900, 468], ["bee", 5400, 210]],
+    enemies: [["crow", 1900, 240], ["crow", 3600, 210], ["boar", 4900, 468], ["crow", 5400, 210]],
     signs: [{ x: 300, y: 468, text: "He only wanted to see what the logs were holding back. It was the river. RUN!" }],
     goal: { x: 6560, y: 460 },
   });
@@ -85,7 +86,7 @@ function longWalkBack() {
     checkpoints: [{ x: 4200, y: 440 }, { x: 2760, y: 468 }, { x: 1290, y: 468 }],
     mangoes: [[5240, 380], [4800, 380], [4485, 290], [4065, 400], [3700, 410], [3400, 410], [2905, 226], [2805, 320], [2565, 380], [1985, 300],
       [1820, 356], [1500, 380], [1165, 400], [755, 226], [690, 320], [560, 410], [330, 410]],
-    enemies: [["cobra", 4620, 440], ["bee", 3650, 330], ["cobra", 3300, 468], ["bee", 2100, 250], ["langur", 1700, 468], ["cobra", 620, 468]],
+    enemies: [["boar", 4620, 440], ["crow", 3650, 330], ["boar", 3300, 468], ["crow", 2100, 250], ["boar", 1700, 468], ["boar", 620, 468]],
     signs: [
       { x: 5330, y: 440, text: "The same grove, on foot, the other way. His legs feel like ordinary legs. The wind does not answer." },
       { x: 4040 - 90, y: 468, text: "\"You were louder this morning,\" says the sage, not unkindly." },
@@ -102,10 +103,10 @@ function carryingWater() {
   const mend = (x, y) => ["mend", x, y, { cost: 0 }];
   ground(-80, 468, 1560); stone(560, 382, 150); stone(960, 382, 120); branch(1100, 292, 190); gate(1390);
   ground(1620, 468, 1480); stone(1980, 382, 130); branch(2140, 294, 200); stone(2560, 382, 150); gate(2960);
-  ground(3240, 460, 1900); stone(3520, 374, 130); stone(3680, 284, 130); branch(3860, 200, 200); stone(4240, 374, 150); gate(4700);
+  ground(3240, 460, 2140); stone(3520, 374, 130); stone(3680, 284, 130); branch(3860, 200, 200); stone(4240, 374, 150); gate(4700);
   for (const w of P) if (w.wicket && w.x > 4000) w.h = 960;
   return groveLevel({
-    platforms: P, width: 5060, hazards: moats(P), low: true, noDash: true, mending: true, yoke: true,
+    platforms: P, width: 5300, hazards: moats(P), low: true, noDash: true, mending: true, yoke: true, lesson: { x: 205, y: 468, power: "still" },
     liftText: "Every pot here is whole again. The gate opens.",
     sleepers: [mend(330, 468), mend(440, 468), mend(635, 382), mend(840, 468), mend(1190, 292), mend(1290, 468),
       mend(1740, 468), mend(1880, 468), mend(2240, 294), mend(2420, 468), mend(2635, 382), mend(2820, 468),
@@ -114,13 +115,13 @@ function carryingWater() {
     checkpoints: [{ x: 1680, y: 468 }, { x: 3290, y: 460 }],
     mangoes: [[540, 410], [700, 326], [1020, 326], [1190, 230], [1590, 380], [2045, 326], [2300, 236], [2520, 410], [2700, 326], [3170, 380],
       [3585, 316], [3745, 226], [3900, 140], [4200, 400], [4390, 316]],
-    enemies: [["bee", 1000, 180], ["cobra", 2100, 468], ["bee", 2700, 200], ["cobra", 4180, 460]],
+    enemies: [["crow", 1000, 180], ["boar", 2100, 468], ["crow", 2700, 200], ["boar", 4180, 460]],
     signs: [
       { x: 250, y: 468, text: "Nineteen water pots. Stand by a broken one and press E. It takes a while. Nobody told him to.",
         touch: "Nineteen water pots. Stand by a broken one and tap Lift. It takes a while. Nobody told him to." },
       { x: 1500 - 60, y: 468, text: "There used to be a thing he did, to go faster. He cannot think what it was." },
     ],
-    goal: { x: 4960, y: 460 },
+    goal: { x: 5170, y: 460 },
   });
 }
 
@@ -134,12 +135,14 @@ function mirrorPool() {
   return groveLevel({
     platforms: P, width: 3900, zones: zones([1e9, MOON]), hazards: moats(P), low: true, noDash: true, noGada: true,
     boss: reflection(3340, 468), arena: { x0: 2760, x1: 3560 },
+    boulders: [[1390, 468], [2430, 468]],
     lamps: [[300, 468], [1240, 468], [2380, 468], [2600, 468]],
     checkpoints: [{ x: 1200, y: 468 }, { x: 2330, y: 468 }, { x: 2690, y: 468 }],
     mangoes: [[420, 410], [810, 380], [1030, 380], [1330, 410], [1510, 326], [1710, 240], [1935, 326], [2130, 380], [2450, 410]],
-    enemies: [["cobra", 1680, 468], ["cobra", 2540, 468]],
+    enemies: [["boar", 1680, 468], ["boar", 2540, 468]],
     signs: [
       { x: 200, y: 468, text: "Night. He tries to lift the gada, and it is only heavy. So he walks." },
+      { x: 1390, y: 468, text: "A river stone is still only a stone. E lifts it, and E throws it.", touch: "A river stone is still only a stone. Lift it, and Lift again to throw." },
       { x: 2650, y: 468, text: "There is somebody in the pool. He has all the things that were taken. He does whatever you do, only more." },
     ],
     goal: { x: 3760, y: 468 },
@@ -226,8 +229,8 @@ BOSSES.reflection = {
 };
 
 addWorld({
-  place: "The Hermits' Grove", story: "world5", done: "Until someone reminds you",
-  art: ["pot", "pot-broken", "goat", "hut", "sage", "bridge", "straw", "yoke", "flood"],
+  gate: "gate-grove", rock: "rock-moss", tint: "#9a8f6a", place: "The Hermits' Grove", story: "world5", done: "Until someone reminds you",
+  art: ["gate-grove", "pot", "pot-broken", "goat", "hut", "sage", "bridge", "straw", "yoke", "flood", "crow", "boar", "rock-moss"],
   levels: [
     { name: "The Quiet Ashram", pic: "sage", on: "ashram", build: quietAshram, music: "ashram", amb: "amb-jungle" },
     { name: "The Broken Dam", pic: "flood", on: "ghats", build: brokenDam, music: "storm", amb: "amb-lake" },

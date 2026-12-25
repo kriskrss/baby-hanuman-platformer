@@ -87,6 +87,33 @@ The screen scrolls right to left: he runs backwards, facing his teacher.
 
 Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
+## Powers
+
+He learns one in each world and keeps it. The curse in World 5 takes them away level by
+level. In World 6 the ones he learned come back; growing giant, which was a gift, does not.
+
+| Power | Learned in | How |
+|---|---|---|
+| The Great Leap | The Great Banyan | Hold down, then jump |
+| The Wind's Son (glide) | The Goose Road | In the air, press jump again and hold |
+| A Step on the Air | Leaves That Do Not Fall | Jump again in mid-air. In World 3 it costs a little breath |
+| Mahima, to grow | The Maker's Forge | Hold down, then dash. Six seconds, 40 prana, breaks cracked walls |
+| Stillness | Carrying Water | Hold heal: prana refills, then petals |
+| The Sun's Lesson | Mid-Morning | Each forward swing of the gada throws light |
+
+## Who lives where
+
+| World | Enemies | Stone to throw |
+|---|---|---|
+| 1 | Bee, cobra, langur | Boulder |
+| 2 | Hawk (dives), storm imp | Hailstone |
+| 3 | Hush (takes breath) | Glass stone |
+| 4 | Clockwork wasp (darts), bronze cobra, ram (charges) | Bronze ball |
+| 5 | Crow (dives), boar (charges) | Mossy stone |
+| 6 | Firebird (dives), coal spirit, scorpion | Sunstone |
+
+A `!` over an enemy means it is about to spring. After a charge it is dizzy and cannot hurt you.
+
 ## Controls
 
 | Action | Keyboard | Controller (standard mapping) | Touch |

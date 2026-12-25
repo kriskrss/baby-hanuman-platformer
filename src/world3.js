@@ -7,7 +7,7 @@ const STILL_SEA = { sky: "sea", haze: "#dcdccf", trees: [] };
 const DEEP = { sky: "breath", haze: "#1c2c48", trees: [] };
 const FROZEN = { stone: ["glass", 14], crumble: ["leaf", 26], bank: ["still-ground", 33],
   ground: ["still-ground", 33, "#4b5d66", "#2b3942"] };
-const stillLevel = o => level({ open: true, gate: true, breath: true, step: "none", skin: FROZEN, ...o });
+const stillLevel = o => level({ open: true, breath: true, step: "none", skin: FROZEN, ...o });
 /* A drum on its stand: a thing to climb on, and a spring once it wakes. */
 function village(P) {
   const drum = (x, y) => {
@@ -24,16 +24,17 @@ const breeze = (x, y, d) => ["breeze", x, y, { draft: { x: d[0], y: d[1], w: d[2
 
 /* ------------------------------------------------------- 1. The Cave Mouth */
 function caveMouth() {
-  const { P, ground, stone, crumble } = pieces();
+  const { P, ground, stone, crumble, wall } = pieces();
   ground(-80, 468, 1100); stone(330, 366, 150); stone(1130, 404, 170); stone(1410, 344, 170);
   ground(1660, 468, 700);
   stone(2470, 170, 190); stone(2750, 230, 170); crumble(3000, 290, 130);
-  ground(3200, 468, 640);
+  ground(3200, 468, 640); wall(3530, 468);
   stone(3950, 140, 180); stone(4220, 110, 160); crumble(4460, 170, 130); stone(4670, 240, 160);
   ground(4900, 468, 820);
   return stillLevel({
     platforms: P, width: 5640, zones: zones([1e9, STILL]),
     sleepers: [breeze(2180, 468, [2260, 70, 130, 400]), breeze(3650, 468, [3730, 20, 130, 450]), ["deer", 5120, 468]],
+    boulders: [[3430, 468]], enemies: [["hush", 1500, 180], ["hush", 4280, 0], ["hush", 5250, 300]],
     bowls: [[700, 468], [1840, 468], [3360, 468], [5000, 468]],
     checkpoints: [{ x: 1740, y: 468 }, { x: 3270, y: 468 }],
     mangoes: [[405, 310], [860, 410], [1215, 346], [1495, 286], [1980, 410], [2325, 300], [2325, 160], [2565, 112], [2835, 172],
@@ -62,6 +63,7 @@ function stillLeaves() {
   return stillLevel({
     platforms: P, width: 1400, top: -2340, vertical: true, zones: zones([1e9, STILL]),
     sleepers: [breeze(1110, 90, [1170, -560, 130, 650]), breeze(920, -1010, [980, -1660, 130, 650]), ["deer", 760, -1970]],
+    lesson: { x: 215, y: 468, power: "step" }, enemies: [["hush", 560, -640], ["hush", 330, -1760]],
     bowls: [[700, 468], [1040, -410], [220, -720], [810, -1510], [200, -1760]],
     checkpoints: [{ x: 990, y: -410 }, { x: 760, y: -1510 }],
     mangoes: [[385, 300], [645, 200], [895, 110], [1235, -60], [1235, -220], [1235, -380], [810, -550], [620, -630], [430, -710],
@@ -90,6 +92,7 @@ function hushedVillage() {
     sleepers: [["deer", 520, 468], drum(800, 468), ["deer", 1040, 190],
       drum(2400, 468), ["deer", 2660, 190], ["deer", 3180, 468],
       drum(4350, 468), ["deer", 4930, 130], ["deer", 5120, 190]],
+    enemies: [["hush", 1800, 200], ["hush", 3800, 200], ["hush", 4980, 330]],
     bowls: [[330, 468], [1220, 468], [2160, 468], [2960, 170], [3300, 468], [4210, 468], [4860, 468], [5300, 468]],
     checkpoints: [{ x: 2230, y: 468 }, { x: 4160, y: 468 }],
     mangoes: [[430, 410], [660, 400], [800, 230], [960, 130], [1120, 130], [1640, 342], [1900, 292], [2400, 220], [2660, 110],
@@ -126,9 +129,9 @@ function stillSea() {
 
 /* --------------------------------------------- 5. The Bottom of the Breath */
 function bottomOfTheBreath() {
-  const { P, ground, stone, crumble } = pieces(), { drum, fog } = village(P);
+  const { P, ground, stone, crumble, wall } = pieces(), { drum, fog } = village(P);
   ground(-80, 468, 900); stone(880, 400, 170); crumble(1130, 344, 130); stone(1340, 290, 170);
-  crumble(1590, 350, 130); ground(1800, 468, 760);
+  crumble(1590, 350, 130); ground(1800, 468, 760); wall(2240, 468);
   stone(2660, 130, 190); stone(2930, 190, 170); crumble(3170, 250, 130);
   ground(3380, 468, 1640); fog(3860, 468);
   return stillLevel({
@@ -136,6 +139,7 @@ function bottomOfTheBreath() {
     boss: stillness(4370, 468), arena: { x0: 3980, x1: 4760 },
     sleepers: [breeze(2360, 468, [2440, 20, 130, 450]), drum(3520, 468), ["deer", 3680, 468]],
     bowls: [[560, 468], [1420, 290], [1960, 468], [3010, 190], [3440, 468], [4040, 468], [4700, 468]],
+    boulders: [[2050, 468]],
     lamps: [[200, 468], [760, 468], [2100, 468], [3600, 468]],
     checkpoints: [{ x: 1860, y: 468 }, { x: 3410, y: 468 }, { x: 3940, y: 468 }],
     mangoes: [[420, 410], [965, 342], [1195, 286], [1500, 232], [1655, 292], [2200, 410], [2505, 280], [2505, 120], [2755, 74],
@@ -217,8 +221,8 @@ BOSSES.stillness = {
 };
 
 addWorld({
-  place: "The Breathless World", story: "world3", done: "And the wind let go",
-  art: ["still-ground", "leaf", "glass", "still-hut", "bowl", "deer", "drum", "stillness", "wave"],
+  gate: "gate-still", rock: "rock-glass", tint: "#b7cbd0", place: "The Breathless World", story: "world3", done: "And the wind let go",
+  art: ["gate-still", "still-ground", "leaf", "glass", "still-hut", "bowl", "deer", "drum", "stillness", "wave", "rock-glass"],
   levels: [
     { name: "The Cave Mouth", pic: "bowl", on: "breath", build: caveMouth, music: "still", amb: null, echo: 0.3 },
     { name: "Leaves That Do Not Fall", pic: "deer", on: "still", build: stillLeaves, music: "still", amb: null, echo: 0.3 },

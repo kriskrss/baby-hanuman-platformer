@@ -4,7 +4,7 @@
    that is drawn, audio.js everything that is heard. Vanilla JS + canvas, no build step. */
 
 /* ------------------------------------------------------------------- input */
-const keys = { left: false, right: false, up: false, down: false, jump: false };
+const keys = { left: false, right: false, up: false, down: false, jump: false, heal: false };
 const pressed = new Set();
 const heldBy = { keyboard: new Set(), touch: new Set(), gamepad: new Set() };
 function refreshKeys() {
@@ -71,6 +71,7 @@ const game = {
   freeze: 0,                // hit-stop, seconds
   fight: false,             // the boss is awake
   dim: 0,                   // 0 daylight to 1 dark
+  lessonTime: 0, airRing: null,
   petalsLost: 0,
   world: 0,                 // which world the title shows
 };
@@ -84,6 +85,7 @@ function newPlayer(x, y) {
     iframes: 0, healTimer: 0, afterglow: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
     hurtTimer: 0, landTimer: 0, attackPose: 0, sit: false,
+    giant: 0, big: 0, gliding: false, stepped: false, airPress: false, leapTrail: 0, throwPose: 0,
   };
 }
 
@@ -97,6 +99,7 @@ function resetGame() {
   game.time = 0; game.mangoes = 0;
   game.projectiles = []; game.particles = []; game.floaters = []; game.impacts = [];
   game.shake = 0; game.fade = 0; game.freeze = 0; game.dim = 0; game.fight = false; game.petalsLost = 0;
+  game.lessonTime = 0; game.airRing = null;
 }
 
 function startLevel(index) {
@@ -271,7 +274,7 @@ const HEAL_TIME = 0.55, AFTERGLOW = 0.9;            // seconds to mend a petal, 
 /* ------------------------------------------------------------------ combat */
 function hurtPlayer(dmg, fromX) {
   const p = game.player;
-  if (p.iframes > 0 || game.state !== "playing") return;
+  if (p.iframes > 0 || p.giant > 0 || game.state !== "playing") return;
   p.hp -= dmg;
   game.petalsLost += dmg;
   game.freeze = 0.07;
@@ -318,7 +321,7 @@ function respawn() {
   for (const e of game.level.enemies) {
     if (e.boss) { if (!e.bowed) BOSSES[e.kind].reset(e); continue; }
     if (Math.hypot(e.homeX - game.checkpoint.x, e.homeY - game.checkpoint.y) < 900) {
-      e.dead = false; e.fling = null; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY;
+      e.dead = false; e.fling = null; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY; e.vx = e.vy = 0; e.mode = "";
     }
   }
   game.state = "playing";
@@ -357,7 +360,7 @@ function damageEnemy(e, dmg, fromX, knock = 260) {
     burst(e.x + e.w / 2, e.y + e.h / 2, 24, "#bfe8a8", 260, 5, 350);
     floater(e.x + e.w / 2, e.y - 8, FLIERS.has(e.kind) ? "Bonk!" : "Scram!", "#ffe6a8");
     if (e.kind === "langur") AudioSys.play("langur-yelp", 1, 1, e.x);
-    if (e.kind === "cobra") AudioSys.play("cobra-hiss", 0.8, 0.75, e.x);
+    if (SNAKES.has(e.kind)) AudioSys.play("cobra-hiss", 0.8, 0.75, e.x);
   }
 }
 
@@ -409,17 +412,9 @@ function updateBoulder(b, dt) {
       }
     }
     // break the cracked wall
-    for (const wall of game.level.walls) if (!wall.broken && b.x + b.r > wall.x && b.x - b.r < wall.x + wall.w &&
+    for (const wall of game.level.platforms) if ((cracked(wall) || wall.type === "glaze") && !wall.broken && b.x + b.r > wall.x && b.x - b.r < wall.x + wall.w &&
         b.y + b.r > wall.y && b.y - b.r < wall.y + wall.h) {
-      wall.broken = true;
-      game.shake = 14;
-      rumble(0.95, 0.55, 300);
-      AudioSys.play("wall-break", 1, 1, wall.x);
-      AudioSys.duck(1.2);
-      burst(wall.x + wall.w / 2, b.y, 42, "#b9c4b2", 340, 7, 700);
-      burst(wall.x + wall.w / 2, b.y, 18, "#7fae6d", 240, 5, 500);
-      floater(wall.x + wall.w / 2, wall.y - 18, "The way is open!", "#ffe6a8");
-      showHint("Through the broken shrine wall!");
+      smash(wall, b.y);
       b.state = "gone"; b.respawn = 3;
       return;
     }
@@ -536,7 +531,11 @@ function updatePlayer(dt) {
   }
 
   /* --- heal channel --- */
-  if (pressed.has("heal") && p.grounded && !p.carrying &&
+  const sits = keys.heal && p.grounded && !p.carrying && !keys.left && !keys.right && Math.abs(p.vx) < 60 && can("still");
+  if (sits && p.healTimer <= 0 && !game.level.breath && (p.prana < 100 || p.hp < p.maxHp)) {   // stillness fills him up
+    p.prana = Math.min(100, p.prana + 20 * dt); p.afterglow = Math.max(p.afterglow, 0.5);
+  }
+  if ((pressed.has("heal") || sits) && p.grounded && !p.carrying &&
       p.prana >= 40 && p.hp < p.maxHp && p.healTimer <= 0) {
     p.healTimer = HEAL_TIME;
     p.attackPose = 0;
@@ -601,6 +600,8 @@ function updatePlayer(dt) {
       p.attackUp = keys.up && !p.attackDown;
       if (p.attackUp) { p.attackTimer = 0.3; p.attackPose = WHIRL; p.attackCd = 0.46; }
       AudioSys.play("gada-swing", 1, p.attackUp ? 0.86 : 1);
+      if (!p.attackUp && !p.attackDown && can("sun")) game.projectiles.push({ kind: "sunbolt", owner: null, reflected: true,
+        x: p.x + p.w / 2 + p.facing * 34, y: p.y + 24, vx: p.facing * 540, vy: 0, r: 18, life: 0.6 });
       AudioSys.voice("v-swing", 0.5);
     }
   }
@@ -609,12 +610,13 @@ function updatePlayer(dt) {
     const hb = p.attackUp ? { x: p.x + p.w / 2 - 88, y: p.y - 94, w: 176, h: 94 + p.h - 16 } : p.attackDown
       ? { x: p.x - 8, y: p.y + p.h - 6, w: p.w + 16, h: 52 }
       : { x: p.facing > 0 ? p.x + p.w - 6 : p.x - 56, y: p.y + 2, w: 62, h: 52 };
+    if (p.giant > 0) { hb.x -= 34; hb.w += 68; hb.y -= 60; hb.h += 60; }
     if (L.great) greatSwing(p, hb);
     breakPots(hb);
     for (const e of L.enemies) {
       if (!e.dead && !p.attackHit.has(e) && overlap(hb, e) && (!p.attackUp || inWhirl(p, e))) {
         p.attackHit.add(e);
-        damageEnemy(e, L.great ? 2 : 1, p.x + p.w / 2);
+        damageEnemy(e, L.great || p.giant > 0 ? 2 : 1, p.x + p.w / 2);
         if (p.attackDown) p.vy = -620;         // pogo bounce
         else if (!p.attackUp) p.vx -= p.facing * 90;             // little recoil
       }
@@ -626,8 +628,10 @@ function updatePlayer(dt) {
   }
 
   /* --- dash --- */
+  updateGiant(p, dt);
+  const grew = pressed.has("dash") && tryGiant(p);
   if (pressed.has("dash") && L.noDash) showHint("There was something his legs used to do...", 1.4);
-  if (pressed.has("dash") && !L.noDash && p.dashCd <= 0 && !p.carrying && p.healTimer <= 0) {
+  if (pressed.has("dash") && !grew && !L.noDash && p.dashCd <= 0 && !p.carrying && p.healTimer <= 0) {
     p.dashTimer = 0.16; p.dashCd = 0.5;
     p.vy = Math.min(p.vy, 0);
     p.dashSafe = 0.16 + 0.24;      // stays untouchable for a moment after it ends
@@ -661,6 +665,7 @@ function updatePlayer(dt) {
   /* --- jumping: coyote + buffer + variable height --- */
   if (p.grounded) p.coyote = 0.1; else p.coyote = Math.max(0, p.coyote - dt);
   swim(p, dt);
+  airPowers(p, dt);
   if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0) && p.healTimer <= 0) {
     p.vy = L.low ? -640 : p.carrying ? -715 : -800;
     p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpHeld = true;
@@ -815,12 +820,17 @@ function updateEnemies(dt) {
     if (e.boss) { BOSSES[e.kind].update(e, dt); continue; }
     e.flash = Math.max(0, e.flash - dt);
     e.timer -= dt;
+    if (game.fight) {                              // a boss fight is between two: everyone else goes home
+      e.mode = ""; e.vx = e.vy = 0; e.timer = Math.max(e.timer, 1);
+      e.x += (e.homeX - e.x) * Math.min(1, dt * 4); e.y += (e.homeY - e.y) * Math.min(1, dt * 4);
+      continue;
+    }
     const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
     const ecx = e.x + e.w / 2, ecy = e.y + e.h / 2;
     const dist = Math.hypot(pcx - ecx, pcy - ecy);
 
+    if (e.kind === "bee" || e.kind === "wasp") nearestBee = Math.min(nearestBee, dist);
     if (e.kind === "bee") {
-      nearestBee = Math.min(nearestBee, dist);
       if (dist < 270) {  // chase
         const sp = 152;
         e.vx += ((pcx - ecx) / (dist || 1) * sp - e.vx) * 2.4 * dt;
@@ -833,16 +843,8 @@ function updateEnemies(dt) {
       }
       e.x += e.vx * dt; e.y += e.vy * dt;
       e.facing = pcx >= ecx ? 1 : -1;
-    } else if (e.kind === "cobra") {
-      e.facing = pcx >= ecx ? 1 : -1;
-      if (e.timer <= 0 && dist < 440 && Math.abs(pcy - ecy) < 190) {
-        e.timer = 2.3;
-        const near = clamp(1.15 - dist / 600, 0.2, 1);
-        AudioSys.play("cobra-hiss", near, 1, ecx);
-        AudioSys.play("venom-spit", near, 1, ecx);
-        game.projectiles.push({ kind: "venom", owner: e, x: ecx + e.facing * 26, y: e.y + 8,
-          vx: e.facing * 300, vy: -190, r: 9, life: 3 });
-      }
+    } else if (SNAKES.has(e.kind)) {
+      updateSnake(e, dt, pcx, pcy, dist);
     } else if (e.kind === "langur") {
       e.facing = pcx >= ecx ? 1 : -1;
       if (e.timer <= 0 && dist < 520) {
@@ -855,9 +857,12 @@ function updateEnemies(dt) {
       }
     }
 
+    else if (SWOOPERS.has(e.kind)) updateSwooper(e, dt, pcx, pcy, dist);
+    else if (e.kind === "wasp") updateWasp(e, dt, pcx, pcy, dist);
+    else if (CHARGERS[e.kind]) updateCharger(e, dt, pcx, pcy, dist);
     else updateFoe(e, dt, pcx, pcy, dist);
 
-    if (p.dashSafe <= 0 && e.kind !== "hush" && !TOYS.has(e.kind) && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
+    if (p.dashSafe <= 0 && e.mode !== "dizzy" && e.kind !== "hush" && !TOYS.has(e.kind) && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
   }
   AudioSys.setBuzz(nearestBee < 340 ? clamp(0.4 * (1 - nearestBee / 340), 0, 0.4) : 0);
 }
@@ -873,13 +878,14 @@ function updateProjectiles(dt) {
       if (Math.random() < 0.5) burst(pr.x, pr.y - 4, 1, "#d9b98a", 90, 4, 300);
       continue;
     }
-    pr.vy += (pr.kind === "mango" ? 900 : 620) * dt;
+    if (pr.kind !== "sunbolt") pr.vy += (pr.kind === "mango" ? 900 : 620) * dt;
     pr.x += pr.vx * dt; pr.y += pr.vy * dt;
     if (pr.spin !== undefined) pr.spin += dt * 7;
     const box = { x: pr.x - pr.r, y: pr.y - pr.r, w: pr.r * 2, h: pr.r * 2 };
     if (pr.reflected) {
-      const hit = game.level.enemies.find(e => !e.dead && !e.bowed && overlap(box, e));
-      if (hit) { damageEnemy(hit, 2, pr.x - pr.vx); pr.life = 0; continue; }
+      const hit = game.level.enemies.find(e => !e.dead && !e.bowed && overlap(box, e) &&
+        (e === pr.owner || e.boss || !pr.owner || pr.owner.dead));       // it goes home to whoever threw it
+      if (hit) { damageEnemy(hit, pr.kind === "sunbolt" ? 1 : 2, pr.x - pr.vx); pr.life = 0; continue; }
     } else if (p.dashSafe <= 0 && overlap(box, p)) { hurtPlayer(1, pr.x); pr.life = 0; continue; }
     for (const plat of solidPlatforms()) {
       if (pr.x > plat.x && pr.x < plat.x + plat.w &&
@@ -1047,9 +1053,12 @@ function update(dt) {
   }
   if (game.state !== "playing") return;
   game.time += dt;
+  game.lessonTime = Math.max(0, game.lessonTime - dt);
+  if (game.airRing) game.airRing.life -= dt * 2.6;
   updatePlatforms(dt);
   updatePlayer(dt);
   if (game.state !== "playing") return;
+  updateLesson();
   updateEnemies(dt);
   updateProjectiles(dt);
   updateMechanics(dt);
@@ -1071,7 +1080,7 @@ function update(dt) {
 /* Standard mapping (Xbox / PlayStation / 8BitDo / Steam Controller when it
    presents as a standard gamepad): stick + D-pad move and look up, A/Cross jump,
    X/Square gada (throw while carrying), B/Circle or RB/RT dash, Y/Triangle heal,
-   LB/LT pick up boulder, Start pause. In the menus the stick moves a highlight,
+   LB/LT pick up boulder, Start pause. Stick down with A leaps high, with B grows. In the menus the stick moves a highlight,
    A chooses, B goes back and LB/RB turn the worlds. */
 const padPrev = new Map();
 let padActive = false, padUsed = 0, padPick = null;
@@ -1161,7 +1170,7 @@ function pollGamepad() {
   const x = axis(0), y = axis(1), DEAD = 0.28;
   const held = {
     left: x < -DEAD || btn(14), right: x > DEAD || btn(15),
-    up: y < -0.5 || btn(12), down: y > 0.55 || btn(13), jump: btn(0),
+    up: y < -0.5 || btn(12), down: y > 0.55 || btn(13), jump: btn(0), heal: btn(3),
   };
   const edge = {
     jump: btn(0), attack: btn(2), dash: btn(1), dash2: btn(5, 7), heal: btn(3), pickup: btn(4, 6), pause: btn(9),

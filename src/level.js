@@ -45,15 +45,16 @@ function pieces() {
   };
 }
 
-const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46], hush: [1, 46, 44],
+const ENEMY = { hawk: [2, 56, 44], wasp: [2, 50, 38], "bronze-cobra": [4, 52, 74], ram: [3, 76, 60], crow: [2, 50, 40], boar: [3, 76, 54],
+  firebird: [2, 54, 46], coal: [2, 50, 50], scorpion: [3, 72, 52], bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46], hush: [1, 46, 44],
   guard: [9, 56, 78], clockbird: [9, 64, 50] };
-const FLIERS = new Set(["bee", "imp", "hush", "clockbird"]);
+const FLIERS = new Set(["bee", "imp", "hush", "clockbird", "hawk", "wasp", "crow", "firebird", "coal"]);
 const SOLID = new Set(["ground", "wall", "glaze"]);
 /* y is a flier's own height, or the floor under anything that stands. */
 function foe(kind, x, y) {
   const [hp, w, h] = ENEMY[kind], top = FLIERS.has(kind) ? y : y - h;
   return { kind, x, y: top, homeX: x, homeY: top, vx: 0, vy: 0, hp, maxHp: hp, facing: -1,
-    timer: Math.random() * 1.5, flash: 0, dead: false, w, h };
+    timer: Math.random() * 1.5, flash: 0, dead: false, w, h, mode: "", clock: 0 };
 }
 function langurElder(x, floor) {
   return { kind: "elder", boss: true, x, y: floor - 116, homeX: x, homeY: floor - 116, w: 92, h: 116,
@@ -67,7 +68,8 @@ function level(o) {
     grav: 1, bolts: [], skin: {}, bites: null,
     breath: false, sleepers: [], bowls: [], chase: null, pools: [], jets: [], props: [],
     chance: false, great: false, thunder: false,
-    dir: 1, low: false, noDash: false, noGada: false, pots: [], ...o };
+    dir: 1, low: false, noDash: false, noGada: false, pots: [], lesson: null, forget: false, ...o };
+  if (L.lesson) L.lesson = { ...L.lesson, taken: false };
   L.walls = L.platforms.filter(p => p.type === "wall");
   L.checkpoints = [L.spawn, ...o.checkpoints].map((c, i) => ({ ...c, lit: i === 0 }));
   L.mangoes = o.mangoes.map(([x, y]) => ({ x, y, taken: false }));
@@ -165,6 +167,7 @@ function lotusLake() {
   return level({
     platforms: P, width: 6500, zones: zones([1e9, LAKE]),
     hazards: [[620, 1880], [2920, 1700], [5120, 760]].map(([x, w]) => ({ x, y: 498, w, h: 70, kind: "water" })),
+    boulders: [[2760, 468], [4800, 468]],
     checkpoints: [{ x: 2620, y: 468 }, { x: 4720, y: 468 }],
     mangoes: [[400, 410], [790, 360], [1032, 300], [1032, 210], [1200, 186], [1500, 200], [1790, 350],
       [2042, 230], [2205, 170], [2420, 280], [3070, 360], [3602, 260], [3802, 170], [4005, 130],
@@ -182,7 +185,7 @@ function lotusLake() {
 
 /* ------------------------------------------------------ 3. The Great Banyan */
 function greatBanyan() {
-  const { P, ground, stone, branch, crumble, bud } = pieces();
+  const { P, ground, stone, branch, crumble } = pieces();
   ground(-80, 468, 1560);
   stone(230, 360); branch(470, 255, 230); branch(800, 160, 220);
   // first breath of Vayu
@@ -192,11 +195,11 @@ function greatBanyan() {
   branch(700, -1010, 250);
   // second breath
   stone(1160, -1330, 140); branch(690, -1600, 230);
-  crumble(500, -1700); crumble(300, -1790); branch(80, -1880, 170); bud(320, -1900);
+  crumble(500, -1700); crumble(300, -1790); branch(80, -1880, 190);
   stone(520, -2090, 440);
   return level({
     platforms: P, width: 1400, top: -2440, vertical: true, trunk: 640,
-    zones: zones([1e9, DUSK]),
+    zones: zones([1e9, DUSK]), lesson: { x: 210, y: 468, power: "leap" },
     vines: [[430, -1240, 300, 0.3]],
     drafts: [{ x: 960, y: -480, w: 130, h: 650 }, { x: 990, y: -1740, w: 140, h: 760 }],
     checkpoints: [{ x: 1250, y: -400 }, { x: 790, y: -1010 }, { x: 790, y: -1600 }],
@@ -207,6 +210,7 @@ function greatBanyan() {
       ["bee", 1080, -1500], ["bee", 700, -1760], ["langur", 90, -1880]],
     signs: [
       { x: 330, y: 468, text: "Up, all the way up. If you slip, the tree catches you on the last safe branch." },
+      { x: 190, y: -1880, text: "The top is too high for an ordinary leap. Hold S, then Space.", touch: "The top is too high for an ordinary leap. Stick down, then Jump." },
       { x: 870, y: 160, text: "Feel that? The wind is your father. Step into it and let him lift you." },
     ],
     goal: { x: 850, y: -2090 },
@@ -215,14 +219,14 @@ function greatBanyan() {
 
 /* ----------------------------------------------------- 4. The Sunken Temple */
 function sunkenTemple() {
-  const { P, ground, stone, branch, crumble, bud, mover, wall } = pieces();
+  const { P, ground, stone, branch, crumble, mover, wall } = pieces();
   ground(-80, 468, 900);
   crumble(880, 400); crumble(1070, 370);
   ground(1240, 468, 620); wall(1740, 468);
   ground(1860, 468, 300);
   mover(2230, 390, 130, 0, 80, 1); mover(2470, 330, 130, 80, 0, 0.9); stone(2770, 330, 150);
   ground(3000, 468, 560); stone(3150, 350); wall(3460, 468);
-  bud(3640, 440); stone(3790, 210); crumble(4000, 230); crumble(4160, 310);
+  stone(3790, 210); crumble(4000, 230); crumble(4160, 310);
   ground(4300, 468, 500);
   mover(4870, 410, 120, 0, 70, 1.1); mover(5070, 310, 120, 0, 70, 1.1, 2); crumble(5260, 310);
   ground(5420, 438, 900); branch(5560, 318, 200);
@@ -241,6 +245,7 @@ function sunkenTemple() {
     signs: [
       { x: 230, y: 468, text: "Under the roots, an old temple sleeps. The little lamps wake as you pass." },
       { x: 1290, y: 468, text: "Listen for the hiss before you see the hood." },
+      { x: 3545, y: 468, text: "No lotus down here to throw him. He can do that himself now: S and Space.", touch: "No lotus down here to throw him. He can do that himself now: stick down and Jump." },
     ],
     goal: { x: 6080, y: 438 },
   });
@@ -248,19 +253,19 @@ function sunkenTemple() {
 
 /* ------------------------------------------------------ 5. The Elder's Court */
 function eldersCourt() {
-  const { P, ground, stone, branch, crumble, lotus, bud, mover } = pieces();
+  const { P, ground, stone, branch, crumble, lotus, mover } = pieces();
   ground(-80, 468, 760);
   crumble(740, 390); mover(960, 330, 130, 70, 0, 1); stone(1180, 250, 140);
   branch(1560, 110, 200); branch(1840, 210, 180);
   ground(1980, 468, 500); branch(2160, 330, 200);
-  lotus(2560, 425, 60, 0.9); bud(2800, 440); stone(3230, 330, 130);
+  lotus(2560, 425, 60, 0.9); lotus(2790, 432, 20, 0.7, 1); stone(3230, 330, 130);
   ground(3400, 438, 1680);
   const elder = langurElder(4480, 438);
   return level({
     platforms: P, width: 4970, zones: zones([1e9, GOLD]), boss: elder, arena: { x0: 4010, x1: 4740 },
     hazards: [{ x: 680, y: 502, w: 1300, h: 60, kind: "thorns" }, { x: 2480, y: 498, w: 920, h: 70, kind: "water" }],
     drafts: [{ x: 1380, y: 40, w: 130, h: 460 }],
-    vines: [[3040, 0, 300, 0.3]],
+    vines: [[3040, 0, 300, 0.3]], boulders: [[2130, 468], [3600, 438]],
     checkpoints: [{ x: 2070, y: 468 }, { x: 3520, y: 438 }, { x: 3920, y: 438 }],
     mangoes: [[420, 400], [800, 330], [1020, 270], [1250, 195], [1445, 280], [1445, 150], [1660, 55],
       [1930, 155], [2260, 275], [2630, 350], [2842, 300], [2842, 200], [3040, 330], [3295, 275], [3640, 370]],

@@ -9,31 +9,33 @@ const SKY_SUN = { sky: "sun", haze: "#ffd9a0", trees: [] };
 const CLOUDS = { stone: ["cloud", 40], crumble: ["wisp", 36], mover: ["kite", 8, 0.02, 0.8] };
 const STORMS = { ...CLOUDS, stone: ["stormcloud", 40] };
 const STARS = { ...CLOUDS, stone: ["star", 8], mover: ["star", 8] };
-const skyLevel = o => level({ open: true, fade: true, gate: true, step: "step-soft", skin: CLOUDS, ...o });
+const skyLevel = o => level({ open: true, fade: true, step: "step-soft", skin: CLOUDS, ...o });
 
 /* ------------------------------------------------------ 1. Above the Mist */
 function aboveTheMist() {
-  const { P, bank, stone, crumble, mover } = pieces();
+  const { P, bank, stone, crumble, mover, wall } = pieces();
   bank(-80, 468, 720); stone(430, 366, 160);
   crumble(700, 416, 130); crumble(890, 372, 130); stone(1090, 330, 170);
   crumble(1330, 380, 120); crumble(1510, 424, 120);
   bank(1690, 456, 560); stone(1840, 346, 150);
   crumble(2310, 404); crumble(2490, 346); crumble(2670, 288); stone(2850, 236, 180);
   crumble(3090, 300); crumble(3270, 368);
-  bank(3450, 460, 520);
+  bank(3450, 460, 520); wall(3780, 460);
   mover(4050, 390, 150, 70, 0, 0.9); mover(4350, 330, 150, 0, 60, 1); stone(4610, 280, 140);
   crumble(4810, 330); crumble(4980, 270); mover(5190, 300, 150, 80, 40, 0.8);
   bank(5470, 430, 780);
   return skyLevel({
     platforms: P, width: 6120, zones: zones([1e9, SKY_MORNING]),
+    boulders: [[1960, 456], [3640, 460]],
     checkpoints: [{ x: 1790, y: 456 }, { x: 3560, y: 460 }],
     mangoes: [[510, 316], [765, 360], [955, 316], [1175, 276], [1390, 326], [1570, 370], [1915, 290], [2370, 350],
       [2550, 290], [2730, 232], [2940, 180], [3330, 312], [3700, 400], [4125, 320], [4425, 250], [4680, 224], [5040, 214], [5265, 230]],
-    enemies: [["bee", 1150, 220], ["imp", 2100, 250], ["bee", 2900, 110], ["imp", 3800, 250], ["bee", 4680, 160], ["imp", 5780, 210]],
+    enemies: [["hawk", 1150, 220], ["imp", 2100, 250], ["hawk", 2900, 110], ["imp", 3800, 250], ["hawk", 4680, 160], ["imp", 5780, 210]],
     signs: [
       { x: 260, y: 468, text: "He leaned on the wind, and the wind took him this far. Do not look down. Look up!" },
       { x: 590, y: 468, text: "White cloud holds you. Thin blue cloud melts while you stand on it, then gathers again." },
-      { x: 3860, y: 460, text: "Somebody's kite! It would be rude not to." },
+      { x: 3640, y: 460, text: "A hailstone as big as he is. It would go very well with that wall. E lifts it.", touch: "A hailstone as big as he is. It would go very well with that wall. Lift it!" },
+      { x: 3900, y: 460, text: "Somebody's kite! It would be rude not to." },
     ],
     goal: { x: 6000, y: 430 },
   });
@@ -55,10 +57,11 @@ function gooseRoad() {
   bank(6500, 440, 640);
   return skyLevel({
     platforms: P, width: 7000, zones: zones([1e9, SKY_MORNING]),
+    lesson: { x: 230, y: 468, power: "glide" }, boulders: [[1900, 456], [4120, 440]],
     checkpoints: [{ x: 1830, y: 456 }, { x: 4010, y: 440 }],
     mangoes: [[400, 410], [820, 340], [1080, 340], [1340, 340], [1940, 400], [2300, 330], [2560, 330], [2820, 226],
       [3080, 226], [3340, 226], [3725, 196], [4140, 384], [4560, 310], [4960, 200], [5220, 200], [5560, 280], [5820, 280], [6380, 346]],
-    enemies: [["bee", 1250, 250], ["imp", 2000, 260], ["bee", 2700, 170], ["imp", 3180, 80], ["bee", 4700, 180], ["imp", 5500, 120], ["imp", 6760, 220]],
+    enemies: [["hawk", 1250, 250], ["imp", 2000, 260], ["hawk", 2700, 170], ["imp", 3180, 80], ["hawk", 4700, 180], ["imp", 5500, 120], ["imp", 6760, 220]],
     signs: [
       { x: 420, y: 468, text: "Bar-headed geese fly over the highest mountains in the world. They do not mind passengers." },
       { x: 2090, y: 456, text: "This flock turns north soon. Change birds before it does!" },
@@ -69,12 +72,12 @@ function gooseRoad() {
 
 /* ----------------------------------------------------- 3. Monsoon Wall */
 function monsoonWall() {
-  const { P, bank, stone, crumble, mover } = pieces();
+  const { P, bank, stone, crumble, mover, wall } = pieces();
   bank(-80, 468, 900);
   stone(900, 400, 190); stone(1180, 340, 190); stone(1460, 400, 190);
   bank(1740, 460, 620); stone(1900, 350, 160);
   crumble(2420, 400); stone(2600, 340, 200); crumble(2860, 290); stone(3030, 240, 200); crumble(3290, 310);
-  bank(3480, 440, 700);
+  bank(3480, 440, 700); wall(3965, 440);
   mover(4260, 370, 150, 80, 0, 0.9); stone(4560, 320, 190); mover(4830, 280, 150, 0, 70, 1); stone(5080, 330, 190);
   crumble(5330, 380); bank(5500, 440, 900);
   return skyLevel({
@@ -83,10 +86,11 @@ function monsoonWall() {
     bolts: [[600, 90, 468, 3.4], [1275, 90, 340, 3.0, 1], [2060, 90, 460, 2.8, 0.4], [2230, 90, 460, 2.8, 1.8], [2700, 90, 340, 3.0, 0.7],
       [3130, 90, 240, 3.0, 2.1], [3720, 90, 440, 2.6], [3900, 90, 440, 2.6, 0.9], [4080, 90, 440, 2.6, 1.8], [4655, 90, 320, 3.0, 0.5],
       [5175, 90, 330, 3.0, 1.9], [5760, 90, 440, 2.4], [5900, 90, 440, 2.4, 0.8], [6040, 90, 440, 2.4, 1.6]],
+    boulders: [[3640, 440]],
     checkpoints: [{ x: 1840, y: 460 }, { x: 3560, y: 440 }],
     mangoes: [[600, 410], [995, 340], [1275, 280], [1555, 340], [1980, 294], [2145, 400], [2700, 280], [2920, 230], [3130, 180],
       [3350, 250], [3810, 380], [3990, 380], [4335, 300], [4655, 260], [4905, 190], [5175, 270], [5830, 380], [5970, 380]],
-    enemies: [["imp", 1100, 200], ["imp", 1980, 190], ["imp", 2900, 100], ["imp", 3800, 220], ["bee", 4700, 170], ["imp", 5250, 140], ["imp", 5850, 220]],
+    enemies: [["imp", 1100, 200], ["imp", 1980, 190], ["imp", 2900, 100], ["imp", 3800, 220], ["hawk", 4700, 170], ["imp", 5250, 140], ["imp", 5850, 220]],
     signs: [
       { x: 330, y: 468, text: "The monsoon. Lightning is polite: it lights up its spot for one breath before it lands." },
       { x: 3560, y: 440, text: "Dash through if you must. Nothing can touch you mid-dash, not even the sky." },
@@ -111,7 +115,7 @@ function starFields() {
     checkpoints: [{ x: 3520, y: 300 }, { x: 4580, y: -330 }],
     mangoes: [[420, 330], [935, 300], [1140, 130], [1405, 160], [1620, -10], [1875, -40], [2245, 40], [2460, -90], [2700, -80], [3130, 60],
       [3640, 220], [4200, 60], [4130, -240], [4340, -440], [4580, -450], [5045, -380], [5570, -310], [5995, -190], [6425, -120], [6855, 130]],
-    enemies: [["imp", 1500, 60], ["bee", 2300, -60], ["imp", 3650, 60], ["bee", 4300, -40], ["imp", 5250, -470], ["bee", 6200, -120], ["imp", 7350, 190]],
+    enemies: [["imp", 1500, 60], ["hawk", 2300, -60], ["imp", 3650, 60], ["hawk", 4300, -40], ["imp", 5250, -470], ["hawk", 6200, -120], ["imp", 7350, 190]],
     signs: [{ x: 300, y: 468, text: "Up here the earth has nearly let go. Leap once, then steer. You will come down eventually." }],
     goal: { x: 7560, y: 420 },
   });
@@ -119,21 +123,21 @@ function starFields() {
 
 /* ----------------------------------------------------------- 5. The Shadow */
 function theShadow() {
-  const { P, bank, stone, crumble, mover, goose } = pieces();
+  const { P, bank, stone, crumble, mover, goose, wall } = pieces();
   bank(-80, 468, 760);
   crumble(740, 410); stone(930, 350, 160); crumble(1160, 300); mover(1350, 330, 150, 80, 0, 0.9);
-  bank(1680, 450, 460);
+  bank(1680, 450, 460); wall(1960, 450);
   for (let i = 0; i < 3; i++) goose(2060, 390, 900, 160, i / 3);
   stone(2960, 330, 170); crumble(3190, 380);
   bank(3370, 438, 1680);
   return skyLevel({
     platforms: P, width: 4970, zones: zones([1700, SKY_STARS], [1e9, SKY_SUN]), bites: { every: 11, len: 4.5 },
     boss: rahu(4600, 438), arena: { x0: 3990, x1: 4770 },
-    bolts: [[1010, 80, 350, 3.4]],
+    bolts: [[1010, 80, 350, 3.4]], boulders: [[1850, 450], [3560, 438]],
     checkpoints: [{ x: 1780, y: 450 }, { x: 3480, y: 438 }, { x: 3880, y: 438 }],
     mangoes: [[420, 400], [800, 350], [1010, 280], [1220, 240], [1425, 260], [1900, 390], [2320, 320], [2580, 320], [2840, 320],
       [3045, 270], [3250, 320], [3680, 370]],
-    enemies: [["imp", 560, 240], ["bee", 1260, 170], ["imp", 1950, 230], ["bee", 2600, 200], ["imp", 3650, 200]],
+    enemies: [["imp", 560, 240], ["hawk", 1260, 170], ["imp", 1950, 230], ["hawk", 2600, 200], ["imp", 3650, 200]],
     signs: [
       { x: 320, y: 468, text: "Something is eating the light, one slow bite at a time. Your own glow is enough to see by." },
       { x: 3790, y: 438, text: "Rahu, the shadow. The gada goes straight through smoke. But when he bites the sun, he has to chew..." },
@@ -250,8 +254,8 @@ BOSSES.rahu = {
 };
 
 addWorld({
-  place: "The Sky Road", story: "world2", done: "Then the sky went white",
-  art: ["cloudbank", "cloud", "wisp", "star", "kite", "stormcloud", "goose-up", "goose-down", "imp", "rahu", "ember"],
+  gate: "gate-sky", rock: "rock-storm", tint: "#7f9fc0", place: "The Sky Road", story: "world2", done: "Then the sky went white",
+  art: ["gate-sky", "cloudbank", "cloud", "wisp", "star", "kite", "stormcloud", "goose-up", "goose-down", "imp", "hawk", "rock-storm", "rahu", "ember"],
   levels: [
     { name: "Above the Mist", pic: "cloud", on: "clouds", build: aboveTheMist, music: "sky", amb: "amb-wind" },
     { name: "The Goose Road", pic: "goose-up", on: "clouds", build: gooseRoad, music: "sky", amb: "amb-wind" },

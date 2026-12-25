@@ -306,13 +306,15 @@ function drawPlatform(plat, camX) {
   if (plat.type === "wall") {
     if (plat.broken) {
       for (let i = 0; i < 4; i++) {
-        drawSprite("boulder", x - 14 + i * 28, y + plat.h + 5, 20 + hash(i) * 14, i % 2 === 0);
+        drawSprite(LEVELS[game.index].world.rock || "boulder", x - 14 + i * 28, y + plat.h + 5, 20 + hash(i) * 14, i % 2 === 0);
       }
       return;
     }
     const bw = plat.w + 22, bh = bw * 323 / 197, step = bh * 0.8;
     glow(x + plat.w / 2, y + plat.h - 90, 130, "255, 176, 70", 0.3 + 0.1 * Math.sin(ambientTime * 3));
-    for (let by = y + plat.h + 8; by > y; by -= step) drawSprite("wall-block", x + plat.w / 2, by, bh);
+    const tint = LEVELS[game.index].world.tint, block = tint ? wash("wall-block", tint, 0.42) : SPRITES["wall-block"];
+    if (!block || !(block.naturalWidth || block.width)) return;
+    for (let by = y + plat.h + 8; by > y; by -= step) ctx.drawImage(block, x + plat.w / 2 - bw / 2, by - bh, bw, bh);
     return;
   }
   if (drawSpecial(plat, x, y)) return;
@@ -499,10 +501,6 @@ function drawEnemy(e, camX) {
     const wob = Math.sin(ambientTime * 26 + e.homeX);
     sy = 1 + wob * 0.04; y = feet + 8 + Math.sin(ambientTime * 5 + e.homeX) * 3;
     rot = clamp(e.vx * 0.0012, -0.25, 0.25);
-  } else if (e.kind === "cobra") {
-    const wind = clamp(1 - e.timer / 0.45, 0, 1);  // rears back before spitting
-    h = 100; sy = 1 + Math.sin(ambientTime * 2.2 + e.homeX) * 0.025 + wind * 0.07; sx = 2 - sy;
-    rot = -e.facing * wind * 0.12;
   } else if (e.kind === "langur") {
     const wind = clamp(1 - e.timer / 0.5, 0, 1);
     sy = 1 + Math.sin(ambientTime * 2 + e.homeX) * 0.012 - wind * 0.09; sx = 2 - sy;
@@ -528,7 +526,7 @@ function drawEnemy(e, camX) {
     return;
   }
   if (!FLIERS.has(e.kind)) {
-    const ground = e.kind === "elder" ? e.homeY + e.h : feet;
+    const ground = e.kind === "elder" || e.mode === "leap" ? e.homeY + e.h : feet;
     ctx.fillStyle = "rgba(20, 22, 20, 0.3)";
     ctx.beginPath(); ctx.ellipse(cx, ground + 3, h * 0.36, 6, 0, 0, TAU); ctx.fill();
   }
@@ -551,6 +549,7 @@ function drawEnemy(e, camX) {
     }
     return;
   }
+  drawMood(e, cx);
   if (e.hp < e.maxHp) {
     ctx.fillStyle = "rgba(24, 16, 14, 0.7)"; roundRect(cx - 25, feet - h - 12, 50, 8, 4); ctx.fill();
     ctx.fillStyle = "#ffb43c"; roundRect(cx - 23, feet - h - 10, 46 * e.hp / e.maxHp, 4, 2); ctx.fill();
@@ -634,6 +633,7 @@ function drawPlayer(camX) {
     ctx.beginPath(); ctx.ellipse(cx, floor + 3, 30 * far, 6 * far, 0, 0, TAU); ctx.fill();
   }
   glow(cx, p.y + 14, 84, "255, 214, 120", 0.34);
+  drawPowers(p, cx, feet);
 
   const running = p.grounded && Math.abs(p.vx) > 40 && p.healTimer <= 0;
   const cycle = p.runPhase / 12;
@@ -674,6 +674,7 @@ function drawPlayer(camX) {
     ctx.translate(cx + dx, feet + 3);
     if (p.attackDown && pose === "hanuman-attack") ctx.translate(0, -34);
     ctx.rotate(lean);
+    ctx.scale(1 + p.big * 0.95, 1 + p.big * 0.95);
     ctx.scale(sx * face * HERO_SCALE, sy * HERO_SCALE);
     ctx.translate(-ox, (p.attackDown && pose === "hanuman-attack" ? 200 : 0) - oy);
     if (pose === "hanuman-run-body") {
@@ -766,7 +767,8 @@ function drawBoulder(x, y, r, spin) {
   if (game.level.tortoise) return drawSprite("tortoise", x, y + r + 4, 58, game.player.facing > 0);
   ctx.save();
   ctx.translate(x, y); ctx.rotate(spin || 0);
-  drawSprite("boulder", 0, r + 2, r * 2.15);
+  const rock = LEVELS[game.index].world.rock || "boulder";
+  drawSprite(rock, 0, r + 2, r * 2.15);
   ctx.restore();
 }
 function drawFlame(x, y, s) {
@@ -784,7 +786,7 @@ function drawDoor(L, camX) {
   const x = L.goal.x - camX, y = L.goal.y;
   if (x < -240 || x > VIEW_W + 240) return;
   const open = !L.boss || L.boss.bowed, prize = !!L.boss;
-  if (L.gate) return drawGate(x, y, open);
+  if (LEVELS[game.index].world.gate) return drawGate(x, y, open);
   if (open) glow(x, y - 110, 230, "255, 206, 110", 0.75);
   drawSprite("temple-door", x, y + 6, 262);
   if (!open) return;
@@ -835,6 +837,8 @@ function drawWorld() {
   for (const d of L.drafts) drawDraft(d, camX);
   for (const m of L.lamps) drawLamp(m, camX);
   drawMechanics(camX);
+  drawLesson(camX);
+  drawAirRing(camX);
 
   for (const m of L.mangoes) {
     const x = m.x - camX;
@@ -904,7 +908,7 @@ function drawWorld() {
   vg.addColorStop(0, "rgba(40, 20, 20, 0)"); vg.addColorStop(1, "rgba(40, 20, 20, 0.36)");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-  if (game.state !== "title") { drawSignBubble(camX); drawHUD(); }
+  if (game.state !== "title") { if (!(game.lessonTime > 0)) drawSignBubble(camX); drawHUD(); drawLessonCard(); }
   if (game.fade > 0) {
     ctx.fillStyle = `rgba(30, 16, 14, ${clamp(game.fade, 0, 1)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);

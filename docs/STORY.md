@@ -230,7 +230,8 @@ pupil, so the pupil must keep up, facing his teacher, moving backwards across th
 whole sky. **The screen scrolls right to left.** The player sees where he has been
 and has to learn where he is going.
 
-He has only what he started with in World 1: a leap, a gada, a dash. The levels are
+He has what he learned for himself: the leap, the glide, the step on the air. What the
+gods gave him stays forgotten, because a gift can be taken back and a lesson cannot. The levels are
 the hardest in the game, and by now the player is good enough.
 
 | Level | Time of day | Lesson |
