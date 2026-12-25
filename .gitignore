@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 node_modules/
 tools/soundfonts/*.sf3
+docs/cutscene-1/clips/*.mp4

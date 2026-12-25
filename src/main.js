@@ -1149,7 +1149,7 @@ let lastTime = performance.now();
 let titlePan = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min((now - lastTime) / 1000, 0.05);
+  let dt = clamp((now - lastTime) / 1000, 0, 0.05);    // the first frame can come out negative
   adaptQuality(now - lastTime);
   lastTime = now;
   pollGamepad();
