@@ -1,0 +1,746 @@
+"use strict";
+/* Everything that is drawn.
+
+   Art direction: a painted storybook jungle in daylight. Depth comes from haze
+   (far = pale and soft, near = saturated and outlined), so Hanuman's dark
+   outline and warm gold always read on top. The sky changes as he travels:
+   dawn hills, lotus lake, banyan shade, golden temples. */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const TAU = Math.PI * 2;
+
+/* Draw at the screen's real resolution; the game itself stays 960 x 540. */
+let viewScale = 1;
+function fitCanvas() {
+  const css = canvas.clientWidth || VIEW_W;
+  const want = Math.min(css * (window.devicePixelRatio || 1), 1920);
+  viewScale = Math.max(1, want / VIEW_W);
+  canvas.width = Math.round(VIEW_W * viewScale);
+  canvas.height = Math.round(VIEW_H * viewScale);
+}
+window.addEventListener("resize", fitCanvas);
+fitCanvas();
+
+/* ------------------------------------------------------------------ assets */
+const SPRITES = {};
+const SPRITE_NAMES = [
+  "hanuman-idle", "hanuman-run-body", "hanuman-jump", "hanuman-fall", "hanuman-attack",
+  "hanuman-hurt", "cobra", "bee", "langur", "lotus", "shrine", "mango", "temple-door",
+  "ground", "slab", "slab-cracked", "branch", "banyan", "bamboo", "palm", "pillar",
+  "banana", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
+];
+/* Each zone: sky painting, haze colour, and how strongly the haze covers trees. */
+const ZONES = [
+  { to: 2240, sky: "dawn-hills", haze: "#b9d3bf", trees: ["banyan", "palm", "bamboo", "banana"] },
+  { to: 3780, sky: "lotus-lake", haze: "#bcd9d2", trees: ["palm", "pillar", "banana", "palm"] },
+  { to: 5560, sky: "jungle-dawn", haze: "#6f9c8c", trees: ["banyan", "bamboo", "banyan", "pillar"] },
+  { to: 1e9, sky: "golden-temples", haze: "#e3bd8c", trees: ["pillar", "palm", "pillar", "banyan"] },
+];
+const zoneAt = x => ZONES.findIndex(z => x < z.to);
+(function loadAssets() {
+  const load = (key, src) => {
+    const img = new Image();
+    img.src = src;
+    SPRITES[key] = img;
+  };
+  for (const name of SPRITE_NAMES) load(name, `assets/sprites/${name}.webp`);
+  for (const z of ZONES) load(z.sky, `assets/backgrounds/${z.sky}.webp`);
+})();
+const ready = img => img && img.complete && img.naturalWidth > 0;
+
+/* A copy of a sprite washed toward one colour (haze, silhouettes). Cached. */
+const washed = new Map();
+function wash(name, color, amount) {
+  const key = name + color + amount;
+  if (washed.has(key)) return washed.get(key);
+  const img = SPRITES[name];
+  if (!ready(img)) return null;
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  g.globalAlpha = amount;
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  washed.set(key, c);
+  return c;
+}
+
+/* ----------------------------------------------------------------- helpers */
+function drawSprite(name, cx, bottomY, height, flip = false, alpha = 1) {
+  const img = SPRITES[name];
+  if (!ready(img)) return;
+  const w = height * img.naturalWidth / img.naturalHeight;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(cx, bottomY);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, -w / 2, -height, w, height);
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function glow(x, y, r, rgb, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb}, ${a})`);
+  g.addColorStop(0.5, `rgba(${rgb}, ${a * 0.32})`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const FONT = 'Georgia, "Times New Roman", serif';
+
+/* ---------------------------------------------------------- drifting petals */
+const petals = Array.from({ length: 26 }, (_, i) => ({
+  x: hash(i) * VIEW_W, y: hash(i + 50) * VIEW_H, s: 2.4 + hash(i + 90) * 3,
+  v: 14 + hash(i + 20) * 22, p: hash(i + 70) * TAU,
+}));
+let ambientTime = 0;
+function ambient(dt) {
+  ambientTime += dt;
+  for (const q of petals) {
+    q.x -= q.v * dt; q.y += q.v * 0.5 * dt;
+    if (q.y > VIEW_H + 10) q.y = -10;
+  }
+}
+function drawPetals(camX) {
+  const zone = zoneAt(camX + VIEW_W / 2);
+  petals.forEach((q, i) => {
+    const x = ((q.x - camX * 0.8) % (VIEW_W + 20) + VIEW_W + 20) % (VIEW_W + 20) - 10;
+    const y = q.y + Math.sin(ambientTime * 1.4 + q.p) * 8;
+    if (zone === 2) {                              // fireflies in the banyan shade
+      const tw = 0.3 + 0.7 * Math.abs(Math.sin(ambientTime * 1.6 + q.p));
+      glow(x, y, 9, "255, 226, 130", 0.8 * tw);
+      return;
+    }
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(ambientTime * 0.8 + q.p);
+    ctx.fillStyle = i % 3 ? "rgba(255, 190, 200, 0.8)" : "rgba(255, 176, 70, 0.85)";
+    ctx.beginPath(); ctx.ellipse(0, 0, q.s, q.s * 0.5, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  });
+}
+
+/* -------------------------------------------------------------- background */
+function drawSky(zone, camX, alpha) {
+  const img = SPRITES[ZONES[zone].sky];
+  if (!ready(img) || alpha <= 0) return;
+  const from = zone ? ZONES[zone - 1].to : 0, to = Math.min(ZONES[zone].to, WORLD_W);
+  const t = clamp((camX + VIEW_W / 2 - from + 200) / (to - from + 400), 0, 1);
+  const w = VIEW_W * 1.3, h = w * img.naturalHeight / img.naturalWidth;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, -(w - VIEW_W) * t, -(h - VIEW_H) * 0.42, w, h);
+  ctx.globalAlpha = 1;
+}
+/* Haze colours to blend at this point of the journey: [[colour, share], ...] */
+function hazeMix(mid) {
+  const FADE = 260, z = zoneAt(mid), up = ZONES[z].to - mid, down = z ? mid - ZONES[z - 1].to : 1e9;
+  if (up < FADE) return [[ZONES[z].haze, 1], [ZONES[z + 1].haze, 0.5 - up / FADE / 2]];
+  if (down < FADE) return [[ZONES[z].haze, 1], [ZONES[z - 1].haze, 0.5 - down / FADE / 2]];
+  return [[ZONES[z].haze, 1]];
+}
+/* One row of trees: species from the zone where the tree is met, haze from the sky. */
+function drawTrees(camX, par, spacing, size, base, haze, seed, mix) {
+  const off = camX * par;
+  for (let i = Math.floor((off - 420) / spacing); i * spacing < off + VIEW_W + 420; i++) {
+    const wx = i * spacing + hash(i + seed) * spacing * 0.5;
+    const z = ZONES[Math.max(0, zoneAt((wx - VIEW_W / 2) / par + VIEW_W / 2))];
+    const name = z.trees[Math.floor(hash(i * 3 + seed) * z.trees.length)];
+    const c = wash(name, mix[0][0], haze);
+    if (!c) continue;
+    const h = size * (0.85 + hash(i + seed * 2) * 0.3) * (name === "banyan" ? 1.12 : name === "banana" ? 0.75 : 1);
+    const w = h * c.width / c.height;
+    ctx.save();
+    ctx.translate(wx - off, base);
+    if (hash(i + 7 * seed) > 0.5) ctx.scale(-1, 1);
+    if (name !== "pillar") ctx.transform(1, 0, Math.sin(ambientTime * 0.7 + i) * 0.012, 1, 0, 0);
+    for (const [color, share] of mix) {
+      ctx.globalAlpha = share;
+      ctx.drawImage(wash(name, color, haze), -w / 2, -h, w, h);
+    }
+    ctx.restore();
+  }
+}
+function drawBackground(camX) {
+  const mid = camX + VIEW_W / 2, FADE = 260;
+  const z = zoneAt(mid);
+  drawSky(z, camX, 1);
+  const mix = hazeMix(mid);
+  const toNext = ZONES[z].to - mid;
+  if (toNext < FADE) drawSky(z + 1, camX, 0.5 - toNext / FADE / 2);
+  if (z > 0 && mid - ZONES[z - 1].to < FADE) {
+    drawSky(z - 1, camX, 0.5 - (mid - ZONES[z - 1].to) / FADE / 2);
+  }
+  drawTrees(camX, 0.28, 330, 330, 520, 0.62, 3, mix);
+  for (const [c, a] of mix) mist(c, 300, 0.55 * a);
+  drawTrees(camX, 0.52, 520, 470, 560, 0.34, 11, mix);
+  for (const [c, a] of mix) mist(c, 360, 0.7 * a);
+  // slow shafts of morning light
+  ctx.save();
+  ctx.globalCompositeOperation = "soft-light";
+  for (let i = 0; i < 4; i++) {
+    const x = ((i * 330 - camX * 0.2) % 1320 + 1320) % 1320 - 160;
+    const a = 0.28 + 0.14 * Math.sin(ambientTime * 0.5 + i * 2);
+    const g = ctx.createLinearGradient(0, 0, 0, 460);
+    g.addColorStop(0, `rgba(255, 240, 190, ${a})`); g.addColorStop(1, "rgba(255, 240, 190, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x + 150, 0); ctx.lineTo(x + 240, 0);
+    ctx.lineTo(x + 70, 470); ctx.lineTo(x - 80, 470); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function mist(hex, top, a) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const m = ctx.createLinearGradient(0, top, 0, VIEW_H);
+  m.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
+  m.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${a})`);
+  ctx.fillStyle = m;
+  ctx.fillRect(0, top, VIEW_W, VIEW_H - top);
+}
+
+/* ----------------------------------------------------------------- terrain */
+const GROUND_TOP = 43, GROUND_SCALE = 0.95;      // grass line in the ground strip
+function drawGround(plat, camX) {
+  const x = plat.x - camX, y = plat.y;
+  const img = SPRITES.ground;
+  const grounds = game.level.platforms.filter(q => q.type === "ground");
+  const openL = !grounds.some(q => q !== plat && Math.abs(q.x + q.w - plat.x) < 2 && q.y <= y);
+  const openR = !grounds.some(q => q !== plat && Math.abs(plat.x + plat.w - q.x) < 2 && q.y <= y);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y - 60, plat.w, 700); ctx.clip();
+  ctx.fillStyle = "#2b1d14";
+  ctx.fillRect(x, y + 20, plat.w, VIEW_H);
+  if (ready(img)) {
+    const tw = img.naturalWidth * GROUND_SCALE, th = img.naturalHeight * GROUND_SCALE;
+    for (let tx = Math.floor(Math.max(plat.x, camX) / tw) * tw; tx < Math.min(plat.x + plat.w, camX + VIEW_W); tx += tw) {
+      ctx.drawImage(img, tx - camX, y - GROUND_TOP * GROUND_SCALE, tw + 0.6, th);
+    }
+  }
+  const shade = ctx.createLinearGradient(0, y + 24, 0, VIEW_H);
+  shade.addColorStop(0, "rgba(24, 14, 14, 0)"); shade.addColorStop(1, "rgba(24, 14, 14, 0.5)");
+  ctx.fillStyle = shade; ctx.fillRect(x, y + 24, plat.w, VIEW_H);
+  for (const [open, ex, dir] of [[openL, x, 1], [openR, x + plat.w, -1]]) {
+    if (!open) continue;
+    const g = ctx.createLinearGradient(ex, 0, ex + dir * 34, 0);
+    g.addColorStop(0, "rgba(20, 12, 12, 0.75)"); g.addColorStop(1, "rgba(20, 12, 12, 0)");
+    ctx.fillStyle = g; ctx.fillRect(Math.min(ex, ex + dir * 34), y + 9, 34, VIEW_H);
+  }
+  ctx.restore();
+  if (openL) drawSprite("fern", x + 12, y + 26, 46);
+  if (openR) drawSprite("fern", x + plat.w - 12, y + 26, 46, true);
+}
+/* Flowers, ferns and broken pillars standing behind the path. */
+function drawDecor(camX) {
+  for (const plat of game.level.platforms) {
+    if (plat.type !== "ground") continue;
+    for (let wx = Math.ceil((plat.x + 70) / 170) * 170; wx < plat.x + plat.w - 60; wx += 170) {
+      const x = wx + (hash(wx) - 0.5) * 90 - camX;
+      if (x < -160 || x > VIEW_W + 160) continue;
+      if (game.level.hazards.some(h => wx > h.x - 90 && wx < h.x + h.w + 90)) continue;
+      const k = hash(wx * 1.7);
+      if (k < 0.42) drawSprite("flowers", x, plat.y + 6, 40 + k * 40, k < 0.2);
+      else if (k < 0.74) drawSprite("fern", x, plat.y + 14, 52 + k * 20, k < 0.6);
+      else if (k < 0.86) drawSprite("banana", x, plat.y + 6, 150, k < 0.8);
+      else if (wx > 2200) drawSprite("pillar", x, plat.y + 8, 170, k < 0.93);
+    }
+  }
+}
+const SLABS = { stone: ["slab", 14], crumble: ["slab-cracked", 10], branch: ["branch", 24] };
+function drawPlatform(plat, camX) {
+  const x = plat.x - camX, y = plat.y;
+  if (x + plat.w < -80 || x > VIEW_W + 80) return;
+  if (plat.type === "ground") return drawGround(plat, camX);
+  if (plat.type === "wall") {
+    if (plat.broken) {
+      for (let i = 0; i < 4; i++) {
+        drawSprite("boulder", x - 14 + i * 28, y + plat.h + 5, 20 + hash(i) * 14, i % 2 === 0);
+      }
+      return;
+    }
+    const bw = plat.w + 22, bh = bw * 323 / 197, step = bh * 0.8;
+    glow(x + plat.w / 2, y + plat.h - 90, 130, "255, 176, 70", 0.3 + 0.1 * Math.sin(ambientTime * 3));
+    for (let by = y + plat.h + 8; by > y; by -= step) drawSprite("wall-block", x + plat.w / 2, by, bh);
+    return;
+  }
+  if (plat.type === "lotus") {
+    drawSprite("lotus", x + plat.w / 2, y + 44, 100);
+    return;
+  }
+  if (plat.state === "gone") return;
+  const [name, top] = SLABS[plat.type], img = SPRITES[name];
+  if (!ready(img)) return;
+  const w = plat.w + 18, s = w / img.naturalWidth;
+  const jx = plat.state === "shaking" ? (Math.random() - 0.5) * 4 : 0;
+  const h = img.naturalHeight * s;
+  ctx.save();
+  if (plat.type === "branch") {                    // round off the sawn ends
+    roundRect(x - 9, y - 1, w, 400, 13);
+    ctx.rect(x + 8, y - 40, w - 34, 60); ctx.clip();
+  }
+  ctx.drawImage(img, x - 9 + jx, y - top * s, w, h);
+  ctx.restore();
+  if (plat.type === "branch") {
+    drawSprite("fern", x - 2, y + 30, 34); drawSprite("fern", x + plat.w + 2, y + 30, 34, true);
+  }
+}
+
+function drawHazard(hz, camX) {
+  const x = hz.x - camX;
+  if (x + hz.w < -60 || x > VIEW_W + 60) return;
+  if (hz.kind === "water") {
+    const g = ctx.createLinearGradient(0, hz.y, 0, VIEW_H);
+    g.addColorStop(0, "rgba(72, 178, 178, 0.88)"); g.addColorStop(1, "rgba(18, 88, 108, 0.97)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, VIEW_H + 10);
+    for (let wx = 0; wx <= hz.w; wx += 12) ctx.lineTo(x + wx, hz.y + Math.sin(ambientTime * 2.2 + (hz.x + wx) * 0.045) * 3);
+    ctx.lineTo(x + hz.w, VIEW_H + 10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(235, 255, 248, 0.9)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let wx = 0; wx <= hz.w; wx += 12) ctx.lineTo(x + wx, hz.y + Math.sin(ambientTime * 2.2 + (hz.x + wx) * 0.045) * 3);
+    ctx.stroke();
+    ctx.lineCap = "round"; ctx.lineWidth = 1.6;
+    for (let i = 0; i < hz.w / 44; i++) {          // glints
+      const gx = x + 20 + i * 44 + Math.sin(ambientTime * 0.7 + i) * 12, gy = hz.y + 12 + (i * 17) % 26;
+      ctx.strokeStyle = `rgba(230, 255, 246, ${0.22 + 0.2 * Math.sin(ambientTime * 1.8 + i * 1.9)})`;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 12 + (i % 3) * 7, gy); ctx.stroke();
+    }
+    drawSprite("lotus", x + 70, hz.y + 26, 44, false);
+    drawSprite("lotus", x + hz.w - 80, hz.y + 28, 50, true);
+    return;
+  }
+  const floor = hz.y > 495 ? VIEW_H + 6 : 500;     // open pit, or a bed on the ground
+  const back = wash("thorns", "#2c1a24", 0.55), img = SPRITES.thorns;
+  if (!back) return;
+  if (floor > VIEW_H) {
+    const g = ctx.createLinearGradient(0, hz.y - 34, 0, VIEW_H);
+    g.addColorStop(0, "rgba(38, 20, 26, 0)"); g.addColorStop(0.6, "rgba(38, 20, 26, 0.9)");
+    ctx.fillStyle = g; ctx.fillRect(x, hz.y - 34, hz.w, VIEW_H);
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 8, 0, hz.w + 16, VIEW_H); ctx.clip();
+  for (let i = -1; i * 150 < hz.w; i++) ctx.drawImage(back, x + i * 150 + 60, floor - 76, 218, 68);
+  for (let i = -1; i * 170 < hz.w; i++) ctx.drawImage(img, x + i * 170 + 20, floor - 62, 206, 64);
+  ctx.restore();
+}
+
+function drawVine(v, camX) {
+  const ax = v.ax - camX;
+  if (ax < -420 || ax > VIEW_W + 420) return;
+  const ex = ax + Math.sin(v.angle) * v.len, ey = v.ay + Math.cos(v.angle) * v.len;
+  const path = () => {
+    ctx.beginPath(); ctx.moveTo(ax, -20); ctx.lineTo(ax, v.ay);
+    ctx.quadraticCurveTo(ax + Math.sin(v.angle) * v.len * 0.45, v.ay + Math.cos(v.angle) * v.len * 0.5, ex, ey);
+  };
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [c, w] of [["#2a1c12", 10], ["#6d5433", 6.5], ["#a98a55", 2]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; path(); ctx.stroke();
+  }
+  for (let i = 0; i < 9; i++) {
+    const f = 0.06 + i * 0.105, side = i % 2 ? 1 : -1;
+    const lx = ax + Math.sin(v.angle) * v.len * f, ly = v.ay + Math.cos(v.angle) * v.len * f;
+    ctx.save();
+    ctx.translate(lx, ly); ctx.rotate(side * (0.9 + Math.sin(ambientTime * 1.5 + i) * 0.1) + (side < 0 ? Math.PI : 0));
+    ctx.fillStyle = i % 3 ? "#5d9a45" : "#86b84f"; ctx.strokeStyle = "#21351d"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(12, -11, 27, 0); ctx.quadraticCurveTo(12, 9, 0, 0);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  const near = game.player && !game.player.swinging && Math.abs(game.player.x - v.ax) < 420;
+  if (near) glow(ex, ey - 14, 40, "255, 226, 140", 0.35 + 0.15 * Math.sin(ambientTime * 4));
+}
+
+/* ----------------------------------------------------------------- enemies */
+function drawEnemy(e, camX) {
+  const cx = e.x + e.w / 2 - camX, feet = e.y + e.h;
+  if (e.dead || cx < -180 || cx > VIEW_W + 180) return;
+  let name = e.kind, h = 104, flip = e.facing < 0, sx = 1, sy = 1, rot = 0, y = feet + 4;
+  if (e.kind === "bee") {
+    h = 54; flip = e.facing > 0;                   // painted facing left
+    const wob = Math.sin(ambientTime * 26 + e.homeX);
+    sy = 1 + wob * 0.04; y = feet + 8 + Math.sin(ambientTime * 5 + e.homeX) * 3;
+    rot = clamp(e.vx * 0.0012, -0.25, 0.25);
+  } else if (e.kind === "cobra") {
+    const wind = clamp(1 - e.timer / 0.45, 0, 1);  // rears back before spitting
+    h = 100; sy = 1 + Math.sin(ambientTime * 2.2 + e.homeX) * 0.025 + wind * 0.07; sx = 2 - sy;
+    rot = -e.facing * wind * 0.12;
+  } else if (e.kind === "langur") {
+    const wind = clamp(1 - e.timer / 0.5, 0, 1);
+    sy = 1 + Math.sin(ambientTime * 2 + e.homeX) * 0.012 - wind * 0.09; sx = 2 - sy;
+  } else {                                         // the elder
+    name = "langur"; h = 172; y = feet + 6;
+    sy = 1 + Math.sin(ambientTime * 1.6) * 0.012;
+    if (e.state === "crouch") sy = 0.82 + Math.random() * 0.02;
+    else if (e.state === "aim") { sy = 1.05; rot = -e.facing * 0.1; }
+    else if (e.state === "leap") { sy = 1.08; rot = clamp(e.vx * 0.0004, -0.25, 0.25); }
+    else if (e.bowed) { sy = 0.86; rot = e.facing * 0.2; }
+    sx = 2 - sy;
+  }
+  if (e.kind !== "bee") {
+    const ground = e.kind === "elder" ? e.homeY + e.h : feet;
+    ctx.fillStyle = "rgba(20, 22, 20, 0.3)";
+    ctx.beginPath(); ctx.ellipse(cx, ground + 3, h * 0.36, 6, 0, 0, TAU); ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(cx, y); ctx.rotate(rot); ctx.scale(sx, sy);
+  drawSprite(name, 0, 0, h, flip);
+  if (e.flash > 0) {
+    const c = wash(name, "#fff3d6", 0.8);
+    if (c) { if (flip) ctx.scale(-1, 1); const w = h * c.width / c.height; ctx.drawImage(c, -w / 2, -h, w, h); }
+  }
+  ctx.restore();
+  if (e.kind === "elder") {                        // marigold garland of office
+    if (e.state !== "leap" && !e.bowed) {
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6 - 0.5;
+        ctx.fillStyle = i % 2 ? "#ffb02e" : "#f5821f"; ctx.strokeStyle = "#7a3208"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(cx + t * 56 + e.facing * 10, y - h * sy * 0.62 + 17 * (1 - 4 * t * t), 5.2, 0, TAU);
+        ctx.fill(); ctx.stroke();
+      }
+    }
+    return;
+  }
+  if (e.hp < e.maxHp) {
+    ctx.fillStyle = "rgba(24, 16, 14, 0.7)"; roundRect(cx - 25, feet - h - 12, 50, 8, 4); ctx.fill();
+    ctx.fillStyle = "#ffb43c"; roundRect(cx - 23, feet - h - 10, 46 * e.hp / e.maxHp, 4, 2); ctx.fill();
+  }
+}
+
+/* ----------------------------------------------------------------- hanuman */
+/* Painted poses: [feet-centre x, ground y] in sprite pixels. */
+const HERO_SCALE = 0.176;
+const POSES = {
+  "hanuman-idle": [264, 531], "hanuman-run-body": [226, 452], "hanuman-jump": [235, 470],
+  "hanuman-fall": [240, 452], "hanuman-attack": [196, 542], "hanuman-hurt": [200, 393],
+};
+/* The run is the painted body over two drawn legs with proper foot plants. */
+function drawLeg(hipX, hipY, phase, far) {
+  const f = ((phase % 1) + 1) % 1, STANCE = 0.42;
+  let fx, fy, toe;
+  if (f < STANCE) {
+    const t = f / STANCE;
+    fx = 66 - 138 * t; fy = 438 - Math.max(0, t - 0.7) * 50; toe = Math.max(0, t - 0.6) * 1.7 - (t < 0.15 ? 0.3 : 0);
+  } else {
+    const t = (f - STANCE) / (1 - STANCE), e = t * t * (3 - 2 * t);
+    fx = -72 + 138 * e; fy = 423 - Math.sin(t * Math.PI) * 44 + t * 12; toe = 0.7 * (1 - t) - 0.35 * t;
+  }
+  fx += hipX - 4;
+  const L = 47;
+  let dx = fx - hipX, dy = fy - hipY, d = Math.hypot(dx, dy);
+  if (d > L * 1.98) { dx *= L * 1.98 / d; dy *= L * 1.98 / d; d = L * 1.98; }
+  const a = Math.atan2(dy, dx) - Math.acos(clamp(d / (2 * L), -1, 1));
+  const kx = hipX + Math.cos(a) * L, ky = hipY + Math.sin(a) * L;
+  const ax = hipX + dx, ay = hipY + dy;
+  const skin = far ? "#c9781f" : "#eda03a", ink = "#3a1906";
+  const limb = (color, grow) => {
+    ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.lineWidth = 46 + grow; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.lineWidth = 34 + grow; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();
+    ctx.save();
+    ctx.translate(ax, ay); ctx.rotate(toe);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(13, 3, 30 + grow / 2, 13 + grow / 2, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  };
+  limb(ink, 8); limb(skin, 0);
+  if (!far) {                                      // rim light down the shin
+    ctx.strokeStyle = "rgba(255, 214, 120, 0.75)"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(kx + 9, ky); ctx.lineTo(ax + 8, ay - 8); ctx.stroke();
+  }
+}
+
+function drawPlayer(camX) {
+  const p = game.player;
+  if (!p || game.state === "dead" || game.state === "title") return;
+  const cx = p.x + p.w / 2 - camX, feet = p.y + p.h;
+
+  // shadow falls on whatever is below him
+  let floor = null;
+  for (const f of solidPlatforms()) {
+    if (p.x + p.w > f.x && p.x < f.x + f.w && f.y >= feet - 6 && (floor === null || f.y < floor)) floor = f.y;
+  }
+  if (floor !== null) {
+    const far = clamp(1 - (floor - feet) / 260, 0.15, 1);
+    ctx.fillStyle = `rgba(20, 16, 12, ${0.36 * far})`;
+    ctx.beginPath(); ctx.ellipse(cx, floor + 3, 30 * far, 6 * far, 0, 0, TAU); ctx.fill();
+  }
+  glow(cx, p.y + 14, 84, "255, 214, 120", 0.34);
+
+  const running = p.grounded && Math.abs(p.vx) > 40 && p.healTimer <= 0;
+  const cycle = p.runPhase / 12;
+  let pose = "hanuman-idle", lean = clamp(p.vx * 0.0003, -0.12, 0.12), bob = 0, sx = 1, sy = 1;
+  if (p.hurtTimer > 0) { pose = "hanuman-hurt"; lean = 0; }
+  else if (p.attackPose > 0) {
+    pose = "hanuman-attack";
+    const t = 1 - p.attackPose / 0.26, e = 1 - (1 - t) ** 3;
+    lean = p.facing * (p.attackDown ? 1.9 : -0.55 + e * 0.75);
+  } else if (p.dashTimer > 0) { pose = "hanuman-fall"; lean = p.facing * 0.1; sx = 1.14; sy = 0.9; }
+  else if (p.swinging) { pose = "hanuman-jump"; lean = -p.swinging.angle * 0.8; }
+  else if (!p.grounded) {
+    pose = p.vy < 80 ? "hanuman-jump" : "hanuman-fall";
+    sy = clamp(1 + Math.abs(p.vy) * 0.00009, 1, 1.08); sx = 2 - sy;
+  } else if (running) {
+    pose = "hanuman-run-body";
+    bob = -Math.abs(Math.sin(cycle * TAU + 0.5)) * 3.4;
+    lean = p.facing * (0.03 + Math.sin(cycle * TAU) * 0.03);
+  } else { sy = 1 + Math.sin(p.animTime * 2.6) * 0.012; sx = 2 - sy; }
+  if (p.landTimer > 0 && p.grounded) { sy *= 1 - p.landTimer * 0.9; sx *= 1 + p.landTimer * 0.7; }
+
+  // tail-dash afterimages
+  const img = SPRITES[pose];
+  if (!ready(img)) return;
+  const [ox, oy] = POSES[pose];
+  const paint = (dx, alpha, tint) => {
+    const src = tint ? wash(pose, tint, 0.75) : img;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx + dx, feet + 3);
+    if (p.attackDown && pose === "hanuman-attack") ctx.translate(0, -34);
+    ctx.rotate(lean);
+    ctx.scale(sx * p.facing * HERO_SCALE, sy * HERO_SCALE);
+    ctx.translate(-ox, (p.attackDown && pose === "hanuman-attack" ? 200 : 0) - oy);
+    if (pose === "hanuman-run-body") {
+      drawLeg(206, 366, cycle + 0.5, true);
+      drawLeg(238, 368, cycle, false);
+      ctx.translate(0, bob / HERO_SCALE);
+    }
+    ctx.drawImage(src, 0, 0);
+    ctx.restore();
+  };
+  if (p.dashTimer > 0) {
+    for (let i = 3; i > 0; i--) paint(-p.facing * i * 20, 0.38 - i * 0.09, "#ffb03a");
+  }
+  const blink = p.iframes > 0 && p.hurtTimer <= 0 && Math.floor(ambientTime * 14) % 2 === 0;
+  paint(0, blink ? 0.4 : 1);
+}
+
+/* ------------------------------------------------------------------- world */
+function drawBoulder(x, y, r, spin) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(spin || 0);
+  drawSprite("boulder", 0, r + 2, r * 2.15);
+  ctx.restore();
+}
+function drawFlame(x, y, s) {
+  const f = 1 + Math.sin(ambientTime * 11) * 0.08 + Math.sin(ambientTime * 17) * 0.05;
+  for (const [c, k] of [["#ff9a2a", 1], ["#ffd45e", 0.7], ["#fffbe0", 0.4]]) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 22 * s * k * f);
+    ctx.quadraticCurveTo(x + 9 * s * k, y - 5 * s * k, x, y);
+    ctx.quadraticCurveTo(x - 9 * s * k, y - 5 * s * k, x, y - 22 * s * k * f);
+    ctx.fill();
+  }
+}
+function drawDoor(L, camX) {
+  const x = L.goal.x - camX, y = L.goal.y;
+  if (x < -240 || x > VIEW_W + 240) return;
+  const open = L.elder.bowed;
+  if (open) glow(x, y - 110, 230, "255, 206, 110", 0.75);
+  drawSprite("temple-door", x, y + 6, 262);
+  if (!open) return;
+  const g = ctx.createLinearGradient(0, y - 172, 0, y - 32);
+  g.addColorStop(0, "#fff2b8"); g.addColorStop(1, "#ffae3d");
+  ctx.fillStyle = g;                               // doorway full of light
+  ctx.fillRect(x - 38, y - 172, 80, 140);
+  glow(x, y - 100, 120, "255, 246, 200", 0.8);
+  drawSprite("mango", x, y - 72 + Math.sin(ambientTime * 2) * 5, 66);
+}
+
+function drawWorld() {
+  const shake = game.shake;
+  const camX = game.camera.x + (shake ? (Math.random() - 0.5) * shake : 0);
+  const L = game.level, p = game.player;
+  ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#cfe0cf"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawBackground(camX);
+  ctx.save();
+  if (shake) ctx.translate(0, (Math.random() - 0.5) * shake * 0.6);
+
+  drawDecor(camX);
+  drawDoor(L, camX);
+  for (const c of L.checkpoints) {
+    const x = c.x - camX;
+    if (x < -120 || x > VIEW_W + 120) continue;
+    if (c.lit) glow(x, c.y - 84, 110, "255, 190, 80", 0.75);
+    drawSprite("shrine", x, c.y + 5, 80);
+    if (c.lit) drawFlame(x + 1, c.y - 65, 1);
+  }
+  for (const s of L.signs) {
+    const x = s.x - camX;
+    if (x > -80 && x < VIEW_W + 80) drawSprite("sign", x, s.y + 5, 74);
+  }
+  for (const hz of L.hazards) if (hz.kind === "water") drawHazard(hz, camX);
+  for (const plat of L.platforms) if (plat.type !== "ground") drawPlatform(plat, camX);
+  for (const plat of L.platforms) if (plat.type === "ground") drawPlatform(plat, camX);
+  for (const hz of L.hazards) if (hz.kind !== "water") drawHazard(hz, camX);
+  for (const v of L.vines) drawVine(v, camX);
+
+  for (const m of L.mangoes) {
+    const x = m.x - camX;
+    if (m.taken || x < -60 || x > VIEW_W + 60) continue;
+    const y = m.y + Math.sin(ambientTime * 2.6 + m.x * 0.05) * 5;
+    glow(x, y, 40, "255, 226, 120", 0.75);
+    drawSprite("mango", x, y + 19, 38);
+  }
+  for (const e of L.enemies) drawEnemy(e, camX);
+  for (const b of L.boulders) {
+    if (b.state !== "gone" && b.state !== "carried") drawBoulder(b.x - camX, b.y, b.r, b.spin);
+  }
+  if (p.carrying) drawBoulder(p.carrying.x - camX, p.carrying.y - 16, p.carrying.r, 0);
+  drawPlayer(camX);
+
+  for (const pr of game.projectiles) {
+    const x = pr.x - camX;
+    if (pr.kind === "wave") {
+      ctx.fillStyle = "rgba(232, 200, 146, 0.92)"; ctx.strokeStyle = "#7a5430"; ctx.lineWidth = 2;
+      const d = Math.sign(pr.vx);
+      ctx.beginPath(); ctx.moveTo(x - d * 30, pr.y + 2);
+      ctx.quadraticCurveTo(x - d * 4, pr.y - 8, x + d * 2, pr.y - 34);
+      ctx.quadraticCurveTo(x + d * 24, pr.y - 20, x + d * 17, pr.y + 2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      continue;
+    }
+    glow(x, pr.y, pr.r * 2.6, pr.reflected ? "255, 240, 180" : pr.kind === "venom" ? "150, 230, 90" : "255, 150, 60", 0.7);
+    if (pr.kind === "venom") {
+      ctx.fillStyle = "#9be04f"; ctx.strokeStyle = "#2f5a18"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, pr.y, pr.r, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#efffc4"; ctx.beginPath(); ctx.arc(x - 3, pr.y - 3, 2.6, 0, TAU); ctx.fill();
+    } else {
+      ctx.save(); ctx.translate(x, pr.y); ctx.rotate(pr.spin || 0);
+      drawSprite("mango", 0, 17, 34);
+      ctx.restore();
+    }
+  }
+  for (const pt of game.particles) {
+    ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x - camX, pt.y, pt.size, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = `700 18px ${FONT}`; ctx.textAlign = "center"; ctx.lineJoin = "round";
+  for (const f of game.floaters) {
+    ctx.globalAlpha = clamp(f.life, 0, 1);
+    inkText(f.text, f.x - camX, f.y, f.color);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  drawPetals(camX);
+  // dark leaves sliding past the lens
+  const leaf = wash("fern", "#12261f", 0.82);
+  if (leaf) {
+    const off = camX * 1.35;
+    for (let i = Math.floor((off - 300) / 760); i * 760 < off + VIEW_W + 300; i++) {
+      const x = i * 760 + hash(i) * 300 - off, h = 120 + hash(i + 4) * 40;
+      ctx.drawImage(leaf, x, VIEW_H - h * 0.45, h * 1.46, h);
+    }
+  }
+  const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.5, VIEW_W / 2, VIEW_H / 2, VIEW_H * 1.05);
+  vg.addColorStop(0, "rgba(40, 20, 20, 0)"); vg.addColorStop(1, "rgba(40, 20, 20, 0.36)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  if (game.state !== "title") { drawSignBubble(camX); drawHUD(); }
+  if (game.fade > 0) {
+    ctx.fillStyle = `rgba(30, 16, 14, ${clamp(game.fade, 0, 1)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+}
+
+/* --------------------------------------------------------------------- hud */
+function inkText(text, x, y, color, ink = "rgba(38, 20, 14, 0.85)") {
+  ctx.strokeStyle = ink; ctx.lineWidth = 4;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function plaque(x, y, w, h, r = 12) {
+  ctx.fillStyle = "rgba(44, 24, 20, 0.8)"; roundRect(x, y, w, h, r); ctx.fill();
+  ctx.strokeStyle = "rgba(255, 201, 110, 0.75)"; ctx.lineWidth = 1.5; ctx.stroke();
+}
+const touchOn = () => document.body.classList.contains("touch-on") &&
+  !document.body.classList.contains("gamepad-active");
+
+function drawSignBubble(camX) {
+  const p = game.player;
+  if (game.state !== "playing") return;
+  const s = game.level.signs.find(q => Math.abs(q.x - (p.x + p.w / 2)) < 110);
+  if (!s) return;
+  ctx.font = `16px ${FONT}`; ctx.textAlign = "center";
+  const lines = []; let line = "";
+  for (const w of (touchOn() && s.touch || s.text).split(" ")) {
+    const next = line ? `${line} ${w}` : w;
+    if (ctx.measureText(next).width > 320 && line) { lines.push(line); line = w; } else line = next;
+  }
+  lines.push(line);
+  const bw = 356, bh = 24 + lines.length * 21;
+  const bx = clamp(s.x - camX - bw / 2, 8, VIEW_W - bw - 8), by = 108;
+  plaque(bx, by, bw, bh);
+  ctx.fillStyle = "#fff1d6";
+  lines.forEach((ln, i) => ctx.fillText(ln, bx + bw / 2, by + 28 + i * 21));
+}
+
+function drawHUD() {
+  const p = game.player, L = game.level;
+  plaque(14, 12, 204, 76, 16);
+  for (let i = 0; i < p.maxHp; i++) {
+    const full = i < p.hp;
+    ctx.save();
+    ctx.translate(38 + i * 34, 38);
+    ctx.fillStyle = full ? "#f58aa8" : "rgba(255, 235, 215, 0.14)";
+    ctx.strokeStyle = full ? "#ffe3ea" : "rgba(255, 235, 215, 0.4)"; ctx.lineWidth = 1.4;
+    for (const a of [-0.6, 0.6, 0]) {              // a small three-petal lotus
+      ctx.save(); ctx.translate(0, 11); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-10, -11, 0, -24);
+      ctx.quadraticCurveTo(10, -11, 0, 0); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  const able = p.prana >= 40, x = 26, w = 178;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.4)"; roundRect(x, 60, w, 14, 7); ctx.fill();
+  if (p.prana > 3) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, able ? "#ff9a2a" : "#8a7a5c"); g.addColorStop(1, able ? "#ffe07a" : "#b3a27c");
+    ctx.fillStyle = g; roundRect(x + 2, 62, Math.max(10, (w - 4) * p.prana / 100), 10, 5); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255, 241, 214, 0.8)"; ctx.fillRect(x + w * 0.4, 60, 1.5, 14);
+  ctx.font = `700 10.5px ${FONT}`; ctx.textAlign = "center";
+  ctx.fillStyle = able ? "#3a1c06" : "#fff1d6";
+  ctx.fillText(able && p.hp < p.maxHp ? (touchOn() ? "TAP HEAL" : "F TO HEAL") : "PRANA", x + w * 0.7, 70.8);
+
+  plaque(VIEW_W - 144, 12, 130, 58, 16);
+  drawSprite("mango", VIEW_W - 118, 58, 36);
+  ctx.textAlign = "left"; ctx.fillStyle = "#fff1d6";
+  ctx.font = `700 19px ${FONT}`;
+  ctx.fillText(`${game.mangoes} / ${L.mangoes.length}`, VIEW_W - 94, 38);
+  ctx.font = `14px ${FONT}`; ctx.fillStyle = "#ffd591";
+  ctx.fillText(clock(game.time) + (AudioSys.muted ? "  muted" : ""), VIEW_W - 94, 58);
+
+  if (game.fight) {
+    const e = L.elder, bw = 380, bx = (VIEW_W - bw) / 2, by = touchOn() ? 62 : 14;
+    plaque(bx - 12, by, bw + 24, 40, 14);
+    ctx.font = `700 13px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd591";
+    ctx.fillText("The Langur Elder", VIEW_W / 2, by + 17);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)"; roundRect(bx, by + 24, bw, 9, 4.5); ctx.fill();
+    ctx.fillStyle = "#f0772b"; roundRect(bx, by + 24, Math.max(9, bw * e.hp / e.maxHp), 9, 4.5); ctx.fill();
+  }
+  if (game.hintTimer > 0 && game.hint) {
+    ctx.font = `600 17px ${FONT}`; ctx.textAlign = "center";
+    const w = ctx.measureText(game.hint).width + 44, y = VIEW_H - 52;
+    ctx.globalAlpha = clamp(game.hintTimer * 2, 0, 1);
+    plaque(VIEW_W / 2 - w / 2, y, w, 38, 19);
+    ctx.fillStyle = "#fff1d6"; ctx.fillText(game.hint, VIEW_W / 2, y + 25);
+    ctx.globalAlpha = 1;
+  }
+}

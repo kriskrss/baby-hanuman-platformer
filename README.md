@@ -7,7 +7,7 @@ temple door. Leap, swing, bonk — and bring it home.
 One level, about 3–5 minutes: dawn clearing → thorn hollow → lotus pond →
 banyan canopy → the cracked shrine wall → temple steps.
 
-![Preview composite of the in-game art](docs/preview-composite.jpg)
+![The langur elder guards the temple door](docs/preview.jpg)
 
 ## Play
 

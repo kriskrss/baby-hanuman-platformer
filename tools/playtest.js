@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/* Proves a level can be finished, by playing it.
+
+     node tools/playtest.js            every level, in parallel
+     node tools/playtest.js 2          just level 2
+
+   Loads the real level.js and main.js with a stub page, then runs a beam search
+   over button presses. Prints the route time, or how far the best attempt got. */
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const { fork } = require("child_process");
+const SRC = path.join(__dirname, "..", "src");
+
+function loadGame() {
+  const el = () => new Proxy(function () {}, {
+    get: (t, k) => k === Symbol.toPrimitive ? () => "" : k in t ? t[k] : (t[k] = el()),
+    set: (t, k, v) => { t[k] = v; return true; },
+    apply: () => el(),
+  });
+  const node = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    addEventListener() {}, setAttribute() {}, querySelectorAll: () => [], style: {}, blur() {}, dataset: {} });
+  const ids = {};
+  const sandbox = {
+    console, URLSearchParams, structuredClone, Math, performance: { now: () => 0 },
+    document: { getElementById: id => ids[id] || (ids[id] = node()), addEventListener() {},
+      createElement: () => el(), body: node(), querySelectorAll: () => [], hidden: false },
+    location: { search: "" }, navigator: {}, requestAnimationFrame() {},
+    localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
+    ambient() {}, drawWorld() {},
+  };
+  sandbox.window = { addEventListener() {} };
+  vm.createContext(sandbox);
+  const code = ["level.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+    "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
+    " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
+  vm.runInContext(code, sandbox);
+  return sandbox.T;
+}
+
+/* held keys, one press, frames */
+const MOVES = [
+  [["right"], null, 14], [["right", "jump"], "jump", 22], [["right", "jump"], "jump", 44],
+  [["right"], "dash", 20], [["right"], "attack", 16], [["left"], null, 14],
+  [["left", "jump"], "jump", 40], [[], null, 20], [["jump"], "jump", 44],
+  [[], "attack", 16], [["right"], "pickup", 12],
+];
+
+function play(level, seconds = 50) {
+  const T = loadGame(), { game } = T;
+  // repeatable runs
+  let seed = 7;
+  const step = (held, press, n) => {
+    for (const k in T.keys) T.keys[k] = held.includes(k);
+    if (press) T.pressed.add(press);
+    for (let i = 0; i < n && game.state === "playing"; i++) {
+      if (game.freeze > 0) { game.freeze = 0; }
+      T.update(1 / 90);
+      T.pressed.clear();
+    }
+  };
+  if (T.startLevel) T.startLevel(level - 1); else T.resetGame();
+  game.state = "playing";
+  const snap = () => { game.particles = []; game.floaters = []; return structuredClone(game); };
+  const score = g => {
+    const boss = g.level.enemies.find(e => e.boss || e.kind === "elder");
+    const carry = g.player.carrying ? 120 : 0;
+    const broken = g.level.platforms.filter(p => p.type === "wall" && p.broken).length;
+    const dy = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.2 : 0;
+    return g.player.x + dy + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
+      - g.petalsLost * 130 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
+  };
+  let beam = [{ s: snap(), v: 0 }], best = beam[0], start = Date.now();
+  while (Date.now() - start < seconds * 1000) {
+    const bins = new Map();
+    for (const node of beam) {
+      for (const [held, press, n] of MOVES) {
+        Object.assign(game, structuredClone(node.s));
+        step(held, press, n);
+        if (game.state === "win" || game.state === "cleared") {
+          return { level, ok: true, time: game.time, lost: game.petalsLost, mangoes: game.mangoes };
+        }
+        if (game.state !== "playing") continue;
+        const v = score(game), p = game.player, e = game.level.enemies.find(q => q.kind === "elder" || q.boss);
+        const key = [p.x >> 5, p.y >> 6, !!p.carrying, !!p.swinging, e && game.fight ? e.hp : 0].join();
+        if (!bins.has(key) || bins.get(key).v < v) bins.set(key, { s: snap(), v });
+      }
+    }
+    if (!bins.size) return { level, ok: false, why: "every attempt died", x: best.s.player.x | 0, y: best.s.player.y | 0 };
+    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, 26);
+    if (beam[0].v > best.v) best = beam[0];
+  }
+  return { level, ok: false, why: "ran out of time", x: best.s.player.x | 0, y: best.s.player.y | 0,
+    t: best.s.time | 0, lost: best.s.petalsLost };
+}
+
+if (process.send) {
+  process.send(play(+process.argv[2]));
+} else {
+  const only = +process.argv[2];
+  const levels = only ? [only] : Array.from({ length: loadGame().count }, (_, i) => i + 1);
+  let bad = 0;
+  Promise.all(levels.map(n => new Promise(done => {
+    const child = fork(__filename, [n]);
+    child.on("message", r => {
+      if (!r.ok) bad++;
+      console.log(r.ok ? `level ${n}: finished in ${r.time.toFixed(1)}s, ${r.lost} petals lost, ${r.mangoes} mangoes`
+        : `level ${n}: NOT finished (${r.why}) best x=${r.x} y=${r.y} t=${r.t} lost=${r.lost}`);
+    });
+    child.on("exit", done);
+  }))).then(() => process.exit(bad ? 1 : 0));
+}
