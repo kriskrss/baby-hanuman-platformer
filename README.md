@@ -148,7 +148,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the music tracks and ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
-| `tools/cut_cutscene.py` | Cuts the films for Worlds 1 and 2 from their clips |
+| `tools/cut_cutscene.py` | Cuts the films for Worlds 1 to 3 from their clips |
 | `tools/make_voice.py` | Hanuman's voice |
 
 After changing a level or a movement number, run:

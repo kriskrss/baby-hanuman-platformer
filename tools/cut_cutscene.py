@@ -18,6 +18,9 @@ FILMS = {
     # 5 opens on the bolt; 6 starts late enough to reach the jungle; 8 ends on its freeze
     2: [("shot-1", 1.0, 4.8), ("shot-2", 0.6, 4.8), ("shot-3", 1.0, 4.8), ("shot-4", 1.6, 7.2), ("shot-5", 1.4, 2.4),
         ("shot-6", 1.2, 7.2, 1.0), ("shot-7", 1.2, 7.2), ("shot-8", 1.0, 9.6)],
+    # shot-2b is a spare: Brahma loses three of his faces in it
+    3: [("shot-1", 0.6, 7.2), ("shot-2", 0.6, 4.8), ("shot-3", 0.8, 4.8), ("shot-4", 1.6, 7.2), ("shot-5", 1.2, 4.8),
+        ("shot-6", 1.0, 4.8), ("shot-7", 1.0, 4.8), ("shot-8", 0.6, 4.8), ("shot-9", 0.5, 4.8)],
 }
 WORLD = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 CUT = FILMS[WORLD]

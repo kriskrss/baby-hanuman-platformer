@@ -107,6 +107,17 @@ const FILMS = {
     ["", "The wind had one son on that mountain."],
     ["", "It lay down beside him, and would not get up."],
   ] },
+  world3: { src: "assets/story/world3.mp4", cuts: [0, 7.2, 12, 16.8, 24, 28.8, 33.6, 38.4, 43.2], end: 48, lines: [
+    ["", "The wind had carried his son into a cave, and every breath in the world went with him."],
+    ["Brahma", "Vayu. They are dying out there."],
+    ["Vayu", "So was he."],
+    ["", ""],
+    ["", ""],
+    ["", "And the wind let go."],
+    ["", ""],
+    ["Maruti", "Father? My face hurts."],
+    ["", "And every tree in Kishkindha bowed at once."],
+  ] },
 };
 
 const Story = {
