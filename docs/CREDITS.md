@@ -103,6 +103,13 @@ The soundfont itself (38 MB) is not in this repo. To rebuild the audio, put it i
 `tools/soundfonts/`, from
 https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/
 
+## Hanuman's voice
+
+Spoken by **Kokoro-82M** (hexgrad, Apache License 2.0,
+https://huggingface.co/hexgrad/Kokoro-82M), then reshaped into a child's voice with
+WORLD (pyworld). To rebuild, download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from
+https://github.com/thewh1teagle/kokoro-onnx/releases and see `tools/make_voice.py`.
+
 ## Everything else
 
 The compositions are original. The bansuri, tanpura, tabla, dhol, bells and conch, all the

@@ -63,7 +63,7 @@ best; portrait shows a gentle rotate hint and still plays.
 ## Worth knowing
 
 - **Bat it back.** Swing the gada at venom or a thrown mango to return it.
-- **Dash through.** Nothing but thorns and water can touch you mid-dash.
+- **Dash through.** Nothing but thorns and water can touch you while you glow gold.
 - **Pogo.** Hold down and swing in mid-air to bounce off an enemy.
 - **Prana.** Landing hits fills it; 40 heals one petal.
 - **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
@@ -82,6 +82,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the eight tracks and four ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
+| `tools/make_voice.py` | Hanuman's voice |
 
 After changing a level or a movement number, run:
 

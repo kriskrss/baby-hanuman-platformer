@@ -144,10 +144,11 @@ sfx("step-wood", 0.14, 3)(lambda k: mix(0.16, (0, 0.5, step(k, 0.5, 0.3, 700, 25
                                        (0, 0.6, glide(255 + 25 * k, 225, 0.09, 42, 1, 0.5))))
 
 
-@sfx("dash", 0.42)
+@sfx("dash", 0.66)
 def dash(k):
-    return mix(0.42, (0, 0.9, whoosh(0.36, 420, 3400, 0.28, 0.7)), (0, 0.35, whoosh(0.3, 2500, 6500, 0.3)),
-               (0.02, 0.5, s.ghungroo(0.6, 10, 0.12)))
+    kick = np.tanh(thud(70, 0.25, 2.4, 14) * 1.8)          # he pushes off the air itself
+    return mix(0.5, (0, 0.8, kick), (0, 1.0, whoosh(0.34, 380, 4200, 0.16, 0.8)), (0, 0.4, whoosh(0.26, 2500, 7000, 0.15)),
+               (0.10, 0.45, whoosh(0.36, 1500, 350, 0.2)), (0.02, 0.6, s.ghungroo(0.6, 12, 0.14)))
 
 
 @sfx("vine", 0.36)
@@ -163,18 +164,27 @@ def gada_swing(k):
     return mix(0.3, (0, 1, whoosh(0.24 + 0.02 * k, 1500 + 150 * k, 420, 0.42)), (0, 0.45, whoosh(0.22, 330, 150, 0.5)))
 
 
-@sfx("gada-hit", 0.68, 3)
-def gada_hit(k):
-    f = [294, 330, 262][k]                       # a hollow golden bonk
+def bonk(f, size=1.0):
+    """Crack, then a hollow note that drops into place, over a chest-height punch."""
     t = tt(0.5)
-    ring = sum(a * np.sin(s.TAU * f * r * t) * np.exp(-t * d) for r, a, d in
-               [(1, 1, 15), (2.02, .55, 20), (3.1, .35, 26), (5.2, .30, 13), (7.9, .14, 16)])
-    return mix(0.5, (0, 0.65, ring), (0, 0.9, thud(95, 0.25, 1.6, 17)), (0, 0.35, band(noise(900), 900, 6000) * np.linspace(1, 0, 900) ** 3))
+    hollow = 0
+    for r, a, d in [(1, 1, 17), (2.42, .5, 30), (3.9, .22, 45)]:
+        bend = 1 + 0.55 * np.exp(-t / 0.011)
+        hollow = hollow + a * np.sin(s.TAU * np.cumsum(f * r * bend) / SR) * np.exp(-t * d / size)
+    gold = sum(a * np.sin(s.TAU * f * r * t) * np.exp(-t * d / size) for r, a, d in [(4, .5, 9), (5.98, .3, 11), (8.1, .15, 15)])
+    crack = band(noise(700), 1200, 7000) * np.exp(-np.arange(700) / 130)
+    x = mix(0.5, (0, 1.0, hollow), (0, 1.25, thud(58 / size ** .3, 0.4, 2.2, 13 / size)), (0, 0.55, crack), (0, 0.22, gold))
+    return np.tanh(x * 1.7)
+
+
+sfx("gada-hit", 0.86, 3)(lambda k: bonk([392, 440, 349][k]))
+sfx("gada-ko", 0.95)(lambda k: mix(1.1, (0, 1, bonk(294, 1.5)), (0.03, 0.35, bonk(587)), (0.10, 0.20, glide(420, 1500, 0.55, 3.2, 0.8)),
+                                   (0.05, 0.28, s.bar("glock", D6, 1)), (0.12, 0.2, s.bar("glock", D6 + 7, 1)), (0.02, 0.3, whoosh(0.5, 500, 2600, 0.2))))
 
 
 @sfx("reflect", 0.55)
 def reflect(k):
-    return mix(0.8, (0, 0.7, gada_hit(1)), (0.01, 0.5, s.bar("glock", D5 + 7, 1)), (0.05, 0.5, s.bar("glock", D6, 1)),
+    return mix(0.8, (0, 0.7, bonk(440)), (0.01, 0.5, s.bar("glock", D5 + 7, 1)), (0.05, 0.5, s.bar("glock", D6, 1)),
                (0.02, 0.5, whoosh(0.35, 700, 4200, 0.2)))
 
 

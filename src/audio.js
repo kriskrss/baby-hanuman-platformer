@@ -22,11 +22,14 @@ const PLACES = [
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
 const TAKES = {
   jump: 3, land: 2, "land-hard": 1, "step-grass": 3, "step-stone": 3, "step-wood": 3,
-  "gada-swing": 3, "gada-hit": 3, dash: 1, hurt: 1, mango: 1, bud: 1, vine: 1, reflect: 1,
+  "gada-swing": 3, "gada-hit": 3, "gada-ko": 1, dash: 1, hurt: 1, mango: 1, bud: 1, vine: 1, reflect: 1,
   "bee-buzz": 1, draft: 1, "cobra-hiss": 1, "venom-spit": 1, splat: 2, "langur-chatter": 2, "langur-yelp": 1,
   "boulder-pickup": 1, "boulder-throw": 1, "boulder-smash": 1, splash: 1, crumble: 1, "crumble-fall": 1,
   lamp: 1, "elder-roar": 1, "elder-call": 1, "elder-leap": 1, "elder-land": 1,
   "ui-move": 1, "ui-ok": 1, page: 1,
+  // Hanuman himself (tools/make_voice.py)
+  "v-jump": 3, "v-swing": 3, "v-dash": 2, "v-bud": 2, "v-hurt": 2, "v-fall": 1, "v-ko": 3, "v-mango": 2,
+  "v-lift": 1, "v-back": 1, "v-win": 1,
 };
 const LONG = ["checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win"];
 const TUNED = new Set(["mango", "mango-all", "reflect", "bud", "lamp", "ui-move", "ui-ok", ...LONG]);
@@ -35,7 +38,7 @@ const SCALE = [0, 2, 4, 7, 11, 12, 14, 16];        // Hamsadhwani, for runs of m
 
 const AudioSys = {
   ctx: null, muted: false, buffers: {}, tracks: new Map(), loops: {},
-  music: null, amb: null, chain: 0, chainAt: 0, duckedUntil: 0,
+  music: null, amb: null, chain: 0, chainAt: 0, duckedUntil: 0, voiceUntil: 0,
 
   init() {
     if (this.ctx) {
@@ -114,12 +117,21 @@ const AudioSys = {
     } else g.connect(this.sfxBus);
     src.start();
   },
+  /* His voice. chance keeps him from shouting at every step, and he finishes one
+     sound before starting another unless it matters (chance 1). */
+  voice(name, chance = 1, wait = 0) {
+    if (!this.ctx || Math.random() > chance) return;
+    const now = this.ctx.currentTime;
+    if (chance < 1 && now < this.voiceUntil) return;
+    this.voiceUntil = now + wait + 0.9;
+    if (wait) setTimeout(() => this.play(name), wait * 1000); else this.play(name);
+  },
   /* Mangoes picked quickly climb the scale; the last one in a level rings out. */
   mango(x, last) {
     this.chain = game.time - this.chainAt < 1.8 && game.time >= this.chainAt ? this.chain + 1 : 0;
     this.chainAt = game.time;
     this.play("mango", 1, 2 ** (SCALE[Math.min(this.chain, SCALE.length - 1)] / 12), x);
-    if (last) this.play("mango-all", 1);
+    if (last) { this.play("mango-all", 1); this.voice("v-win", 1, 0.3); } else this.voice("v-mango", 0.3);
   },
   startLoop(name) {
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain();

@@ -476,7 +476,7 @@ function drawVine(v, camX) {
 /* ----------------------------------------------------------------- enemies */
 function drawEnemy(e, camX) {
   const cx = e.x + e.w / 2 - camX, feet = e.y + e.h;
-  if (e.dead || cx < -180 || cx > VIEW_W + 180) return;
+  if ((e.dead && !e.fling) || cx < -180 || cx > VIEW_W + 180) return;
   let name = e.kind, h = 104, flip = e.facing < 0, sx = 1, sy = 1, rot = 0, y = feet + 4;
   if (e.kind === "bee") {
     h = 54; flip = e.facing > 0;                   // painted facing left
@@ -498,6 +498,16 @@ function drawEnemy(e, camX) {
     else if (e.state === "leap") { sy = 1.08; rot = clamp(e.vx * 0.0004, -0.25, 0.25); }
     else if (e.bowed) { sy = 0.86; rot = e.facing * 0.2; }
     sx = 2 - sy;
+  }
+  if (e.flash > 0) { sx *= 1 + e.flash * 1.9; sy *= 1 - e.flash * 1.7; }   // squashed by the blow
+  if (e.fling) {
+    const f = e.fling, k = Math.max(0, 1 - f.t / 1.4);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 3);
+    ctx.translate(cx, e.y + e.h / 2); ctx.rotate(f.dir * f.t * 13); ctx.scale(sx, sy);
+    drawSprite(name, 0, h / 2, h, flip);
+    ctx.restore();
+    return;
   }
   if (e.kind !== "bee") {
     const ground = e.kind === "elder" ? e.homeY + e.h : feet;
@@ -527,6 +537,24 @@ function drawEnemy(e, camX) {
     ctx.fillStyle = "rgba(24, 16, 14, 0.7)"; roundRect(cx - 25, feet - h - 12, 50, 8, 4); ctx.fill();
     ctx.fillStyle = "#ffb43c"; roundRect(cx - 23, feet - h - 10, 46 * e.hp / e.maxHp, 4, 2); ctx.fill();
   }
+}
+
+/* A painted starburst where the gada lands. */
+function drawImpact(m, camX) {
+  const grow = 1 - m.life ** 3, R = (m.big ? 74 : 50) * (0.72 + 0.5 * grow), points = m.big ? 11 : 8;
+  ctx.save();
+  ctx.translate(m.x - camX, m.y); ctx.rotate(m.turn * TAU);
+  ctx.globalAlpha = Math.min(1, m.life * 1.8);
+  for (const [color, size] of [["#8a2f0c", 1.12], ["#ffb02e", 1], ["#fff6d8", 0.62]]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const a = i / points * Math.PI, r = R * size * (i % 2 ? 0.42 + grow * 0.2 : 0.82 + 0.18 * Math.sin(i * 2.7 + m.turn * 9));
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* ----------------------------------------------------------------- hanuman */
@@ -597,7 +625,7 @@ function drawPlayer(camX) {
     pose = "hanuman-attack";
     const t = 1 - p.attackPose / 0.26, e = 1 - (1 - t) ** 3;
     lean = p.facing * (p.attackDown ? 1.9 : -0.55 + e * 0.75);
-  } else if (p.dashTimer > 0) { pose = "hanuman-fall"; lean = p.facing * 0.1; sx = 1.14; sy = 0.9; }
+  } else if (p.dashTimer > 0) { pose = "hanuman-fall"; lean = p.facing * 0.1; sx = 1.22; sy = 0.84; }
   else if (p.swinging) { pose = "hanuman-jump"; lean = -p.swinging.angle * 0.8; }
   else if (!p.grounded) {
     pose = p.vy < 80 ? "hanuman-jump" : "hanuman-fall";
@@ -630,8 +658,16 @@ function drawPlayer(camX) {
     ctx.drawImage(src, 0, 0);
     ctx.restore();
   };
-  if (p.dashTimer > 0) {
-    for (let i = 3; i > 0; i--) paint(-p.facing * i * 20, 0.38 - i * 0.09, "#ffb03a");
+  if (p.dashSafe > 0 && p.hurtTimer <= 0) {        // golden for as long as nothing can touch him
+    const k = p.dashSafe / 0.4;
+    glow(cx - p.facing * 20, p.y + p.h / 2, 64 + 30 * k, "255, 200, 90", 0.4 * k);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 6 && p.dashTimer > 0; i++) {
+      const y = p.y + 2 + i * 10, len = 70 + ((i * 37) % 50);
+      ctx.strokeStyle = `rgba(255, 244, 205, ${0.75 - (i % 3) * 0.18})`; ctx.lineWidth = 3.5 - (i % 3);
+      ctx.beginPath(); ctx.moveTo(cx - p.facing * 26, y); ctx.lineTo(cx - p.facing * (26 + len), y); ctx.stroke();
+    }
+    for (let i = 5; i > 0; i--) paint(-p.facing * (8 + i * 22) * k, (0.42 - i * 0.065) * k, i % 2 ? "#ffb03a" : "#fff0b8");
   }
   const blink = p.iframes > 0 && p.hurtTimer <= 0 && Math.floor(ambientTime * 14) % 2 === 0;
   paint(0, blink ? 0.4 : 1);
@@ -716,6 +752,7 @@ function drawWorld() {
   }
   if (p.carrying) drawBoulder(p.carrying.x - camX, p.carrying.y - 16, p.carrying.r, 0);
   drawPlayer(camX);
+  for (const m of game.impacts) drawImpact(m, camX);
 
   for (const pr of game.projectiles) {
     const x = pr.x - camX;

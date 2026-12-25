@@ -62,7 +62,7 @@ const game = {
   index: 0,                 // which level
   level: null, player: null, camera: { x: 0, y: 0 },
   time: 0, mangoes: 0, checkpoint: { x: 120, y: 468 },
-  projectiles: [], particles: [], floaters: [], shake: 0, fade: 0,
+  projectiles: [], particles: [], floaters: [], impacts: [], shake: 0, fade: 0,
   hint: "", hintTimer: 0, banner: 0,
   freeze: 0,                // hit-stop, seconds
   fight: false,             // the langur elder is awake
@@ -73,7 +73,7 @@ function newPlayer(x, y) {
   return {
     x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: 1,
     hp: 5, maxHp: 5, prana: 30, grounded: false, groundPlat: null,
-    coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashCd: 0,
+    coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
     attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
     iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
@@ -88,7 +88,7 @@ function resetGame() {
   game.camera.x = 0; game.camera.y = 0;
   game.banner = 3;
   game.time = 0; game.mangoes = 0;
-  game.projectiles = []; game.particles = []; game.floaters = [];
+  game.projectiles = []; game.particles = []; game.floaters = []; game.impacts = [];
   game.shake = 0; game.fade = 0; game.freeze = 0; game.fight = false; game.petalsLost = 0;
 }
 
@@ -139,6 +139,7 @@ function finishLevel() {
   const L = game.level, last = game.index === LEVELS.length - 1;
   game.state = "cleared";
   AudioSys.play("win");
+  AudioSys.voice("v-win", 1, 0.5);
   AudioSys.duck(3.2);
   AudioSys.setBuzz(0);
   const note = recordRun(game.index, game.time, game.mangoes);
@@ -227,7 +228,7 @@ function hurtPlayer(dmg, fromX) {
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 300;
   p.vy = -320;
   game.shake = Math.max(game.shake, 7);
-  if (p.hp > 0) AudioSys.play("hurt");
+  if (p.hp > 0) { AudioSys.play("hurt"); AudioSys.voice("v-hurt"); }
   AudioSys.duck(0.35);
   rumble(0.65, 0.35, 170);
   burst(p.x + p.w / 2, p.y + p.h / 2, 10, "#ff9d7a", 200, 4);
@@ -239,6 +240,7 @@ function killPlayer() {
   game.state = "dead";
   p.deadTimer = 1.6;
   AudioSys.play("death");
+  AudioSys.voice("v-fall");
   burst(p.x + p.w / 2, p.y + p.h / 2, 26, "#ffd9a0", 240, 5, 300);
 }
 
@@ -246,17 +248,19 @@ function respawn() {
   const hp = game.player.maxHp;
   game.player = newPlayer(game.checkpoint.x, game.checkpoint.y);
   game.player.hp = hp;
+  game.player.iframes = 2;      // blinking and safe, as after a hit; longer because the screen is fading in
   game.projectiles = [];
   game.fight = false;
   game.camera.x = cameraTarget(); game.camera.y = cameraTargetY();
   for (const e of game.level.enemies) {
     if (e.kind === "elder") { if (!e.bowed) resetElder(e); continue; }
     if (Math.hypot(e.homeX - game.checkpoint.x, e.homeY - game.checkpoint.y) < 900) {
-      e.dead = false; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY;
+      e.dead = false; e.fling = null; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY;
     }
   }
   game.state = "playing";
   AudioSys.play("respawn");
+  AudioSys.voice("v-back", 1, 0.35);
   game.fade = 1;
 }
 
@@ -264,16 +268,22 @@ function damageEnemy(e, dmg, fromX, knock = 260) {
   if (e.dead || e.bowed || e.state === "sleep") return;
   e.hp -= dmg;
   e.flash = 0.15;
-  game.freeze = Math.max(game.freeze, 0.045);
+  const out = e.hp <= 0, dir = e.x + e.w / 2 < fromX ? -1 : 1;
+  game.freeze = Math.max(game.freeze, out ? 0.11 : 0.065);      // the hit lands, then the world moves
+  game.shake = Math.max(game.shake, out ? 9 : 5);
+  rumble(out ? 0.9 : 0.5, out ? 0.6 : 0.3, out ? 180 : 90);
+  game.impacts.push({ x: e.x + e.w / 2 - dir * e.w * 0.3, y: e.y + e.h * 0.4, big: out, turn: Math.random(), life: 1 });
   const p = game.player;
   p.prana = clamp(p.prana + 13, 0, 100);
-  AudioSys.play("gada-hit", 1, e.kind === "elder" ? 0.8 : 1, e.x);
+  AudioSys.play(out ? "gada-ko" : "gada-hit", 1, e.kind === "elder" ? 0.8 : 1, e.x);
+  if (out) { AudioSys.duck(0.25); AudioSys.voice("v-ko", 0.6, 0.22); }
   if (e.kind === "elder" && e.hp > 0) AudioSys.play("elder-call", 1, 1.15, e.x);
   burst(e.x + e.w / 2, e.y + e.h / 2, 12, "#ffe6a8", 220, 4);
   if (e.kind === "bee") { e.vx += (e.x < fromX ? -1 : 1) * knock; e.vy -= 120; }
   if (e.hp <= 0 && e.kind === "elder") { elderBows(e); return; }
   if (e.hp <= 0) {
     e.dead = true;
+    e.fling = { t: 0, vx: dir * (300 + knock * 0.4), vy: -620, dir };   // spins away off the screen
     p.prana = clamp(p.prana + 10, 0, 100);
     burst(e.x + e.w / 2, e.y + e.h / 2, 24, "#bfe8a8", 260, 5, 350);
     floater(e.x + e.w / 2, e.y - 8, e.kind === "bee" ? "Bonk!" : "Scram!", "#ffe6a8");
@@ -417,6 +427,7 @@ function updatePlayer(dt) {
     }
   }
   p.hurtTimer = Math.max(0, p.hurtTimer - dt);
+  p.dashSafe = Math.max(0, p.dashSafe - dt);
   p.landTimer = Math.max(0, p.landTimer - dt);
   p.attackPose = Math.max(0, p.attackPose - dt);
   p.iframes = Math.max(0, p.iframes - dt);
@@ -446,6 +457,7 @@ function updatePlayer(dt) {
       p.vx = clamp(p.vx * 1.15 + p.facing * 170, -640, 640);
       p.vy = Math.min(p.vy, 0) - 560;
       AudioSys.play("jump", 1, 1.12);
+      AudioSys.voice("v-dash", 0.5);
       AudioSys.play("vine", 0.6, 1.1);
       burst(p.x + p.w / 2, p.y + 20, 8, "#bfe8a8", 140, 3, 150);
     }
@@ -477,7 +489,7 @@ function updatePlayer(dt) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 540 + p.vx * 0.35, -430);
-      AudioSys.play("boulder-throw");
+      AudioSys.play("boulder-throw"); AudioSys.voice("v-swing");
     } else {
       for (const b of L.boulders) {
         if (b.state === "idle" &&
@@ -485,6 +497,7 @@ function updatePlayer(dt) {
             Math.abs(b.y - (p.y + p.h / 2)) < 84) {
           b.state = "carried"; p.carrying = b;
           AudioSys.play("boulder-pickup");
+          AudioSys.voice("v-lift");
           showHint("Got it! J or E to throw the boulder.", 1.8);
           break;
         }
@@ -497,13 +510,14 @@ function updatePlayer(dt) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 560 + p.vx * 0.35, keys.down && !p.grounded ? 60 : -440);
-      AudioSys.play("boulder-throw");
+      AudioSys.play("boulder-throw"); AudioSys.voice("v-swing");
       p.attackCd = 0.3;
     } else {
       p.attackTimer = 0.2; p.attackPose = 0.26; p.attackCd = 0.34;
       p.attackHit.clear();
       p.attackDown = keys.down && !p.grounded;
       AudioSys.play("gada-swing");
+      AudioSys.voice("v-swing", 0.5);
     }
   }
   if (p.attackTimer > 0) {
@@ -529,7 +543,14 @@ function updatePlayer(dt) {
   if (pressed.has("dash") && p.dashCd <= 0 && !p.carrying && p.healTimer <= 0) {
     p.dashTimer = 0.16; p.dashCd = 0.5;
     p.vy = Math.min(p.vy, 0);
+    p.dashSafe = 0.16 + 0.24;      // stays untouchable for a moment after it ends
     AudioSys.play("dash");
+    AudioSys.voice("v-dash", 0.65);
+    game.shake = Math.max(game.shake, 4);
+    rumble(0.35, 0.5, 90);
+    for (let i = 0; i < 12; i++) game.particles.push({ x: p.x + p.w / 2 - p.facing * 10, y: p.y + 6 + Math.random() * p.h,
+      vx: -p.facing * (160 + Math.random() * 320), vy: (Math.random() - 0.5) * 130, life: 0.38, maxLife: 0.4,
+      color: i % 3 ? "#ffcf87" : "#fff6d8", size: 3 + Math.random() * 4, grav: 60 });
   }
 
   /* --- horizontal movement --- */
@@ -540,9 +561,9 @@ function updatePlayer(dt) {
     p.dashTimer -= dt;
     p.vx = p.facing * 640;
     p.vy = Math.min(p.vy, 40);
-    game.particles.push({ x: p.x + p.w / 2 - p.facing * 14, y: p.y + p.h / 2,
+    if (Math.random() < 0.3) game.particles.push({ x: p.x + p.w / 2 - p.facing * 14, y: p.y + Math.random() * p.h,
       vx: -p.facing * 60, vy: 0, life: 0.32, maxLife: 0.32,
-      color: "#ffcf87", size: 6, grav: 0 });
+      color: "#ffcf87", size: 3, grav: 0 });
   } else {
     const accel = p.grounded ? 2600 : 1750;
     const target = move * maxSpeed * (p.healTimer > 0 ? 0 : 1);
@@ -556,6 +577,7 @@ function updatePlayer(dt) {
     p.vy = p.carrying ? -715 : -800;
     p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpHeld = true;
     AudioSys.play("jump", 1, p.carrying ? 0.85 : 1);
+    AudioSys.voice("v-jump", 0.4);
     burst(p.x + p.w / 2, p.y + p.h, 7, "#cfe8c8", 110, 3, 260);
   }
   if (!keys.jump && p.jumpHeld && p.vy < -300) { p.vy = -300; p.jumpHeld = false; }
@@ -590,6 +612,7 @@ function updatePlayer(dt) {
       if (plat.type === "bud") {                 // sprung! hold nothing, just fly
         p.vy = -plat.power; p.jumpHeld = false; p.coyote = 0; plat.squash = 1;
         AudioSys.play("bud");
+        AudioSys.voice("v-bud", 0.6);
         burst(p.x + p.w / 2, plat.y, 14, "#ffc2d4", 200, 4, 260);
         break;
       }
@@ -738,7 +761,7 @@ function updateEnemies(dt) {
       }
     }
 
-    if (p.dashTimer <= 0 && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
+    if (p.dashSafe <= 0 && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
   }
   AudioSys.setBuzz(nearestBee < 340 ? clamp(0.4 * (1 - nearestBee / 340), 0, 0.4) : 0);
 }
@@ -750,7 +773,7 @@ function updateProjectiles(dt) {
     if (pr.kind === "wave") {
       pr.x += pr.vx * dt;
       const wave = { x: pr.x - 16, y: pr.y - 26, w: 32, h: 26 };
-      if (p.dashTimer <= 0 && overlap(wave, p)) { hurtPlayer(1, pr.x); pr.life = 0; }
+      if (p.dashSafe <= 0 && overlap(wave, p)) { hurtPlayer(1, pr.x); pr.life = 0; }
       if (Math.random() < 0.5) burst(pr.x, pr.y - 4, 1, "#d9b98a", 90, 4, 300);
       continue;
     }
@@ -761,7 +784,7 @@ function updateProjectiles(dt) {
     if (pr.reflected) {
       const hit = game.level.enemies.find(e => !e.dead && !e.bowed && overlap(box, e));
       if (hit) { damageEnemy(hit, 2, pr.x - pr.vx); pr.life = 0; continue; }
-    } else if (p.dashTimer <= 0 && overlap(box, p)) { hurtPlayer(1, pr.x); pr.life = 0; continue; }
+    } else if (p.dashSafe <= 0 && overlap(box, p)) { hurtPlayer(1, pr.x); pr.life = 0; continue; }
     for (const plat of solidPlatforms()) {
       if (pr.x > plat.x && pr.x < plat.x + plat.w &&
           pr.y + pr.r >= plat.y && pr.y < plat.y + 30 && (pr.vy > 0 || plat.type === "wall")) {
@@ -838,7 +861,7 @@ function updateElder(e, dt) {
   } else if (e.state === "leap") {
     e.vy += GRAV * dt;
     e.x += e.vx * dt; e.y += e.vy * dt;
-    if (e.vy > 0 && p.dashTimer <= 0 && overlap(p, e)) hurtPlayer(1, ecx);
+    if (e.vy > 0 && p.dashSafe <= 0 && overlap(p, e)) hurtPlayer(1, ecx);
     if (e.y >= e.homeY) {
       e.y = e.homeY; e.vx = e.vy = 0;
       e.state = "rest"; e.timer = angry ? 0.95 : 1.3;
@@ -902,6 +925,15 @@ function update(dt) {
   game.particles = game.particles.filter(pt => pt.life > 0);
   for (const f of game.floaters) { f.life -= dt; f.y -= 34 * dt; }
   game.floaters = game.floaters.filter(f => f.life > 0);
+
+  for (const m of game.impacts) m.life -= dt * (m.big ? 7 : 9);
+  game.impacts = game.impacts.filter(m => m.life > 0);
+  for (const e of game.level.enemies) if (e.fling) {
+    const f = e.fling;
+    f.t += dt; f.vy += 1500 * dt;
+    e.x += f.vx * dt; e.y += f.vy * dt;
+    if (f.t > 1.4) e.fling = null;
+  }
 
   if (game.state === "dead") {
     AudioSys.setBuzz(0);
