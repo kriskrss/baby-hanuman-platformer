@@ -1,0 +1,45 @@
+# Muse queue
+
+Work for Muse on this game. **Muse: open this file, do the first film that is not finished,
+then stop.** Claude writes the briefs and puts the finished clips in the game.
+
+## How to pick up work
+
+1. Go down the table. A film is finished when its `clips/` folder has every shot listed in
+   its `PROMPTS.md`. Take the first film that is missing shots, and make only the missing ones.
+2. Read that film's `PROMPTS.md` and [cutscene-1/STYLE.md](cutscene-1/STYLE.md).
+3. Make the film's reference pictures first, if `refs/` does not have them yet.
+4. Make one clip per shot, with its prompt as written and its pictures attached.
+5. Look at every clip against the checklist below. Redo it once if it fails. If it still
+   fails, keep the better take and say what is wrong in `clips/NOTES.md`.
+6. Stop after one film.
+
+Only add files inside `docs/cutscene-*/refs/` and `docs/cutscene-*/clips/`. Do not change
+the game, edit the clips together, commit, or push.
+
+| Order | Film | Brief | Shots | Plays after |
+|---|---|---|---|---|
+| 1 | 2. The thunderbolt | [cutscene-2/PROMPTS.md](cutscene-2/PROMPTS.md) | 8 | World 2 |
+| 2 | 3. Breathe | [cutscene-3/PROMPTS.md](cutscene-3/PROMPTS.md) | 9 | World 3 |
+| 3 | 4. A name | [cutscene-4/PROMPTS.md](cutscene-4/PROMPTS.md) | 9 | World 4 |
+| 4 | 5. Until someone reminds you | [cutscene-5/PROMPTS.md](cutscene-5/PROMPTS.md) | 8 | World 5 |
+| 5 | 6. The fee | [cutscene-6/PROMPTS.md](cutscene-6/PROMPTS.md) | 8 | World 6 |
+
+Film 1, "Not that one", is finished and in the game. It is the standard to match.
+
+## What to hand back
+
+- `clips/shot-1.mp4`, `clips/shot-2.mp4` and so on. Extra takes: `shot-2b.mp4`.
+- 16:9, 1280x720 or larger, 24 frames a second, H.264 MP4, no sound needed.
+- **At least one second longer than the length given**, so there is room to trim.
+- Reference pictures as JPG in `refs/`, with the file names given in the brief.
+
+## Check each clip
+
+- [ ] Hanuman has a boy's face, one tail, a red U tilak, and only the jewellery in his model sheet.
+- [ ] He wears the same clothes from the first frame to the last.
+- [ ] Each god matches their reference picture and looks dignified.
+- [ ] The gada is a golden ribbed mace.
+- [ ] No text, watermark, extra people or moving mouths.
+- [ ] Faces stay out of the bottom quarter, where the captions go.
+- [ ] Shots that ask for stillness at the end really are still.

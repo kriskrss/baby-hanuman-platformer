@@ -4,6 +4,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
+- [ ] Films 2 to 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
 - [ ] World 2, The Sky Road: five levels, Rahu, cutscene 2 (see docs/STORY.md)
 - [ ] A new enemy or two: World 1 has only bees, cobras and langurs
 
