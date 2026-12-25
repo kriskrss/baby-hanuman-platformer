@@ -625,6 +625,146 @@ def exam():
     return q.render(2.4, 3500), -18
 
 
+# ------------------------------------------------------------------- films
+class Score(Song):
+    """Music for one film: cue() moves the clock to a moment in the picture, in seconds.
+    It plays once, so nothing folds back from the end to the start."""
+    def __init__(self, seconds, number):
+        super().__init__(1.0, 1, 1, number)
+        Mix.__init__(self, seconds)
+        self.start = 0.0
+
+    def cue(self, start, step, per_bar=6):
+        self.start, self.step, self.per_bar = start, step, per_bar
+
+    def at(self, bar, step=0.0):
+        return self.start + (bar * self.per_bar + step) * self.step
+
+    def play(self, room_len, dark, cuts):
+        """cuts: (from, to, back) fades to nothing between from and to, and returns at back."""
+        out = self.render(room_len, dark, fold=False)[:self.n]
+        t = np.arange(self.n) / SR
+        for a, b, back in cuts:
+            out *= np.where(t < back, np.clip((b - t) / (b - a), 0, 1), 1)[:, None] ** 1.5
+        return out
+
+
+def film2():
+    """The thunderbolt. It opens on the whole motif, S G P S'. The bolt takes the music away,
+    and at the end the motif is tried once more and stops one note short."""
+    q = Score(48, 60)
+    # 0.0 before the sun: pure joy
+    q.cue(0, 0.2)
+    for i, c in enumerate(["S G P", "D, S G", "P, R D", "S G P"]):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {d}1 {b}1", harp, 0, 0.24, 0.3, 0.35)
+        q.notes(i, f"{ROOT[a[0]]}3 {ROOT[a[0]]}3", bass, -1, 0.34, 0, 0.1)
+        q.notes(i, f"-1 {d}1 -1 {b}1 -1 {d}1", marimba, 0, 0.16, -0.35, 0.2)
+    q.pads(0, ["S G P", "D, S G", "P, R D", "S G P"], vel=0.2, attack=0.3, bright=1800)
+    JOY = "S1 G1 P1 S'3 | D1 S'1 R'1 G'3 | R'1 G'1 R'1 S'1 D1 P1 | S'5 -1"
+    q.breath(0, JOY, vel=0.44)
+    q.notes(0, JOY, glock, 0, 0.06, 0.35, 0.5)
+    q.beat(range(4), "D.ng.n", tab, 0.3, 0.1, 0.2)
+    q.beat(range(4), ".xx.xx", shake, 0.11, -0.45, 0.08)
+    # 4.8 Surya: large, slow and charmed
+    q.cue(4.8, 0.4)
+    q.add(s.bell(62, 5, 0.22), q.at(0), 0, 1, 0.6)
+    q.pads(0, ["S G P", "P, R D"], vel=0.32, attack=0.5, bright=1500)
+    q.notes(0, "S1 P1 S'1 G'1 S'1 P1 | P,1 R1 D1 R'1 D1 R1", sant, 0, 0.18, 0.3, 0.4)
+    q.breath(0, "G~3 P2 G1 | R3 S2 -1", octave=0, vel=0.36)
+    q.notes(1, "-3 P'0.5 S''0.5 -2", glock, 0, 0.07, -0.3, 0.6)
+    # 9.6 Rahu tells tales: tiptoe pizzicato and a whine; he looks round, and it stops
+    q.cue(9.6, 0.2)
+    q.notes(0, "S1 -1 g1 -1 S1 -1 | n,1 -1 R1 -1 n,1 -1", pizz, -1, 0.42, -0.1, 0.2)
+    q.notes(0, "-1 P1 -1 P1 -1 P1 | -1 m1 -1 m1 -1 m1", pizz, 0, 0.22, 0.3, 0.2)
+    q.breath(0, "P2 m~1 g~2 -1 | m2 g~1 R~2 -1 | g2 R~1 S~2 -1", vel=0.38, pan=-0.15, send=0.3)
+    q.notes(2, "S1 -1 g1 -1 S1 -1 | d,1 d,1 d,1 S1 -2", pizz, -1, 0.40, -0.1, 0.2)
+    # 14.4 Indra does not want to
+    q.cue(14.4, 0.4)
+    q.pads(0, ["S, P, g", "d, S g", "P, R n"], octave=0, vel=0.27, attack=1.2, bright=1000, send=0.5)
+    q.breath(0, "P3 m~1 g2 | R~2 g1 d,3", vel=0.34, send=0.55)
+    q.beat(range(3), "o..o..", lambda c, v: s.frame(v), 0.34, 0, 0.4)
+    q.add(s.strings([SA + x for x in (12, 15, 19)], 2.6, 0.50, 2.3, 2600), 19.2, 0, 1, 0.5)
+    q.add(s.strings([SA + x for x in (24, 27)], 1.9, 0.34, 1.7, 3200), 19.9, 0, 1, 0.5)
+    # 21.65 the bolt. Nothing at all until he is seen falling
+    q.cue(25.0, 0.55)
+    q.breath(0, "S'~4 n2 | P~3 g3", vel=0.11, send=0.95)
+    q.notes(0, "-3 g'1 -2 | -2 R'1 -3", kalimba, 0, 0.09, 0.4, 0.95)
+    # 31.2 the wind finds him
+    q.cue(31.2, 0.4)
+    for t in (31.2, 33.6, 36.0):
+        q.add(s.pluck("tanpura", SA - 12, 4.5, 0.17), t, -0.2, 1, 0.5)
+    q.add(s.strings([SA - 12, SA - 5, SA + 3], 6.6, 0.15, 2.4, 800), 31.4, 0, 1, 0.7)
+    q.breath(1, "g3 R~3 | S5 -1", vel=0.13, send=0.8)
+    # 38.4 the motif, one note short; the picture stops at 42.0
+    q.cue(38.9, 0.8)
+    q.notes(0, "S1 G1 P1", kalimba, 0, 0.22, 0, 0.7)
+    q.notes(0, "S1 G1 P1", harp, -1, 0.14, 0, 0.7)
+    return q.play(4.0, 2900, [(21.62, 21.72, 24.9), (41.3, 42.1, 99)]), -19.5
+
+
+def film3():
+    """Breathe. Almost nothing, for as long as he is not breathing. His first breath is the
+    note that was missing at the end of film 2."""
+    q = Score(48, 61)
+    for t, v in ((0.05, 0.15), (3.6, 0.09), (7.2, 0.13), (12.0, 0.10)):
+        q.add(s.pluck("tanpura", SA - 12, 5.5, v), t, -0.2, 1, 0.6)
+    q.add(s.strings([SA - 24, SA - 17], 9.0, 0.09, 3.5, 600), 2.0, 0, 1, 0.8)
+    q.cue(8.4, 0.4)
+    q.breath(0, "P,3 n,~2 P,3", vel=0.17, send=0.9)
+    # 13.2 the three notes again, and the gap after them
+    q.cue(13.2, 0.8)
+    q.notes(0, "S1 G1 P1", kalimba, 0, 0.13, 0, 0.8)
+    # 16.8 Brahma kneels, and the light comes up under his hand
+    q.cue(16.8, 0.4)
+    q.add(s.bell(62, 5.5, 0.13), 18.4, 0.1, 1, 0.8)
+    q.add(s.strings([SA - 12, SA - 5], 7.0, 0.15, 3.0, 900), 17.0, 0, 1, 0.6)
+    q.add(s.strings([SA, SA + 4, SA + 7], 5.2, 0.17, 4.2, 1300), 18.8, 0, 1, 0.6)
+    q.notes(1, "S1 G1 P1 G1 S1 G1 | S1 G1 P1 G1 P1 -1", harp, 0, 0.10, 0.25, 0.7)
+    # 24.0 silence. 25.8 one breath: the fourth note
+    n = int(1.5 * SR)
+    air = s.band(s.noise(n), 500, 3200) * np.sin(np.linspace(0, np.pi, n)) ** 2
+    q.add(air * 0.22, 25.45, 0, 1, 0.5)
+    q.cue(26.0, 0.4)
+    q.breath(0, "S'~7", vel=0.40, send=0.7)
+    q.add(s.strings([SA - 12, SA - 5, SA, SA + 4], 3.1, 0.36, 2.2, 1900), 26.1, 0, 1, 0.5)
+    q.add(s.bell(74, 4.5, 0.10), 26.0, 0.2, 1, 0.7)
+    # 28.8 the forest is a picture; at 29.8 it moves
+    q.cue(29.8, 0.1, 8)
+    q.notes(0, "S1 G1 P1 N1 S'1 G'1 P'1 N'1 | S''1 N'1 P'1 G'1 R'1 S'1 N1 P1", harp, 0, 0.24, 0.3, 0.5)
+    q.notes(1, "S''1 P'1 N'1 G'1 P'1 R'1 G'1 S'1 | N1 R'1 P1 N1 G1 P1 R1 S1", sant, 0, 0.17, -0.3, 0.5)
+    q.cue(30.0, 0.3)
+    q.pads(0, ["S G P", "P, R N"], vel=0.32, attack=0.3, bright=2000)
+    q.breath(0, "S1 G1 P1 S'3 | N1 S'1 R'1 G'3", vel=0.44)
+    q.notes(0, "S6 | P,6", bass, -1, 0.40, 0, 0.15)
+    # 34.58 the hand comes down
+    q.cue(34.58, 0.2375, 8)
+    q.beat([0, 1], "O.xOO.x.", dhol, 0.46, 0, 0.2)
+    q.beat([0, 1], "D.nkn.nk", tab, 0.28, 0.2, 0.15)
+    q.beat([0, 1], "o.x.o.x.", cym, 0.12, 0.4, 0.3)
+    q.beat([0, 1], "..o...o.", claps, 0.20, -0.25, 0.25)
+    TURN = "S'1 N1 P1 G1 P1 N1 S'2 | R'1 S'1 N1 P1 S'2 -2"
+    q.breath(0, TURN, s.shehnai, 0, 0.24, -0.15, 0.3)
+    q.notes(0, TURN, marimba, 0, 0.26, 0.25, 0.2)
+    q.notes(0, "S2 P,1 S2 P,1 S2 | P,2 R1 P,2 S1 S2", bass, -1, 0.44, 0, 0.1)
+    # 38.4 my face hurts
+    q.cue(38.4, 0.4)
+    q.notes(0, "S1 P1 G'2 P2 | D,1 G1 S'2 G2", harp, 0, 0.20, 0.2, 0.5)
+    q.pads(0, ["S G P", "D, S G"], vel=0.18, attack=0.8, bright=1100, send=0.5)
+    q.breath(0, "-1 G2 R1 G2 | P2 G1 R2 -1", vel=0.33, send=0.5)
+    # 43.2 every tree
+    q.cue(43.2, 0.4)
+    q.pads(0, ["S G P", "S G P"], vel=0.40, attack=0.35, bright=2300)
+    q.add(s.strings([SA + 12, SA + 16, SA + 19], 4.6, 0.20, 1.2, 2800), 43.3, 0, 1, 0.4)
+    q.breath(0, "S1 G1 P1 S'3 | G'2 R'1 S'3", vel=0.48)
+    q.notes(0, "S1 G1 P1 S'3 | G'2 R'1 S'3", glock, 0, 0.07, 0.35, 0.5)
+    q.notes(0, "S0.5 G0.5 P0.5 S'0.5 P0.5 G0.5 P0.5 S'0.5 G'0.5 S'0.5 P0.5 G0.5 | S0.5 G0.5 P0.5 S'0.5 G'0.5 P'0.5 S''3", sant, 0, 0.18, -0.3, 0.4)
+    q.notes(0, "S3 P,3 | S6", bass, -1, 0.46, 0, 0.15)
+    q.beat([0, 1], "O..O..", dhol, 0.30, 0, 0.3)
+    q.add(s.bell(62, 4.5, 0.22), 45.6, 0, 1, 0.6)
+    return q.play(3.4, 3300, [(23.7, 24.1, 25.4), (47.3, 48.0, 99)]), -18.5
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -733,7 +873,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
-           river, lamps, forge, sumo, ashram, walk, school, exam,
+           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 

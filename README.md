@@ -201,7 +201,9 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `walk` | The Long Walk Back, Carrying Water, The Long Afternoon | Desh, evening |
 | `school` | First Light, Mid-Morning, Evening | A class chanting at a run |
 | `exam` | Surya's examination | The Maruti motif, in full at last |
-| `story` | Cutscenes | The motif as a lullaby |
+| `film2` | The thunderbolt | Written to the film. The motif in full, silence at the bolt, then the motif one note short |
+| `film3` | Breathe | Written to the film. Almost nothing until his first breath, which is the missing note |
+| `story` | The first film and the painted cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.
 - Footsteps change with grass, stone and wood; the temple echoes.

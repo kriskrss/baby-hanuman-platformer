@@ -92,12 +92,12 @@ const CUTSCENES = {
 };
 
 /* A film replaces the panels where the browser can play it. It is silent: the game
-   plays the music from the same moment. cuts are the shot starts in seconds, one per
+   plays the music from the same moment, its own track if music names one. cuts are the shot starts in seconds, one per
    caption, in the order the lines come above, or in lines where the film tells it
    differently ("" is a shot without words). tools/cut_cutscene.py makes the films. */
 const FILMS = {
   world1: { src: "assets/story/world1.mp4", cuts: [0, 4.8, 9.6, 14.4, 19.2, 26.4, 31.2, 36, 40.8], end: 48 },
-  world2: { src: "assets/story/world2.mp4", cuts: [0, 4.8, 9.6, 14.4, 21.6, 24, 31.2, 38.4], end: 48, lines: [
+  world2: { src: "assets/story/world2.mp4", music: "film2", cuts: [0, 4.8, 9.6, 14.4, 21.6, 24, 31.2, 38.4], end: 48, lines: [
     ["Maruti", "You are bigger than you looked."],
     ["Surya", "So are you."],
     ["Rahu", "You promised me the sun! There is a monkey eating it!"],
@@ -107,7 +107,7 @@ const FILMS = {
     ["", "The wind had one son on that mountain."],
     ["", "It lay down beside him, and would not get up."],
   ] },
-  world3: { src: "assets/story/world3.mp4", cuts: [0, 7.2, 12, 16.8, 24, 28.8, 33.6, 38.4, 43.2], end: 48, lines: [
+  world3: { src: "assets/story/world3.mp4", music: "film3", cuts: [0, 7.2, 12, 16.8, 24, 28.8, 33.6, 38.4, 43.2], end: 48, lines: [
     ["", "The wind had carried his son into a cave, and every breath in the world went with him."],
     ["Brahma", "Vayu. They are dying out there."],
     ["Vayu", "So was he."],
@@ -139,7 +139,7 @@ const Story = {
     box.classList.remove("hidden");
     const v = this.preload(name);
     if (!v) { this.panels(); return; }
-    this.film = { v, ...FILMS[name], rolling: false };
+    this.film = { v, music: "story", ...FILMS[name], rolling: false };
     box.classList.add("film", "waiting");
     v.currentTime = 0;
     this.timer = setTimeout(() => {
@@ -151,7 +151,7 @@ const Story = {
         clearTimeout(this.timer);
         film.rolling = true;
         box.classList.remove("waiting");
-        AudioSys.restartMusic("story", v.currentTime);
+        AudioSys.restartMusic(film.music, v.currentTime);
       };
       v.onended = () => { if (this.film === film) this.end(); };
       v.onerror = () => { if (this.film === film) this.panels(); };
@@ -211,7 +211,7 @@ const Story = {
       if (!f.rolling) return;
       if (to === undefined) return this.end();
       f.v.currentTime = to;
-      AudioSys.restartMusic("story", to);
+      AudioSys.restartMusic(f.music, to);
       return;
     }
     if (++this.line < this.scene[this.panel].lines.length) { AudioSys.play("ui-move"); return this.show(false); }

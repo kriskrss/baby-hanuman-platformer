@@ -8,7 +8,7 @@
 const LOOP_PAD = 0.25;
 const LOOPS = {
   title: 43.2, leap: 56.448, lake: 55.68, banyan: 57.4, temple: 63.36,
-  court: 59.04, boss: 58.24, story: 48, sky: 57.6, storm: 53.76, stars: 57.6, still: 60, hush: 44.8, river: 57.6, lamps: 57.6, forge: 53.76, sumo: 51.2, ashram: 57.6, walk: 57.6, school: 57.6, exam: 57.6,
+  court: 59.04, boss: 58.24, story: 48, sky: 57.6, storm: 53.76, stars: 57.6, still: 60, hush: 44.8, river: 57.6, lamps: 57.6, forge: 53.76, sumo: 51.2, ashram: 57.6, walk: 57.6, school: 57.6, exam: 57.6, film2: 48, film3: 48,
   "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27,
 };
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
@@ -193,8 +193,8 @@ const AudioSys = {
     const now = this.ctx.currentTime, st = game.state, place = LEVELS[game.index];
     const front = st === "title" || st === "story";
     const film = st === "story" && Story.film;
-    if (film && !film.rolling) this.track("story");      // quiet until the film starts
-    const music = film && !film.rolling ? null : front ? st : game.fight ? place.boss || "boss" : place.music;
+    if (film && !film.rolling) this.track(film.music);      // quiet until the film starts
+    const music = film ? (film.rolling ? film.music : null) : front ? st : game.fight ? place.boss || "boss" : place.music;
     this.fadeTo("music", music, music === "boss" ? 0.5 : 1.6);
     this.fadeTo("amb", st === "title" ? "amb-jungle" : front ? null : place.amb, 2);
     if (st === "playing" && game.level.boss) { this.track(place.boss || "boss"); this.track(place.music); }
