@@ -80,7 +80,7 @@ function newPlayer(x, y) {
     wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
     iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
-    hurtTimer: 0, landTimer: 0, attackPose: 0,
+    hurtTimer: 0, landTimer: 0, attackPose: 0, sit: false,
   };
 }
 
@@ -88,7 +88,8 @@ function resetGame() {
   game.level = LEVELS[game.index].build();
   game.checkpoint = { ...game.level.spawn };
   game.player = newPlayer(game.checkpoint.x, game.checkpoint.y);
-  game.camera.x = 0; game.camera.y = 0;
+  if (game.level.dir < 0) game.player.facing = -1;
+  game.camera.x = game.level.dir < 0 ? cameraTarget() : 0; game.camera.y = 0;
   game.banner = 3;
   game.time = 0; game.mangoes = 0;
   game.projectiles = []; game.particles = []; game.floaters = []; game.impacts = [];
@@ -549,7 +550,8 @@ function updatePlayer(dt) {
   }
 
   /* --- attack (or throw, while carrying) --- */
-  if (pressed.has("attack") && p.attackCd <= 0 && p.healTimer <= 0) {
+  if (pressed.has("attack") && L.noGada) showHint("The gada will not lift. It is only heavy now.", 1.4);
+  if (pressed.has("attack") && !L.noGada && p.attackCd <= 0 && p.healTimer <= 0) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 560 + p.vx * 0.35, keys.down && !p.grounded ? 60 : -440);
@@ -569,6 +571,7 @@ function updatePlayer(dt) {
       ? { x: p.x - 8, y: p.y + p.h - 6, w: p.w + 16, h: 52 }
       : { x: p.facing > 0 ? p.x + p.w - 6 : p.x - 56, y: p.y + 2, w: 62, h: 52 };
     if (L.great) greatSwing(p, hb);
+    breakPots(hb);
     for (const e of L.enemies) {
       if (!e.dead && !p.attackHit.has(e) && overlap(hb, e)) {
         p.attackHit.add(e);
@@ -584,7 +587,8 @@ function updatePlayer(dt) {
   }
 
   /* --- dash --- */
-  if (pressed.has("dash") && p.dashCd <= 0 && !p.carrying && p.healTimer <= 0) {
+  if (pressed.has("dash") && L.noDash) showHint("There was something his legs used to do...", 1.4);
+  if (pressed.has("dash") && !L.noDash && p.dashCd <= 0 && !p.carrying && p.healTimer <= 0) {
     p.dashTimer = 0.16; p.dashCd = 0.5;
     p.vy = Math.min(p.vy, 0);
     p.dashSafe = 0.16 + 0.24;      // stays untouchable for a moment after it ends
@@ -619,7 +623,7 @@ function updatePlayer(dt) {
   if (p.grounded) p.coyote = 0.1; else p.coyote = Math.max(0, p.coyote - dt);
   swim(p, dt);
   if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0) && p.healTimer <= 0) {
-    p.vy = p.carrying ? -715 : -800;
+    p.vy = L.low ? -640 : p.carrying ? -715 : -800;
     p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpHeld = true;
     AudioSys.play("jump", 1, p.carrying ? 0.85 : 1);
     AudioSys.voice("v-jump", 0.4);

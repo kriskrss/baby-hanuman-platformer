@@ -5,7 +5,7 @@ All wanted work for the game, most useful first. Keep it current.
 ## Next
 
 - [ ] Films 2 to 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
-- [ ] World 5, The Hermits' Grove, then World 6, one at a time (see docs/STORY.md)
+- [ ] World 6, The Sun's School, one at a time (see docs/STORY.md)
 
 ## Later
 
@@ -17,6 +17,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: World 5, The Hermits' Grove: mischief that stays, the flood, lost powers, nineteen pots, the reflection, painted cutscene 5
 - [x] Dec 25, 2026: World 4, The Hall of Boons: water running, lamp doors, gears, the great gada, Airavata, four tracks, painted cutscene 4
 - [x] Dec 25, 2026: World 3, The Breathless World: breath, sleepers, the chasing wave, the Stillness, music, painted cutscene 3
 - [x] Dec 25, 2026: World 2, The Sky Road: five levels, the storm imp, Rahu, music, effects, painted cutscene 2

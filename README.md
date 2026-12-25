@@ -7,7 +7,7 @@ glows like the sun, and nobody has told him how far away it is.
 
 ![The langur elder guards the temple door](docs/preview.jpg)
 
-Worlds 1 to 4 are complete: five levels, a boss and a closing cutscene each. The story for all six
+Worlds 1 to 5 are complete: five levels, a boss and a closing cutscene each. The story for all six
 worlds is in [docs/STORY.md](docs/STORY.md); wanted work is in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
@@ -63,6 +63,16 @@ at zero the petals start to fall. `E` gives some away to wake whatever is beside
 | 4. The Treasury | The great gada breaks blue glaze, floors included, and hits twice as hard |
 | 5. The Rainbow Gate | Lightning throws him into the sky, then Airavata |
 
+## World 5: The Hermits' Grove
+
+| Level | What changes |
+|---|---|
+| 1. The Quiet Ashram | Every power, nineteen pots, a mischief counter |
+| 2. The Broken Dam | The river, loose, right behind him |
+| 3. The Long Walk Back | The same grove right to left, low leaps, no updrafts. What you broke is still broken |
+| 4. Carrying Water | No dash. Mend all nineteen pots with `E` |
+| 5. The Mirror Pool | No gada. Then his own reflection |
+
 Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
 ## Controls
@@ -102,6 +112,7 @@ best; portrait shows a gentle rotate hint and still plays.
 - **Rahu** is smoke until he bites the sun. Hit him while he chews, or bat his embers back.
 - **The Stillness** cannot be hit. Fill up at a bowl, dash in close, and give it your breath four times.
 - **Airavata** takes no petals. Leap his charge, then push him while he teeters on the edge, three times.
+- **The boy in the pool** throws every movement back at you. Let go of the controls. When he bluffs, do not flinch.
 - **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
 
 ## Code
@@ -112,6 +123,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/world2.js` | World 2: levels, skins and Rahu |
 | `src/world3.js` | World 3: levels and the Stillness |
 | `src/world4.js` | World 4: levels and Airavata |
+| `src/world5.js` | World 5: levels and the reflection |
 | `src/mechanics.js` | What later worlds add: geese, lightning, breath, the wave, water, gears, glaze, new foes |
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
@@ -171,6 +183,8 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `lamps` | The House of Lamps | Slow, courteous harp |
 | `forge` | The Maker's Forge, The Rainbow Gate | Anvils in time |
 | `sumo` | Airavata | A very large animal trying to dance |
+| `ashram` | The Quiet Ashram | Tiptoe pizzicato that keeps breaking into a run |
+| `walk` | The Long Walk Back, Carrying Water | Desh, evening |
 | `story` | Cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.

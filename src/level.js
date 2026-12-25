@@ -66,7 +66,8 @@ function level(o) {
     vines: [], drafts: [], lamps: [], boulders: [], enemies: [], signs: [], boss: null, arena: null,
     grav: 1, bolts: [], skin: {}, bites: null,
     breath: false, sleepers: [], bowls: [], chase: null, pools: [], jets: [], props: [],
-    chance: false, great: false, thunder: false, ...o };
+    chance: false, great: false, thunder: false,
+    dir: 1, low: false, noDash: false, noGada: false, pots: [], ...o };
   L.walls = L.platforms.filter(p => p.type === "wall");
   L.checkpoints = [L.spawn, ...o.checkpoints].map((c, i) => ({ ...c, lit: i === 0 }));
   L.mangoes = o.mangoes.map(([x, y]) => ({ x, y, taken: false }));
@@ -75,6 +76,7 @@ function level(o) {
   L.boulders = L.boulders.map(([x, y]) => ({ homeX: x, homeY: y, x, y: y - 27, vx: 0, vy: 0,
     r: 27, state: "idle", respawn: 0, spin: 0 }));
   L.bolts = L.bolts.map(([x, w, y1, every, phase = 0]) => ({ x, w, y1, every, phase, on: false }));
+  L.pots = L.pots.map(([x, y, broken], i) => ({ x, y, broken, i }));
   L.jets = L.jets.map(([x, y, h, every, phase = 0]) => ({ x, y, h, every, phase, on: false }));
   for (const q of L.pools) L.platforms.push({ x: q.x, y: q.y, w: q.w, h: 26, type: "water" });
   L.sleepers = L.sleepers.map(([kind, x, y, more]) => ({ kind, x, y, awake: false, t: 0, ...more }));

@@ -61,6 +61,23 @@ function greatSwing(p, hb) {
   }
 }
 
+/* ------------------------------------------------------------------ mischief */
+function breakPots(hb) {
+  const L = game.level;
+  for (const q of L.pots) {
+    if (q.broken || L.still || !overlap(hb, { x: q.x - 24, y: q.y - 50, w: 48, h: 50 })) continue;
+    q.broken = true;
+    AudioSys.play("pot-break", 1, 1, q.x);
+    game.shake = Math.max(game.shake, 4);
+    burst(q.x, q.y - 24, 16, "#c4663a", 260, 5, 800); burst(q.x, q.y - 24, 8, "#9fdcf0", 200, 4, 800);
+    floater(q.x, q.y - 60, ["Crash!", "Oops!", "Ha!", "Again!"][q.i % 4], "#ffd9a0");
+    if (L.mischief) {                              // it will still be broken when he comes back
+      save.broken = save.broken || []; save.broken[q.i] = true;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ }
+    }
+  }
+}
+
 /* -------------------------------------------------------------------- foes */
 function updateFoe(e, dt, pcx, pcy, dist) {
   if (e.kind === "imp") {                          // floats over him and drops sparks
@@ -102,10 +119,10 @@ function useNearby() {
   const near = L.sleepers.find(s => !s.awake && Math.abs(s.x - x) < 84 && Math.abs(s.y - y) < 120);
   const e = L.boss, boss = e && BOSSES[e.kind].give && game.fight && Math.abs(e.x + e.w / 2 - x) < 190 && e.state !== "away";
   if (!near && !boss) return false;
-  const cost = near ? WAKE : GIFT;
+  const cost = near ? near.cost ?? WAKE : GIFT;
   if (p.prana < cost) { showHint("Not enough breath left to give. Find a bowl of wind."); return true; }
   p.prana -= cost;
-  for (let i = 0; i < 14; i++) {                   // the breath crosses over
+  if (cost) for (let i = 0; i < 14; i++) {         // the breath crosses over
     const tx = near ? near.x : e.x + e.w / 2, ty = near ? near.y - 40 : e.y + 60;
     game.particles.push({ x, y: p.y + 14, vx: (tx - x) * 1.7 + (Math.random() - 0.5) * 60, vy: (ty - p.y) * 1.4 + (Math.random() - 0.5) * 70,
       life: 0.6, maxLife: 0.6, color: i % 2 ? "#ffffff" : "#c4e9ff", size: 3 + Math.random() * 3, grav: 0 });
@@ -116,14 +133,18 @@ function useNearby() {
 function wakeUp(s) {
   const L = game.level;
   s.awake = true; s.t = game.time;
-  AudioSys.play("wake", 1, 1, s.x);
-  burst(s.x, s.y - 50, 18, "#fff0c4", 170, 4, -40);
+  AudioSys.play(s.kind === "goat" ? "bleat" : s.kind === "mend" ? "mend" : "wake", 1, 1, s.x);
+  burst(s.x, s.y - (s.kind === "mend" ? 24 : 50), 18, "#fff0c4", 170, 4, -40);
+  if (s.kind === "mend") {
+    const left = L.sleepers.filter(q => q.kind === "mend" && !q.awake).length;
+    floater(s.x, s.y - 70, left ? `${left} to go` : "All of them.", "#ffe6a8");
+  }
   if (s.draft) L.drafts.push(s.draft);
   if (s.plat) s.plat.type = "bud";
   for (const w of L.walls) {                       // fog lifts once all before it are awake
     if (!w.fog || w.broken || L.sleepers.some(q => q.x < w.x && !q.awake)) continue;
     w.broken = true; w.lift = game.time;
-    showHint("Everyone is awake. The fog lifts.", 2.6);
+    showHint(L.liftText || "Everyone is awake. The fog lifts.", 2.6);
   }
 }
 function updateBreath(dt) {
@@ -180,6 +201,7 @@ function updateMechanics(dt) {
     AudioSys.play("checkpoint", 0.8); game.shake = 5;
     showHint("Every lamp is lit. The door opens.", 2.4);
   }
+  if (p.dashTimer > 0 && L.pots.length) breakPots(p);
   if (L.breath) { updateBreath(dt); if (game.state !== "playing") return; }
   if (L.chase) { updateChase(L.chase, dt); if (game.state !== "playing") return; }
   let dark = L.boss && L.boss.dims ? 1 : L.breath && p.prana <= 0 ? 0.55 : 0;
@@ -334,7 +356,29 @@ function drawJet(j, camX) {
     ctx.closePath(); ctx.fill();
   }
 }
+function drawWicket(w, x) {
+  const k = w.broken ? clamp((game.time - w.lift) / 0.9, 0, 1) : 0, y = w.y + w.h, W = w.w;
+  ctx.save(); ctx.translate(x + W / 2, y + 4); ctx.scale(1 - 0.8 * k, 1); ctx.translate(-W / 2, 0);
+  ctx.lineWidth = 2; ctx.strokeStyle = "#3a200c";
+  for (let i = 0; i < 4; i++) {                    // bamboo, taller than he can jump
+    ctx.fillStyle = i % 2 ? "#b98a45" : "#cda055"; const h = 250 + hash(w.x + i) * 40;
+    roundRect(i * 13 - 3, -h, 12, h, 5); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = "#8a5a28";
+  for (const by of [-60, -150, -220]) { roundRect(-10, by, W + 20, 12, 5); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+/* Count of pots broken, or mended. */
+function drawTally(L) {
+  const mends = L.sleepers.filter(s => s.kind === "mend");
+  if (!L.mischief && !mends.length) return;
+  const n = L.mischief ? L.pots.filter(q => q.broken).length + L.sleepers.filter(s => s.awake).length : mends.filter(s => s.awake).length;
+  plaque(VIEW_W - 144, 76, 130, 34, 12);
+  ctx.font = `700 14px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd591";
+  ctx.fillText(L.mischief ? `Mischief ${n}` : `Mended ${n} / ${mends.length}`, VIEW_W - 79, 98);
+}
 function drawFog(w, x) {
+  if (w.wicket) return drawWicket(w, x);
   const k = w.broken ? 1 - (game.time - w.lift) / 1.6 : 1;
   if (k <= 0 || x < -260 || x > VIEW_W + 260) return;
   for (let i = 0; i < 26; i++) {
@@ -356,7 +400,20 @@ function drawSleeper(s, camX) {
   const x = s.x - camX, p = game.player;
   if (x < -200 || x > VIEW_W + 200) return;
   const since = game.time - s.t;
-  if (s.awake) glow(x, s.y - 50, 90, "255, 214, 140", 0.45);
+  if (s.kind === "mend") {
+    const pop = s.awake ? 1 + Math.max(0, 0.35 - since) * Math.sin(since * 30) : 1;
+    ctx.save(); ctx.translate(x, s.y + 5); ctx.scale(pop, 2 - pop);
+    if (s.awake) drawSprite("pot", 0, 0, 52); else drawSprite("pot-broken", 0, 0, 44);
+    ctx.restore();
+  } else if (s.awake) glow(x, s.y - 50, 90, "255, 214, 140", 0.45);
+  if (s.kind === "goat") {                         // untied, it leaves at once
+    const run = s.awake ? Math.max(0, since - 0.3) * 260 : 0, k = s.awake ? clamp(1.6 - run / 700, 0, 1) : 1;
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(x + run, s.y + 5 - (s.awake ? Math.abs(Math.sin(since * 11)) * 20 : 0));
+    drawSprite("goat", 0, 0, 92, s.awake); ctx.restore();
+    ctx.strokeStyle = "#6b4a22"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x - 62, s.y + 3); ctx.lineTo(x - 62, s.y - 34); ctx.stroke();
+    if (!s.awake) { ctx.lineWidth = 2.5; ctx.strokeStyle = "#d8b878"; ctx.beginPath(); ctx.moveTo(x - 62, s.y - 28); ctx.quadraticCurveTo(x - 46, s.y - 8, x - 26, s.y - 44); ctx.stroke(); }
+  }
   if (s.kind === "deer") {
     const hop = s.awake ? Math.max(0, Math.sin(Math.min(since, 1.4) / 0.7 * Math.PI)) * 34 * (since < 1.4) : 0;
     const breath = s.awake ? 1 + Math.sin(ambientTime * 3) * 0.02 : 1;
@@ -375,7 +432,7 @@ function drawSleeper(s, camX) {
     }
     glow(x, s.y - 32, 44, "214, 240, 255", 0.5);
   }
-  if (!s.awake && Math.abs(p.x + 18 - s.x) < 84 && Math.abs(p.y + p.h - s.y) < 120) drawAsk(x, s.y - (s.kind === "drum" ? 150 : 124), p.prana >= WAKE);
+  if (!s.awake && Math.abs(p.x + 18 - s.x) < 84 && Math.abs(p.y + p.h - s.y) < 120) drawAsk(x, s.y - (s.kind === "drum" ? 150 : s.kind === "mend" ? 84 : 124), p.prana >= (s.cost ?? WAKE));
 }
 function drawBowl(b, camX) {
   const x = b.x - camX, full = b.empty <= 0;
@@ -428,7 +485,7 @@ function drawSpecial(plat, x, y) {
   if (plat.hut) {
     ctx.fillStyle = "rgba(20, 30, 40, 0.18)";
     ctx.beginPath(); ctx.ellipse(x + plat.w / 2, y + 280, 170, 10, 0, 0, TAU); ctx.fill();
-    drawSprite("still-hut", x + plat.w / 2, y + 288, 326);
+    drawSprite(plat.hut === true ? "still-hut" : plat.hut, x + plat.w / 2, y + 288, 326);
     return true;
   }
   if (plat.drum) {
@@ -516,6 +573,7 @@ function jagged(x, y0, y1, seed) {
 function drawMechanics(camX) {
   for (const [name, wx, y, h, flip] of game.level.props) if (Math.abs(wx - camX - VIEW_W / 2) < VIEW_W) drawSprite(name, wx - camX, y + 5, h, flip);
   for (const j of game.level.jets) drawJet(j, camX);
+  for (const q of game.level.pots) if (Math.abs(q.x - camX - VIEW_W / 2) < 560) drawSprite(q.broken ? "pot-broken" : "pot", q.x - camX, q.y + 5, q.broken ? 42 : 52);
   for (const b of game.level.bowls) drawBowl(b, camX);
   for (const s of game.level.sleepers) drawSleeper(s, camX);
   if (game.level.chase) drawChase(game.level.chase, camX);

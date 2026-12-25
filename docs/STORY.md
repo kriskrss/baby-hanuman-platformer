@@ -1,7 +1,7 @@
 # Baby Hanuman: the whole story
 
 Six worlds, five levels each, one cutscene at the end of every world.
-Worlds 1 to 4 are built and playable. Worlds 5 and 6 are the plan.
+Worlds 1 to 5 are built and playable. World 6 is the plan.
 
 ## The idea in one paragraph
 
@@ -185,7 +185,7 @@ is a cloud, and the winner is whoever gets the other off it.
 
 ---
 
-## World 5: The Hermits' Grove, too much strength
+## World 5: The Hermits' Grove, too much strength  (playable)
 
 He has every power there is and is five years old. He does not mean harm. He borrows
 the sages' water pots, unties their goats, uproots a tree to see its feet. The
@@ -278,4 +278,5 @@ world, and the answer is always the thing that world taught.
 2. World 2. *Done.*
 3. World 3. *Done.*
 4. World 4. *Done.*
-5. Worlds 5 and 6, in order.
+5. World 5. *Done.*
+6. World 6.

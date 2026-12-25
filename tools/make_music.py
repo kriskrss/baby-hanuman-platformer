@@ -532,6 +532,50 @@ def sumo():
     return q.render(2.0, 3400), -17.8
 
 
+def ashram():
+    """The Quiet Ashram, not for long: tiptoe pizzicato that keeps breaking into a run."""
+    q = Song(0.20, 8, 36, 49)
+    A = ["S G P", "S G P", "R, M D", "P, N, R", "S G P", "M, D, S", "P, N, R", "S P S'"]
+    prog = A * 4 + A[:4]
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}2 -1 {r}1 -2 {r}1 -1", bass, -1, 0.34, 0, 0.08)
+        q.notes(i, f"-1 {b}1 -1 {d}1 -1 {b}1 -1 {d}1", pizz, 0, 0.25, 0.3, 0.2)
+    TIP = "S1 -1 G1 -1 P1 -1 G1 -1 | S'1 N1 D1 P1 M1 G1 R1 -1 | R1 -1 M1 -1 D1 -1 M1 -1 | P1 D1 N1 S'1 R'2 -2"
+    RUN = "G'1 R'1 S'1 N1 S'2 P2 | D1 S'1 N1 D1 P2 -2 | M1 P1 D1 N1 S'1 N1 D1 P1 | S'2 P1 S'1 S'2 -2"
+    q.notes(0, TIP, kalimba, 0, 0.26, 0.1, 0.3)
+    q.breath(4, TIP + " | " + RUN, vel=0.36)
+    q.notes(12, TIP + " | " + RUN, marimba, 0, 0.28, -0.15, 0.25)
+    q.breath(20, RUN + " | " + TIP, vel=0.42)
+    q.notes(20, RUN + " | " + TIP, glock, 0, 0.05, 0.35, 0.4)
+    q.notes(28, TIP + " | " + RUN, sant, 0, 0.25, 0.2, 0.25)
+    q.breath(32, RUN, vel=0.40)
+    q.beat(range(4, 36), "D..nD.n.", tab, 0.3, 0.1, 0.18)
+    q.beat(range(12, 36), "x.x.x.xx", shake, 0.11, -0.45, 0.08)
+    q.beat(range(20, 36), "..o...o.", claps, 0.12, -0.2, 0.25)
+    return q.render(2.0, 3500), -18.8
+
+
+def walk():
+    """The long walk back. Raga Desh, evening; the motif tries to climb and thinks better of it."""
+    q = Song(0.40, 6, 24, 50)
+    q.drone(0.08, 3)
+    prog = ["S P S'", "S P S'", "n, m R'", "n, m R'", "m, S m", "P, R n", "S P S'", "S P S'"] * 3
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {d}1 {b}1", harp, 0, 0.17, 0.3, 0.45)
+        q.notes(i, f"{ROOT[a[0]]}6", bass, -1, 0.26, 0, 0.2)
+    q.pads(4, prog[4:], octave=-1, vel=0.17, attack=0.9, bright=1100, send=0.5)
+    HOME = "S2 G1 P3 | P2 m1 G3 | R2 m1 P2 n1 | D3 P3 | m2 G1 R3 | R1 m1 P1 n3 | n1 D1 P1 m1 G1 R1 | S6"
+    q.breath(2, "S2 G1 P3 | P2 m1 G3", vel=0.32, send=0.6)
+    q.breath(8, HOME, vel=0.40, send=0.5)
+    q.notes(16, HOME, sant, 0, 0.2, 0.2, 0.4)
+    q.breath(18, "-6 | -3 S'3 | n3 D3 | -6 | S'3 n3 | -6", vel=0.26, pan=-0.3, send=0.7)
+    q.beat(range(8, 24), "D..n.n", tab, 0.2, 0.1, 0.3)
+    return q.render(4.0, 2800), -19.5
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -640,7 +684,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
-           river, lamps, forge, sumo,
+           river, lamps, forge, sumo, ashram, walk,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 

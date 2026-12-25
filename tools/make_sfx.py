@@ -391,6 +391,24 @@ def trumpet(k):                                  # an elephant in a very good mo
     return mix(1.2, (0, 1, voice(p, AAK, 0.10) * swell(n, 0.15)), (0.02, 0.5, voice(p * 1.5, AAK, 0.12) * swell(n, 0.2)))
 
 
+# ---------------------------------------------------------------- the hermits' grove
+@sfx("pot-break", 0.6, 3)
+def pot_break(k):                                # clay, then water, then shards still rolling
+    bits = [(s.rng.uniform(0.05, 0.45), s.rng.uniform(0.1, 0.3), s.bell(s.rng.uniform(84, 96), 0.12, 0.2, True)) for _ in range(9)]
+    return mix(1.0, (0, 1, crunch(0.3, 110, 500, 5200, 9)), (0, 0.7, thud(190 + 25 * k, 0.12, 0.6, 24)), (0.05, 0.5, whoosh(0.5, 1800, 600, 0.1, 0.9)), *bits)
+
+
+sfx("mend", 0.45)(lambda k: mix(1.3, (0, 0.6, thud(240, 0.08, 0.3, 40)), (0.13, 0.7, thud(300, 0.08, 0.3, 40)), (0.27, 0.6, s.bell(81, 0.9, 0.3, True)), (0.36, 0.5, s.bell(86, 0.9, 0.25, True))))
+
+
+@sfx("bleat", 0.4)
+def bleat(k):
+    n = int(0.75 * SR)
+    t = np.linspace(0, 0.75, n)
+    p = 330 + 26 * np.sin(s.TAU * 9 * t) - 60 * t
+    return mix(0.9, (0, 1, voice(p, AAK, 0.05) * (0.6 + 0.4 * np.sin(s.TAU * 9 * t)) * swell(n, 0.15)))
+
+
 # ---------------------------------------------------------------- menus and endings
 sfx("ui-move", 0.12)(lambda k: mix(0.3, (0, 1, s.bar("marimba", D5, 1))))
 sfx("ui-ok", 0.28)(lambda k: mix(0.8, (0, 0.6, s.bar("marimba", D4 + 7, 1)), (0.07, 0.7, s.bar("marimba", D5, 1)), (0.07, 0.4, s.sampled("harp", D5, 0.5))))

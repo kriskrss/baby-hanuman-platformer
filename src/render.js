@@ -322,7 +322,7 @@ function drawPlatform(plat, camX) {
     return;
   }
   if (plat.state === "gone") return;
-  const [name, top, x0 = 0, x1 = 1] = game.level.skin[plat.type] || SLABS[plat.type], img = SPRITES[name];
+  const [name, top, x0 = 0, x1 = 1] = (plat.plank && ["bridge", 28]) || game.level.skin[plat.type] || SLABS[plat.type], img = SPRITES[name];
   if (!ready(img)) return;
   if (plat.type === "mover") glow(x + plat.w / 2, y + 30, 80, "255, 214, 120", 0.45);
   const w = (plat.w + 18) / (x1 - x0), s = w / img.naturalWidth;
@@ -330,7 +330,7 @@ function drawPlatform(plat, camX) {
   const h = img.naturalHeight * s;
   ctx.save();
   if (game.level.fade && plat.state === "shaking") ctx.globalAlpha = clamp(plat.timer / 0.8, 0.08, 1);
-  if (name === "branch") {                         // round off the sawn ends
+  if (name === "branch" && !plat.plank) {          // round off the sawn ends
     roundRect(x - 9, y - 1, w, 400, 13);
     ctx.rect(x + 8, y - 40, w - 34, 60); ctx.clip();
   }
@@ -653,6 +653,7 @@ function drawPlayer(camX) {
     bob = -Math.abs(Math.sin(cycle * TAU + 0.5)) * 3.4;
     lean = p.facing * (0.03 + Math.sin(cycle * TAU) * 0.03);
   } else { sy = 1 + Math.sin(p.animTime * 2.6) * 0.012; sx = 2 - sy; }
+  if (p.sit) { sy *= 0.8; sx *= 1.06; }
   if (p.landTimer > 0 && p.grounded) { sy *= 1 - p.landTimer * 0.9; sx *= 1 + p.landTimer * 0.7; }
 
   // tail-dash afterimages
@@ -688,6 +689,7 @@ function drawPlayer(camX) {
     for (let i = 5; i > 0; i--) paint(-p.facing * (8 + i * 22) * k, (0.42 - i * 0.065) * k, i % 2 ? "#ffb03a" : "#fff0b8");
   }
   const blink = p.iframes > 0 && p.hurtTimer <= 0 && Math.floor(ambientTime * 14) % 2 === 0;
+  if (game.level.yoke) drawSprite("yoke", cx - p.facing * 2, p.y + 48 + bob + Math.sin(p.animTime * 5) * 1.5, 62);
   paint(0, blink ? 0.4 : 1);
 }
 
@@ -910,6 +912,7 @@ function drawHUD() {
   ctx.font = `14px ${FONT}`; ctx.fillStyle = "#ffd591";
   ctx.fillText(clock(game.time) + (AudioSys.muted ? "  muted" : ""), VIEW_W - 94, 58);
 
+  drawTally(L);
   if (game.fight && !BOSSES[L.boss.kind].noBar) {
     const e = L.boss, bw = 380, bx = (VIEW_W - bw) / 2, by = touchOn() ? 62 : 14;
     plaque(bx - 12, by, bw + 24, 40, 14);
