@@ -5,7 +5,8 @@ All wanted work for the game, most useful first. Keep it current.
 ## Next
 
 - [ ] Films 2 to 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
-- [ ] World 6, The Sun's School, one at a time (see docs/STORY.md)
+- [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
+- [ ] Check two mangoes the playtester never reaches: level 4 at 5130,210 and level 17 at 3480,130
 
 ## Later
 
@@ -17,6 +18,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: World 6, The Sun's School: running backwards, remembered paths, the chant, noon, Kurma, Surya's examination, painted cutscene 6. All six worlds are playable
 - [x] Dec 25, 2026: World 5, The Hermits' Grove: mischief that stays, the flood, lost powers, nineteen pots, the reflection, painted cutscene 5
 - [x] Dec 25, 2026: World 4, The Hall of Boons: water running, lamp doors, gears, the great gada, Airavata, four tracks, painted cutscene 4
 - [x] Dec 25, 2026: World 3, The Breathless World: breath, sleepers, the chasing wave, the Stillness, music, painted cutscene 3

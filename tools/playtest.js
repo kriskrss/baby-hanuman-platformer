@@ -46,7 +46,7 @@ const MOVES = [
   [[], "attack", 16], [["right"], "pickup", 12],
 ];
 
-function play(level, seconds = 50) {
+function play(level, seconds = 90) {
   const T = loadGame(), { game } = T;
   // repeatable runs
   let seed = 7;
@@ -68,20 +68,22 @@ function play(level, seconds = 50) {
     const boss = g.level.enemies.find(e => e.boss);
     const carry = g.player.carrying ? 120 : 0;
     const broken = g.level.platforms.filter(p => p.broken).length;
-    const progress = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.5 : g.level.dir < 0 ? g.level.spawn.x - g.player.x : g.player.x;
+    const progress = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.5 : g.level.dir < 0 ? g.level.spawn.x - (g.level.tortoise ? Math.max(g.player.x, g.level.boulders[0].x - 60) : g.player.x) : g.player.x;
     // below every floor in reach he is only falling
     const near = g.level.platforms.filter(f => Math.abs(f.x + f.w / 2 - g.player.x) < 700).map(f => f.y);
     const lost = near.length ? Math.max(0, g.player.y - Math.max(...near)) * 3 : 0;
-    const woken = g.level.sleepers.filter(s => s.awake).length * (g.level.mending ? 900 : 260) + (g.level.walls.some(w => w.door) ? g.level.lamps.filter(m => m.lit).length * 260 : 0);
+    const woken = g.level.sleepers.filter(s => s.awake).length * (g.level.mending ? 900 : 260) + (g.level.walls.some(w => w.door) || g.level.lamps.some(m => m.exam) ? g.level.lamps.filter(m => m.lit).length * 260 : 0);
     const breath = g.level.breath ? g.player.prana * (g.fight ? 1.5 : 0.6) : 0;
     // sitting still is the point of the last fight in World 5
     const calm = boss && boss.quiet !== undefined && g.fight ? Math.min(boss.quiet, 1) * 60 + boss.calm * 90 : 0;
-    return progress - lost + calm + woken + breath + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
+    return progress - lost + calm + woken + breath + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * (boss.kind === "exam" ? 900 : 160) + (boss.bowed ? 600 : 0) : 0)
       - g.petalsLost * 220 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
   };
   const seen = new Set();                          // mangoes any attempt reached
-  let beam = [{ s: snap(), v: 0 }], best = beam[0], start = Date.now();
-  while (Date.now() - start < seconds * 1000) {
+  let beam = [{ s: snap(), v: 0 }], best = beam[0];
+  // processor time, not the clock: a busy machine must not make a good level look unwinnable
+  const spent = () => process.cpuUsage().user / 1e6, start = spent();
+  while (spent() - start < seconds) {
     const bins = new Map();
     for (const node of beam) {
       for (const [held, press, n] of game.level.dir < 0 ? MOVES.map(flip) : game.level.great ? [...MOVES, ...extra] : MOVES) {
@@ -100,11 +102,11 @@ function play(level, seconds = 50) {
       }
     }
     if (!bins.size) return { level, ok: false, why: "every attempt died", x: best.s.player.x | 0, y: best.s.player.y | 0 };
-    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, game.level.great || game.level.mending ? 110 : game.level.grav < 1 ? 70 : 40);
+    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, game.level.great || game.level.mending || game.fight ? 110 : game.level.grav < 1 ? 70 : 40);
     if (beam[0].v > best.v) best = beam[0];
   }
   return { level, ok: false, why: "ran out of time", x: best.s.player.x | 0, y: best.s.player.y | 0,
-    t: best.s.time | 0, lost: best.s.petalsLost + " asleep: " + best.s.level.sleepers.filter(s => !s.awake).map(s => s.x + "," + s.y).join(" ") };
+    t: best.s.time | 0, lost: best.s.petalsLost + (best.s.level.boss ? " boss " + best.s.level.boss.state + " " + best.s.level.boss.hp : "") + " asleep: " + best.s.level.sleepers.filter(s => !s.awake).map(s => s.x + "," + s.y).join(" ") };
 }
 
 if (process.send) {
@@ -112,6 +114,8 @@ if (process.send) {
 } else {
   const total = loadGame().count, [from, to] = (process.argv[2] || `1-${total}`).split("-").map(Number);
   const queue = Array.from({ length: (to || from) - from + 1 }, (_, i) => from + i);
+  const SLOW = [30, 20, 19, 10, 24, 25];           // the longest searches go first
+  queue.sort((a, b) => (SLOW.includes(b) - SLOW.includes(a)) || a - b);
   let bad = 0;
   const run = n => new Promise(done => {
     const child = fork(__filename, [n]);
@@ -125,5 +129,5 @@ if (process.send) {
   });
   // a few at a time, so the machine stays usable
   const lane = async () => { while (queue.length) await run(queue.shift()); };
-  Promise.all(Array.from({ length: Math.max(2, os.cpus().length - 2) }, lane)).then(() => process.exit(bad ? 1 : 0));
+  Promise.all(Array.from({ length: Math.max(2, os.cpus().length - 4) }, lane)).then(() => process.exit(bad ? 1 : 0));
 }

@@ -409,6 +409,14 @@ def bleat(k):
     return mix(0.9, (0, 1, voice(p, AAK, 0.05) * (0.6 + 0.4 * np.sin(s.TAU * 9 * t)) * swell(n, 0.15)))
 
 
+# ---------------------------------------------------------------- the sun's school
+@sfx("chant", 0.42)
+def chant(k):                                    # a class reciting one syllable, and a small bell
+    n = int(0.5 * SR)
+    p = np.full(n, 146.8)
+    return mix(1.0, (0, 0.8, voice(p, AAK, 0.02) * swell(n, 0.12)), (0.01, 0.6, voice(p * 1.5, OOK, 0.02) * swell(n, 0.12)), (0, 0.5, s.bell(86, 0.8, 0.3, True)))
+
+
 # ---------------------------------------------------------------- menus and endings
 sfx("ui-move", 0.12)(lambda k: mix(0.3, (0, 1, s.bar("marimba", D5, 1))))
 sfx("ui-ok", 0.28)(lambda k: mix(0.8, (0, 0.6, s.bar("marimba", D4 + 7, 1)), (0.07, 0.7, s.bar("marimba", D5, 1)), (0.07, 0.4, s.sampled("harp", D5, 0.5))))

@@ -345,6 +345,7 @@ function dropBoulder(b, vx, vy) {
 
 function updateBoulder(b, dt) {
   const p = game.player;
+  if (game.level.tortoise && b.state !== "carried") return updateTortoise(b, dt);
   if (b.state === "carried") {
     b.x = p.x + p.w / 2;
     b.y = p.y - b.r + 4 + Math.sin(game.time * 6) * 2;
@@ -420,7 +421,7 @@ function updateBoulder(b, dt) {
 /* ------------------------------------------------------------------ update */
 function solidPlatforms() {
   return game.level.platforms.filter(p =>
-    !p.broken && !(p.after && !game.level.boss.bowed) && !(p.type === "water" && !onWater()) &&
+    !p.broken && !(p.after && !game.level.boss.bowed) && !(p.type === "water" && !onWater()) && !(p.type === "beat" && beatLeft(p) <= 0) &&
     !(p.type === "crumble" && p.state === "gone"));
 }
 
@@ -532,7 +533,7 @@ function updatePlayer(dt) {
   if (pressed.has("pickup") && !useNearby()) {
     if (p.carrying) {
       const b = p.carrying;
-      dropBoulder(b, p.facing * 540 + p.vx * 0.35, -430);
+      if (L.tortoise) dropBoulder(b, p.facing * 90, -120); else dropBoulder(b, p.facing * 540 + p.vx * 0.35, -430);
       AudioSys.play("boulder-throw"); AudioSys.voice("v-swing");
     } else {
       for (const b of L.boulders) {
@@ -542,7 +543,7 @@ function updatePlayer(dt) {
           b.state = "carried"; p.carrying = b;
           AudioSys.play("boulder-pickup");
           AudioSys.voice("v-lift");
-          showHint("Got it! J or E to throw the boulder.", 1.8);
+          showHint(L.tortoise ? "Kurma: \"Take your time.\"" : "Got it! J or E to throw the boulder.", 1.8);
           break;
         }
       }
@@ -762,7 +763,10 @@ function updatePlayer(dt) {
     }
   }
   if ((!L.boss || L.boss.bowed) && p.grounded && Math.abs(L.goal.x - (p.x + p.w / 2)) < 40 &&
-      Math.abs(p.y + p.h - L.goal.y) < 20) finishLevel();
+      Math.abs(p.y + p.h - L.goal.y) < 20) {
+    if (!L.tortoise || p.carrying || Math.abs(L.boulders[0].x - L.goal.x) < 180) finishLevel();
+    else showHint("Where is your friend?");
+  }
 }
 
 function updateEnemies(dt) {

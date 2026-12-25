@@ -656,6 +656,9 @@ function drawPlayer(camX) {
   if (p.sit) { sy *= 0.8; sx *= 1.06; }
   if (p.landTimer > 0 && p.grounded) { sy *= 1 - p.landTimer * 0.9; sx *= 1 + p.landTimer * 0.7; }
 
+  // at the sun's school he faces his teacher, whichever way he is running
+  const face = game.level.backward && pose !== "hanuman-attack" && p.dashTimer <= 0 && p.hurtTimer <= 0 ? 1 : p.facing;
+  if (face !== p.facing) lean = -lean * 0.5;
   // tail-dash afterimages
   const img = SPRITES[pose];
   if (!ready(img)) return;
@@ -667,7 +670,7 @@ function drawPlayer(camX) {
     ctx.translate(cx + dx, feet + 3);
     if (p.attackDown && pose === "hanuman-attack") ctx.translate(0, -34);
     ctx.rotate(lean);
-    ctx.scale(sx * p.facing * HERO_SCALE, sy * HERO_SCALE);
+    ctx.scale(sx * face * HERO_SCALE, sy * HERO_SCALE);
     ctx.translate(-ox, (p.attackDown && pose === "hanuman-attack" ? 200 : 0) - oy);
     if (pose === "hanuman-run-body") {
       drawLeg(206, 366, cycle + 0.5, true);
@@ -695,6 +698,7 @@ function drawPlayer(camX) {
 
 /* ------------------------------------------------------------------- world */
 function drawBoulder(x, y, r, spin) {
+  if (game.level.tortoise) return drawSprite("tortoise", x, y + r + 4, 58, game.player.facing > 0);
   ctx.save();
   ctx.translate(x, y); ctx.rotate(spin || 0);
   drawSprite("boulder", 0, r + 2, r * 2.15);
@@ -737,6 +741,7 @@ function drawWorld() {
   ctx.fillStyle = "#cfe0cf"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const camY = game.camera.y;
   drawBackground(camX, camY);
+  drawChariot();
   ctx.save();
   ctx.translate(0, -camY + (shake ? (Math.random() - 0.5) * shake * 0.6 : 0));
 
@@ -754,7 +759,11 @@ function drawWorld() {
     if (x > -80 && x < VIEW_W + 80) drawSprite("sign", x, s.y + 5, 74);
   }
   for (const hz of L.hazards) if (hz.kind === "water") drawHazard(hz, camX);
-  for (const plat of L.platforms) if ((plat.type !== "ground" || plat.beam) && !(plat.after && !L.boss.bowed)) drawPlatform(plat, camX);
+  for (const plat of L.platforms) if ((plat.type !== "ground" || plat.beam) && !(plat.after && !L.boss.bowed)) {
+    ctx.globalAlpha = platAlpha(plat);
+    if (ctx.globalAlpha > 0.01) drawPlatform(plat, camX);
+    ctx.globalAlpha = 1;
+  }
   for (const plat of L.platforms) if (plat.type === "ground" && !plat.beam) drawPlatform(plat, camX);
   for (const hz of L.hazards) if (hz.kind !== "water") drawHazard(hz, camX);
   for (const v of L.vines) drawVine(v, camX);

@@ -7,7 +7,7 @@ glows like the sun, and nobody has told him how far away it is.
 
 ![The langur elder guards the temple door](docs/preview.jpg)
 
-Worlds 1 to 5 are complete: five levels, a boss and a closing cutscene each. The story for all six
+All six worlds are complete: five levels, a boss and a closing cutscene each. The story for all six
 worlds is in [docs/STORY.md](docs/STORY.md); wanted work is in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
@@ -73,6 +73,18 @@ at zero the petals start to fall. `E` gives some away to wake whatever is beside
 | 4. Carrying Water | No dash. Mend all nineteen pots with `E` |
 | 5. The Mirror Pool | No gada. Then his own reflection |
 
+## World 6: The Sun's School
+
+The screen scrolls right to left: he runs backwards, facing his teacher.
+
+| Level | What changes |
+|---|---|
+| 1. First Light | Each path is shown once, then has to be remembered |
+| 2. Mid-Morning | Pages that open and close with the chant |
+| 3. Noon | Short, shafts of heat, no shrines |
+| 4. The Long Afternoon | Carry Kurma the tortoise to the evening |
+| 5. Evening | All of it, then Surya's five questions |
+
 Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
 ## Controls
@@ -112,6 +124,7 @@ best; portrait shows a gentle rotate hint and still plays.
 - **Rahu** is smoke until he bites the sun. Hit him while he chews, or bat his embers back.
 - **The Stillness** cannot be hit. Fill up at a bowl, dash in close, and give it your breath four times.
 - **Airavata** takes no petals. Leap his charge, then push him while he teeters on the edge, three times.
+- **Surya's examination** asks five questions, one from each world. The answer is what that world taught you.
 - **The boy in the pool** throws every movement back at you. Let go of the controls. When he bluffs, do not flinch.
 - **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
 
@@ -124,6 +137,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/world3.js` | World 3: levels and the Stillness |
 | `src/world4.js` | World 4: levels and Airavata |
 | `src/world5.js` | World 5: levels and the reflection |
+| `src/world6.js` | World 6: levels and Surya's examination |
 | `src/mechanics.js` | What later worlds add: geese, lightning, breath, the wave, water, gears, glaze, new foes |
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
@@ -184,7 +198,9 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `forge` | The Maker's Forge, The Rainbow Gate | Anvils in time |
 | `sumo` | Airavata | A very large animal trying to dance |
 | `ashram` | The Quiet Ashram | Tiptoe pizzicato that keeps breaking into a run |
-| `walk` | The Long Walk Back, Carrying Water | Desh, evening |
+| `walk` | The Long Walk Back, Carrying Water, The Long Afternoon | Desh, evening |
+| `school` | First Light, Mid-Morning, Evening | A class chanting at a run |
+| `exam` | Surya's examination | The Maruti motif, in full at last |
 | `story` | Cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.

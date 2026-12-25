@@ -1,7 +1,7 @@
 # Baby Hanuman: the whole story
 
 Six worlds, five levels each, one cutscene at the end of every world.
-Worlds 1 to 5 are built and playable. World 6 is the plan.
+All six worlds are built and playable.
 
 ## The idea in one paragraph
 
@@ -223,7 +223,7 @@ the water goes still.
 
 ---
 
-## World 6: The Sun's School, the backward flight
+## World 6: The Sun's School, the backward flight  (playable)
 
 He goes back to the sun, this time to ask. Surya cannot stop his chariot for one
 pupil, so the pupil must keep up, facing his teacher, moving backwards across the
@@ -279,4 +279,4 @@ world, and the answer is always the thing that world taught.
 3. World 3. *Done.*
 4. World 4. *Done.*
 5. World 5. *Done.*
-6. World 6.
+6. World 6. *Done.*

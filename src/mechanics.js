@@ -61,6 +61,46 @@ function greatSwing(p, hb) {
   }
 }
 
+/* --------------------------------------------------------------- the lessons */
+const CHANT = 2.4;                                 // seconds for one line, both halves
+/* Seconds this page stays open; 0 or less while it is shut. */
+const beatLeft = p => 1.4 - (((game.time - p.half * CHANT / 2) % CHANT) + CHANT) % CHANT;
+function platAlpha(plat) {
+  if (plat.type === "beat") {
+    const left = beatLeft(plat);
+    return left <= 0 ? 0.14 : left < 0.4 ? 0.55 + 0.4 * Math.sin(left * 40) : 1;
+  }
+  if (!plat.ghost) return 1;
+  const p = game.player, near = clamp(1 - Math.hypot(plat.x + plat.w / 2 - p.x - 18, plat.y - p.y - 54) / 210, 0, 1);
+  return Math.max(clamp((3.2 - plat.seen) / 0.7, 0, 1), near * 0.3, p.groundPlat === plat ? 0.8 : 0);
+}
+function updateLessons(dt) {
+  const L = game.level, on = Math.floor(game.time / (CHANT / 2));
+  if (L.platforms.some(f => f.type === "beat") && on !== Math.floor((game.time - dt) / (CHANT / 2))) AudioSys.play("chant", 0.55, on % 2 ? 1.12 : 1);
+  const again = game.petalsLost !== L.lostSeen;    // he slipped: show it once more
+  L.lostSeen = game.petalsLost;
+  for (const f of L.platforms) if (f.ghost) {
+    if (again) f.seen = 0;
+    if (f.x + f.w > game.camera.x + 30 && f.x < game.camera.x + VIEW_W - 30) f.seen += dt;
+  }
+}
+/* Kurma sits where he is put, and is found at the last shrine if he is dropped. */
+function updateTortoise(b, dt) {
+  const L = game.level, p = game.player;
+  b.vy = Math.min(b.vy + GRAV * 0.9 * dt, 800); b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 3 * dt;
+  b.state = "idle";
+  for (const f of solidPlatforms()) {
+    if (b.x > f.x - 6 && b.x < f.x + f.w + 6 && b.y + b.r >= f.y && b.y + b.r <= f.y + 30 && b.vy >= 0) {
+      if (b.vy > 200) AudioSys.play("land", 1, 0.8, b.x);
+      b.y = f.y - b.r; b.vy = 0; b.vx = 0;
+    }
+  }
+  if (b.y > VIEW_H + 80 || L.hazards.some(h => b.x > h.x && b.x < h.x + h.w && b.y + b.r > h.y + 6) || Math.abs(b.x - p.x) > 1300) {
+    b.x = game.checkpoint.x + 60 * L.dir; b.y = game.checkpoint.y - 90; b.vx = b.vy = 0;
+    showHint("Kurma is back at the shrine. He was not worried.", 2.4);
+  }
+}
+
 /* ------------------------------------------------------------------ mischief */
 function breakPots(hb) {
   const L = game.level;
@@ -167,12 +207,14 @@ function updateBreath(dt) {
 
 /* ------------------------------------------------------- lightning and dark */
 const WARN = 1.0, STRIKE = 0.22;                   // seconds
-const boltTime = b => (game.time + b.phase) % b.every - (b.every - STRIKE);   // 0 and up: striking; -1 to 0: warning
+const strikeLen = () => game.level.heat ? 0.75 : STRIKE;                     // noon light lingers
+const boltTime = b => (game.time + b.phase) % b.every - (b.every - strikeLen());   // 0 and up: striking; -1 to 0: warning
 function updateMechanics(dt) {
   const L = game.level, p = game.player;
   for (const b of L.bolts) {
     const on = boltTime(b) >= 0;
-    if (on && !b.on) {
+    if (on && !b.on && L.heat) AudioSys.play("whoomp", clamp(1.1 - Math.abs(b.x - p.x) / 600, 0, 1), 1.4, b.x);
+    else if (on && !b.on) {
       const near = clamp(1.2 - Math.abs(b.x - p.x) / 700, 0, 1);
       if (near > 0) { AudioSys.play("thunder", near, 1, b.x); game.shake = Math.max(game.shake, 5 * near); }
       burst(b.x, b.y1, 12, "#fff3b0", 240, 4, 500);
@@ -202,6 +244,7 @@ function updateMechanics(dt) {
     showHint("Every lamp is lit. The door opens.", 2.4);
   }
   if (p.dashTimer > 0 && L.pots.length) breakPots(p);
+  if (L.backward) updateLessons(dt);
   if (L.breath) { updateBreath(dt); if (game.state !== "playing") return; }
   if (L.chase) { updateChase(L.chase, dt); if (game.state !== "playing") return; }
   let dark = L.boss && L.boss.dims ? 1 : L.breath && p.prana <= 0 ? 0.55 : 0;
@@ -235,6 +278,14 @@ function updateChase(c, dt) {
 }
 
 /* ----------------------------------------------------------------- drawing */
+/* The teacher, always just behind. */
+function drawChariot() {
+  const L = game.level;
+  if (!L.backward || L.tortoise || (L.boss && game.player.x < L.arena.x1 + 500)) return;
+  const y = 262 + Math.sin(ambientTime * 1.1) * 9, x = VIEW_W - 150 + Math.sin(ambientTime * 0.6) * 14;
+  glow(x + 60, y - 70, 170, "255, 222, 130", 0.75);
+  drawSprite("chariot", x, y, 142, true, 0.94);
+}
 /* Ground from a one-storey painting: the strip on top, plain earth below. */
 function drawSkinGround(plat, camX) {
   // painting, surface row, earth colours, then the part of the painting that repeats
@@ -414,7 +465,7 @@ function drawSleeper(s, camX) {
     ctx.beginPath(); ctx.moveTo(x - 62, s.y + 3); ctx.lineTo(x - 62, s.y - 34); ctx.stroke();
     if (!s.awake) { ctx.lineWidth = 2.5; ctx.strokeStyle = "#d8b878"; ctx.beginPath(); ctx.moveTo(x - 62, s.y - 28); ctx.quadraticCurveTo(x - 46, s.y - 8, x - 26, s.y - 44); ctx.stroke(); }
   }
-  if (s.kind === "deer") {
+  if (s.kind === "deer" || s.kind === "tired") {
     const hop = s.awake ? Math.max(0, Math.sin(Math.min(since, 1.4) / 0.7 * Math.PI)) * 34 * (since < 1.4) : 0;
     const breath = s.awake ? 1 + Math.sin(ambientTime * 3) * 0.02 : 1;
     ctx.save(); ctx.translate(x, s.y + 5 - hop); ctx.scale(1, breath);
@@ -587,6 +638,14 @@ function drawMechanics(camX) {
       ctx.fillStyle = g; ctx.fillRect(x - b.w / 2, top, b.w, b.y1 - top);
       ctx.strokeStyle = `rgba(255, 246, 190, ${0.5 + 0.5 * Math.abs(Math.sin(t * 16))})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(x, b.y1, b.w / 2 * (1.5 - 0.5 * k), 7, 0, 0, TAU); ctx.stroke();
+    } else if (game.level.heat) {                  // a shaft of noon
+      const k = Math.sin(clamp(t / strikeLen(), 0, 1) * Math.PI) ** 0.4;
+      for (const [w, c] of [[1.5, "255, 170, 60"], [1, "255, 226, 140"], [0.5, "255, 255, 240"]]) {
+        const g = ctx.createLinearGradient(x - b.w * w / 2, 0, x + b.w * w / 2, 0);
+        g.addColorStop(0, `rgba(${c}, 0)`); g.addColorStop(0.3, `rgba(${c}, ${0.7 * k})`); g.addColorStop(0.7, `rgba(${c}, ${0.7 * k})`); g.addColorStop(1, `rgba(${c}, 0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - b.w * w / 2, top, b.w * w, b.y1 - top);
+      }
+      glow(x, b.y1 - 6, 110, "255, 214, 110", 0.9 * k);
     } else {
       glow(x, b.y1 - 10, 150, "255, 250, 210", 0.9);
       ctx.lineJoin = "round"; ctx.lineCap = "round";

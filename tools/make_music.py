@@ -576,6 +576,55 @@ def walk():
     return q.render(4.0, 2800), -19.5
 
 
+def school():
+    """The sun's school: a class chanting at a run. One bar is one line of the chant (2.4 s)."""
+    q = Song(0.30, 8, 24, 51)
+    q.drone(0.08, 4)
+    prog = ["S G P", "S G P", "P, R D", "P, R D", "M, D, S", "S G P", "P, R D", "S P S'"] * 3
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {a}1 {d}1 {b}1 {d}1", harp, 0, 0.19, 0.3, 0.3)
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}2 {r}1 {r}1 {r}2 {r}2", bass, -1, 0.36, 0, 0.1)
+    q.pads(4, prog[4:], vel=0.2, attack=0.4, bright=1500)
+    VERSE = "S1 G1 P2 S'2 -2 | D1 S'1 P2 G2 -2 | R1 P1 D2 R'2 -2 | P1 D1 P1 R1 D2 -2 | M1 D1 S'2 D2 -2 | P1 G1 P1 S'1 G'2 -2 | R'1 D1 P2 R2 -2 | S1 G1 P1 D1 S'2 -2"
+    q.breath(0, VERSE, vel=0.36)
+    q.notes(8, VERSE, sant, 0, 0.26, 0.2, 0.3)
+    q.breath(8, "-6 S'1 S'1 | -6 G1 G1 | -6 R'1 R'1 | -6 D1 D1 | -6 D1 D1 | -6 G'1 G'1 | -6 R1 R1 | -6 S'1 S'1", s.shehnai, 0, 0.14, -0.35, 0.4)
+    q.breath(16, VERSE, vel=0.44)
+    q.notes(16, VERSE, glock, 0, 0.05, 0.35, 0.5)
+    q.beat(range(2, 24), "D.n.D.nk", tab, 0.32, 0.1, 0.18)
+    q.beat(range(8, 24), "xxxxxxxx", shake, 0.09, -0.45, 0.08)
+    q.beat(range(4, 24), "o...o...", cym, 0.05, 0.4, 0.4)
+    return q.render(2.6, 3500), -18.6
+
+
+def exam():
+    """The examination: the Maruti motif at last in full, grown up, with everybody playing."""
+    q = Song(0.24, 8, 30, 52)
+    q.drone(0.08, 4)
+    prog = (["S G P", "S G P", "M, D, S", "P, N, R", "S G P", "M, D, S", "P, N, R", "S P S'"] * 4)[:30]
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}2 -1 {r}1 {r}2 {r}2", bass, -1, 0.40, 0, 0.1)
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {d}1 {b}1 {d}1 {b}1", harp, 0, 0.2, 0.3, 0.3)
+    q.pads(2, prog[2:], vel=0.25, attack=0.4, bright=1700)
+    MOTIF = "S1 G1 P2 S'4 | S'1 N1 D1 P1 G2 -2 | M1 D1 S'2 D2 M2 | P2 N1 R'1 P4 | S1 G1 P2 S'2 G'2 | R'1 S'1 D2 M2 D2 | N1 R'1 G'1 R'1 N2 P2 | S'6 -2"
+    q.breath(2, " | ".join(MOTIF.split(" | ")[:4]), vel=0.38)
+    q.breath(6, MOTIF, vel=0.42)
+    q.notes(14, MOTIF, sant, 0, 0.27, 0.2, 0.3)
+    q.breath(14, MOTIF, s.shehnai, 0, 0.18, -0.2, 0.35)
+    q.breath(22, MOTIF, vel=0.46)
+    q.notes(22, MOTIF, sitar, 0, 0.22, 0.25, 0.25)
+    q.notes(22, MOTIF, glock, 0, 0.05, 0.4, 0.5)
+    q.beat(range(2, 30), "O..xO.x.", dhol, 0.26, 0, 0.2)
+    q.beat(range(6, 30), "D.nkn.nk", tab, 0.24, 0.2, 0.15)
+    q.beat(range(14, 30), "..o...o.", claps, 0.13, -0.25, 0.25)
+    q.beat(range(6, 30, 4), "o.......", cym, 0.08, 0.4, 0.5)
+    return q.render(2.4, 3500), -18
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -684,7 +733,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
-           river, lamps, forge, sumo, ashram, walk,
+           river, lamps, forge, sumo, ashram, walk, school, exam,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 
