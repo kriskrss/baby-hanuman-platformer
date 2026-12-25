@@ -226,13 +226,12 @@ BOSSES.reflection = {
 
 addWorld({
   place: "The Hermits' Grove", story: "world5", done: "Until someone reminds you",
-  blurb: "He has every power there is and is five years old. He does not mean any harm. The hermits had, until this morning, nineteen water pots.",
   art: ["pot", "pot-broken", "goat", "hut", "sage", "bridge", "straw", "yoke", "flood"],
   levels: [
-    { name: "The Quiet Ashram", build: quietAshram, music: "ashram", amb: "amb-jungle" },
-    { name: "The Broken Dam", build: brokenDam, music: "storm", amb: "amb-lake" },
-    { name: "The Long Walk Back", build: longWalkBack, music: "walk", amb: "amb-jungle" },
-    { name: "Carrying Water", build: carryingWater, music: "walk", amb: "amb-jungle" },
-    { name: "The Mirror Pool", build: mirrorPool, music: "stars", boss: "hush", amb: "amb-lake", echo: 0.2 },
+    { name: "The Quiet Ashram", pic: "sage", on: "ashram", build: quietAshram, music: "ashram", amb: "amb-jungle" },
+    { name: "The Broken Dam", pic: "flood", on: "ghats", build: brokenDam, music: "storm", amb: "amb-lake" },
+    { name: "The Long Walk Back", pic: "goat", on: "ashram", build: longWalkBack, music: "walk", amb: "amb-jungle" },
+    { name: "Carrying Water", pic: "pot", on: "ghats", build: carryingWater, music: "walk", amb: "amb-jungle" },
+    { name: "The Mirror Pool", pic: "hanuman-idle", on: "moon", build: mirrorPool, music: "stars", boss: "hush", amb: "amb-lake", echo: 0.2 },
   ],
 });

@@ -218,13 +218,12 @@ BOSSES.stillness = {
 
 addWorld({
   place: "The Breathless World", story: "world3", done: "And the wind let go",
-  blurb: "The sky went white, and then it went quiet. Vayu has carried his son into a cave and taken every breath in the world with him.",
   art: ["still-ground", "leaf", "glass", "still-hut", "bowl", "deer", "drum", "stillness", "wave"],
   levels: [
-    { name: "The Cave Mouth", build: caveMouth, music: "still", amb: null, echo: 0.3 },
-    { name: "Leaves That Do Not Fall", build: stillLeaves, music: "still", amb: null, echo: 0.3 },
-    { name: "The Hushed Village", build: hushedVillage, music: "still", amb: null, echo: 0.2 },
-    { name: "The Still Sea", build: stillSea, music: "still", amb: null, echo: 0.15 },
-    { name: "The Bottom of the Breath", build: bottomOfTheBreath, music: "still", boss: "hush", amb: null, echo: 0.45 },
+    { name: "The Cave Mouth", pic: "bowl", on: "breath", build: caveMouth, music: "still", amb: null, echo: 0.3 },
+    { name: "Leaves That Do Not Fall", pic: "deer", on: "still", build: stillLeaves, music: "still", amb: null, echo: 0.3 },
+    { name: "The Hushed Village", pic: "still-hut", on: "still", build: hushedVillage, music: "still", amb: null, echo: 0.2 },
+    { name: "The Still Sea", pic: "wave", on: "sea", build: stillSea, music: "still", amb: null, echo: 0.15 },
+    { name: "The Bottom of the Breath", pic: "stillness", on: "breath", build: bottomOfTheBreath, music: "still", boss: "hush", amb: null, echo: 0.45 },
   ],
 });

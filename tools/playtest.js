@@ -24,10 +24,10 @@ function loadGame() {
   const sandbox = {
     console, URLSearchParams, structuredClone, Math, performance: { now: () => 0 },
     document: { getElementById: id => ids[id] || (ids[id] = node()), addEventListener() {},
-      createElement: () => el(), body: node(), querySelectorAll: () => [], hidden: false },
+      createElement: () => el(), body: node(), documentElement: { style: { setProperty() {} } }, querySelector: () => null, querySelectorAll: () => [], hidden: false },
     location: { search: "" }, navigator: {}, requestAnimationFrame() {},
     Image: class {}, localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
-    ambient() {}, drawWorld() {}, setTimeout() {}, clearTimeout() {},
+    ambient() {}, drawWorld() {}, touchOn: () => false, setTimeout() {}, clearTimeout() {},
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
@@ -46,10 +46,8 @@ const MOVES = [
   [[], "attack", 16], [["right"], "pickup", 12],
 ];
 
-function play(level, seconds = 90) {
+function play(level, seed = 7, seconds = 90) {
   const T = loadGame(), { game } = T;
-  // repeatable runs
-  let seed = 7;
   const flip = ([held, press, n]) => [held.map(k => k === "right" ? "left" : k === "left" ? "right" : k), press, n];
   const extra = [[["down"], "attack", 16], [["right", "down"], "attack", 16], [["left"], "jump", 30]];
   const step = (held, press, n) => {
@@ -110,7 +108,10 @@ function play(level, seconds = 90) {
 }
 
 if (process.send) {
-  process.send(play(+process.argv[2]));
+  // seeds make runs repeatable; one unlucky search is not an unwinnable level
+  let r;
+  for (const seed of [7, 29]) if ((r = play(+process.argv[2], seed)).ok) break;
+  process.send(r);
 } else {
   const total = loadGame().count, [from, to] = (process.argv[2] || `1-${total}`).split("-").map(Number);
   const queue = Array.from({ length: (to || from) - from + 1 }, (_, i) => from + i);

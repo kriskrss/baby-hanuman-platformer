@@ -251,13 +251,12 @@ BOSSES.rahu = {
 
 addWorld({
   place: "The Sky Road", story: "world2", done: "Then the sky went white",
-  blurb: "He leaned on the wind, and the wind held. Now there is no ground at all, only cloud and geese and stars, and the sun is getting bigger.",
   art: ["cloudbank", "cloud", "wisp", "star", "kite", "stormcloud", "goose-up", "goose-down", "imp", "rahu", "ember"],
   levels: [
-    { name: "Above the Mist", build: aboveTheMist, music: "sky", amb: "amb-wind" },
-    { name: "The Goose Road", build: gooseRoad, music: "sky", amb: "amb-wind" },
-    { name: "Monsoon Wall", build: monsoonWall, music: "storm", amb: "amb-rain" },
-    { name: "The Star Fields", build: starFields, music: "stars", amb: null, echo: 0.25 },
-    { name: "The Shadow", build: theShadow, music: "storm", amb: "amb-wind" },
+    { name: "Above the Mist", pic: "cloud", on: "clouds", build: aboveTheMist, music: "sky", amb: "amb-wind" },
+    { name: "The Goose Road", pic: "goose-up", on: "clouds", build: gooseRoad, music: "sky", amb: "amb-wind" },
+    { name: "Monsoon Wall", pic: "imp", on: "storm", build: monsoonWall, music: "storm", amb: "amb-rain" },
+    { name: "The Star Fields", pic: "star", on: "stars", build: starFields, music: "stars", amb: null, echo: 0.25 },
+    { name: "The Shadow", pic: "rahu", on: "sun", build: theShadow, music: "storm", amb: "amb-wind" },
   ],
 });

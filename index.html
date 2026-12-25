@@ -14,31 +14,18 @@
     <canvas id="game" width="960" height="540" aria-label="Baby Hanuman platformer game"></canvas>
 
     <div id="title" class="overlay">
-      <div class="card">
-        <div class="words">
-          <p class="kicker" id="place"></p>
-          <h1>Baby Hanuman</h1>
-          <p class="story" id="blurb"></p>
-          <div class="row">
-            <button id="startBtn" class="go" type="button">Begin the leap</button>
-            <button id="endingBtn" class="plain" type="button" hidden>Watch the story</button>
-          </div>
-          <div id="worlds" aria-label="Worlds"></div>
-          <div id="levels" aria-label="Levels"></div>
-          <dl class="keys">
-            <div><dt>A D</dt><dd>run</dd></div>
-            <div><dt>Space</dt><dd>leap</dd></div>
-            <div><dt>J</dt><dd>gada</dd></div>
-            <div><dt>Shift</dt><dd>tail-dash</dd></div>
-            <div><dt>E</dt><dd>lift</dd></div>
-            <div><dt>F</dt><dd>heal</dd></div>
-            <div><dt>P</dt><dd>pause</dd></div>
-            <div><dt>M</dt><dd>mute</dd></div>
-          </dl>
-          <p class="hint">Touch and game controllers work too.</p>
-        </div>
-        <img class="hero" src="assets/sprites/hanuman-jump.webp" alt="Baby Hanuman mid-leap, gada in hand">
+      <h1>Baby Hanuman</h1>
+      <div id="worlds" role="group" aria-label="World">
+        <button id="prevWorld" class="turn" type="button" aria-label="World before"></button>
+        <div><p id="place" aria-live="polite"></p><p id="dots" aria-hidden="true"></p></div>
+        <button id="nextWorld" class="turn" type="button" aria-label="Next world"></button>
       </div>
+      <div class="row">
+        <button id="startBtn" class="go" type="button"><i class="play"></i>Play</button>
+        <button id="endingBtn" type="button" aria-label="Watch the film of this world" hidden><i class="play"></i></button>
+      </div>
+      <img class="hero" src="assets/sprites/hanuman-jump.webp" alt="">
+      <div id="levels" aria-label="Levels"></div>
     </div>
 
     <div id="win" class="overlay hidden">
@@ -64,6 +51,17 @@
           <button id="restartBtn" class="plain" type="button">Restart level</button>
           <button id="mapBtn" class="plain" type="button">All levels</button>
         </div>
+        <dl class="keys">
+          <div><dt>A D</dt><dd>run</dd></div>
+          <div><dt>Space</dt><dd>leap</dd></div>
+          <div><dt>J</dt><dd>gada</dd></div>
+          <div><dt>W + J</dt><dd>whirl</dd></div>
+          <div><dt>Shift</dt><dd>tail-dash</dd></div>
+          <div><dt>E</dt><dd>lift</dd></div>
+          <div><dt>F</dt><dd>heal</dd></div>
+          <div><dt>P</dt><dd>pause</dd></div>
+          <div><dt>M</dt><dd>mute</dd></div>
+        </dl>
       </div>
     </div>
 
@@ -73,8 +71,6 @@
       <div id="storyText"><b id="storyWho"></b><p id="storyLine" aria-live="polite"></p></div>
       <button id="skipBtn" class="plain" type="button">Skip</button>
     </div>
-
-    <div id="rotateHint">Rotate your phone sideways for the full jungle</div>
 
     <div id="touch" aria-hidden="true">
       <div id="joyZone">
@@ -90,6 +86,7 @@
       <button data-key="pause" id="touchPause" type="button" aria-label="Pause">&#10073;&#10073;</button>
     </div>
   </div>
+  <div id="rotateHint">Turn your phone sideways</div>
 </main>
 <script src="src/level.js"></script>
 <script src="src/world2.js"></script>

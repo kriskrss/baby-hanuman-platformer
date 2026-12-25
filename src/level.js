@@ -133,6 +133,8 @@ function firstLeap() {
         touch: "Slide the left stick to run. Hold Jump to leap higher!" },
       { x: 640, y: 468, text: "J swings the gada. Shift is a tail-dash, and nothing can touch you mid-dash.",
         touch: "Gada to bonk. Dash slips you past danger, nothing can touch you mid-dash." },
+      { x: 860, y: 468, text: "Bees overhead? Hold W and press J: the gada whirls all the way round.",
+        touch: "Bees overhead? Push the stick up and swing: the gada whirls all the way round." },
       { x: 1080, y: 468, text: "Thorns below, crumbling stone above. Keep moving, little one." },
       { x: 1600, y: 468, text: "A cobra spits ahead. Swing the gada at the venom to send it back!" },
       { x: 2262, y: 468, text: "A diya shrine. Its light remembers you. F heals a petal with prana.",
@@ -271,12 +273,11 @@ function eldersCourt() {
 
 addWorld({
   place: "Kishkindha", story: "world1", done: "Next, the sky",
-  blurb: "Little Hanuman has spotted a mango glowing like the sun, far beyond the thorn hollow, the lake and the oldest tree in the world.",
   levels: [
-    { name: "The First Leap", build: firstLeap, music: "leap", amb: "amb-jungle", echo: 0.05 },
-    { name: "Lotus Lake", build: lotusLake, music: "lake", amb: "amb-lake" },
-    { name: "The Great Banyan", build: greatBanyan, music: "banyan", amb: "amb-wind" },
-    { name: "The Sunken Temple", build: sunkenTemple, music: "temple", amb: "amb-cave", echo: 0.42 },
-    { name: "The Elder's Court", build: eldersCourt, music: "court", amb: "amb-jungle", echo: 0.12 },
+    { name: "The First Leap", pic: "bee", on: "dawn-hills", build: firstLeap, music: "leap", amb: "amb-jungle", echo: 0.05 },
+    { name: "Lotus Lake", pic: "lotus", on: "lotus-lake", build: lotusLake, music: "lake", amb: "amb-lake" },
+    { name: "The Great Banyan", pic: "banyan", on: "dawn-hills", build: greatBanyan, music: "banyan", amb: "amb-wind" },
+    { name: "The Sunken Temple", pic: "temple-door", on: "sunken-hall", build: sunkenTemple, music: "temple", amb: "amb-cave", echo: 0.42 },
+    { name: "The Elder's Court", pic: "langur", on: "golden-temples", build: eldersCourt, music: "court", amb: "amb-jungle", echo: 0.12 },
   ],
 });

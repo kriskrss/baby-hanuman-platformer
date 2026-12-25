@@ -234,13 +234,12 @@ BOSSES.airavata = {
 
 addWorld({
   place: "The Hall of Boons", story: "world4", done: "Everything!",
-  blurb: "The gods owe the wind an apology, and they give it to his son. Seven presents, one small boy, and nobody has told him to be careful.",
   art: ["marble-floor", "marble", "gear", "gold", "clockbird", "guard", "lampstand", "airavata", "airavata-charge", "cloudbank", "cloud", "wisp", "goose-up", "goose-down", "imp"],
   levels: [
-    { name: "The River Court", build: riverCourt, music: "river", amb: "amb-lake" },
-    { name: "The House of Lamps", build: houseOfLamps, music: "lamps", amb: null, echo: 0.35 },
-    { name: "The Maker's Forge", build: makersForge, music: "forge", amb: null, echo: 0.12 },
-    { name: "The Treasury", build: treasury, music: "river", amb: null, echo: 0.22 },
-    { name: "The Rainbow Gate", build: rainbowGate, music: "forge", boss: "sumo", amb: "amb-wind" },
+    { name: "The River Court", pic: "tortoise", on: "river", build: riverCourt, music: "river", amb: "amb-lake" },
+    { name: "The House of Lamps", pic: "lampstand", on: "lamps", build: houseOfLamps, music: "lamps", amb: null, echo: 0.35 },
+    { name: "The Maker's Forge", pic: "gear", on: "forge", build: makersForge, music: "forge", amb: null, echo: 0.12 },
+    { name: "The Treasury", pic: "gold", on: "lamps", build: treasury, music: "river", amb: null, echo: 0.22 },
+    { name: "The Rainbow Gate", pic: "guard", on: "rainbow", build: rainbowGate, music: "forge", boss: "sumo", amb: "amb-wind" },
   ],
 });

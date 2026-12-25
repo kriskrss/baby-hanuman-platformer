@@ -4,7 +4,7 @@
    that is drawn, audio.js everything that is heard. Vanilla JS + canvas, no build step. */
 
 /* ------------------------------------------------------------------- input */
-const keys = { left: false, right: false, down: false, jump: false };
+const keys = { left: false, right: false, up: false, down: false, jump: false };
 const pressed = new Set();
 const heldBy = { keyboard: new Set(), touch: new Set(), gamepad: new Set() };
 function refreshKeys() {
@@ -31,6 +31,7 @@ const KEYMAP = {
   ShiftLeft: "dash", ShiftRight: "dash", KeyK: "dash",
   KeyE: "pickup", KeyF: "heal", KeyP: "pause", KeyR: "restart", KeyM: "mute",
 };
+const LOOK_UP = new Set(["ArrowUp", "KeyW"]);       // these leap, and also aim the gada up
 window.addEventListener("keydown", e => {
   const action = KEYMAP[e.code];
   if (!action || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -38,10 +39,12 @@ window.addEventListener("keydown", e => {
   if (e.target instanceof HTMLButtonElement && e.code === "Space") return;
   e.preventDefault();
   AudioSys.init();
+  if (LOOK_UP.has(e.code)) heldBy.keyboard.add("up");
   if (!e.repeat) pressAction(action, "keyboard");
 });
 window.addEventListener("keyup", e => {
   const action = KEYMAP[e.code];
+  if (LOOK_UP.has(e.code)) heldBy.keyboard.delete("up");
   if (action) releaseAction(action, "keyboard");
 });
 
@@ -77,7 +80,7 @@ function newPlayer(x, y) {
     x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: 1,
     hp: 5, maxHp: 5, prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
-    wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false,
+    wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false, attackUp: false,
     iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
     hurtTimer: 0, landTimer: 0, attackPose: 0, sit: false,
@@ -120,47 +123,51 @@ function showTitle() {
 /* The title screen is about one world at a time. */
 function showWorld(w) {
   game.world = w;
-  const world = WORLDS[w], tabs = document.getElementById("worlds");
+  const world = WORLDS[w], get = id => document.getElementById(id);
   game.index = clamp(save.unlocked, world.first, world.first + world.levels.length - 1);
   resetGame();
-  document.getElementById("place").textContent = `World ${w + 1}: ${world.place}`;
-  document.getElementById("blurb").textContent = world.blurb;
-  tabs.textContent = "";
-  WORLDS.forEach((q, i) => {
-    const b = document.createElement("button"), locked = q.first > save.unlocked;
-    b.type = "button"; b.disabled = locked;
-    b.textContent = locked ? `World ${i + 1}, locked` : q.place;
-    b.setAttribute("aria-pressed", String(i === w));
-    b.addEventListener("click", () => { showWorld(i); });
-    tabs.append(b);
-  });
+  get("place").textContent = world.place;
+  get("dots").innerHTML = WORLDS.map((q, i) =>
+    `<i class="${i === w ? "here" : q.first > save.unlocked ? "locked" : ""}"></i>`).join("");
+  get("prevWorld").disabled = !canShow(w - 1);
+  get("nextWorld").disabled = !canShow(w + 1);
   fillLevelList();
+}
+const canShow = w => WORLDS[w] !== undefined && WORLDS[w].first <= save.unlocked;
+function turnWorld(by) {
+  if (!canShow(game.world + by)) return;
+  AudioSys.play("ui-move");
+  showWorld(game.world + by);
 }
 /* The level the big button starts. */
 const nextUp = () => {
   const w = WORLDS[game.world];
   return clamp(save.unlocked, w.first, w.first + w.levels.length - 1);
 };
-/* One button per level; locked until the one before is finished. */
+/* A trail of pictures, one per level. Only the next one to play shows its name. */
 function fillLevelList() {
-  const list = document.getElementById("levels");
+  const list = document.getElementById("levels"), world = WORLDS[game.world], up = nextUp();
   list.textContent = "";
-  const world = WORLDS[game.world];
   world.levels.forEach((lv, n) => {
-    const i = world.first + n;
-    const b = document.createElement("button"), best = save.best[i];
+    const i = world.first + n, best = save.best[i], locked = i > save.unlocked;
+    const b = document.createElement("button");
     b.type = "button";
-    b.disabled = i > save.unlocked;
-    b.innerHTML = `<b>${n + 1}</b><span>${lv.name}</span><small></small>`;
-    b.querySelector("small").textContent = best ? `${clock(best.time)}, ${best.mangoes} mangoes`
-      : b.disabled ? "Locked" : "Not finished yet";
+    b.disabled = locked;
+    b.className = locked ? "locked" : i < save.unlocked ? "done" : "";
+    if (i === up) b.classList.add("up");
+    b.innerHTML = `<span class="pic" style="background-image:url(assets/backgrounds/${lv.on}.webp)">` +
+      `<img src="assets/sprites/${lv.pic}.webp" alt=""></span><small></small>`;
+    const note = b.querySelector("small");
+    if (i === up) note.textContent = lv.name;
+    else if (best) note.innerHTML = `<img src="assets/sprites/mango.webp" alt="">${Number(best.mangoes)}`;
+    b.title = lv.name;
+    b.setAttribute("aria-label", `Level ${n + 1}, ${lv.name}` + (locked ? ", locked"
+      : best ? `, best ${clock(best.time)} with ${best.mangoes} mangoes` : ""));
     b.addEventListener("click", () => startLevel(i));
     list.append(b);
   });
-  const done = save.unlocked >= world.first + world.levels.length;
-  document.getElementById("startBtn").textContent = save.unlocked === 0 ? "Begin the leap"
-    : done ? "Play the finale again" : `Go on to level ${LEVELS[nextUp()].n}`;
-  document.getElementById("endingBtn").hidden = !done;
+  document.getElementById("startBtn").setAttribute("aria-label", `Play level ${LEVELS[up].n}, ${LEVELS[up].name}`);
+  document.getElementById("endingBtn").hidden = save.unlocked < world.first + world.levels.length;
 }
 
 function finishLevel() {
@@ -212,7 +219,7 @@ function handleGlobalKey(action) {
   } else if (action === "restart" && (game.state === "playing" || game.state === "paused")) restartLevel();
 }
 for (const [id, act] of Object.entries({
-  startBtn: () => startLevel(nextUp()),
+  startBtn: () => startLevel(nextUp()), prevWorld: () => turnWorld(-1), nextWorld: () => turnWorld(1),
   endingBtn: () => {
     AudioSys.init();
     document.getElementById("title").classList.add("hidden");
@@ -222,6 +229,23 @@ for (const [id, act] of Object.entries({
   nextBtn: nextLevel, againBtn: restartLevel, resumeBtn: () => setPaused(false),
   restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.end(),
 })) document.getElementById(id).addEventListener("click", act);
+/* Swipe the title screen to turn to another world. */
+let swipeX = null;
+document.getElementById("title").addEventListener("pointerdown", e => { swipeX = e.clientX; });
+window.addEventListener("pointerup", e => {
+  const d = swipeX === null ? 0 : e.clientX - swipeX;
+  swipeX = null;
+  if (game.state === "title" && Math.abs(d) > 60) turnWorld(d < 0 ? 1 : -1);
+});
+/* Phone browsers can report 100dvh taller than what shows, so measure it. */
+function fitScreen() {
+  const v = window.visualViewport;
+  if (v && v.scale > 1.01) return;                // pinched in: leave the size alone
+  document.documentElement.style.setProperty("--screen", `${v ? v.height : window.innerHeight}px`);
+}
+fitScreen();
+window.addEventListener("resize", fitScreen);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", fitScreen);
 document.getElementById("story").addEventListener("click", e => {
   if (e.target.id !== "skipBtn") Story.next();
 });
@@ -543,7 +567,7 @@ function updatePlayer(dt) {
           b.state = "carried"; p.carrying = b;
           AudioSys.play("boulder-pickup");
           AudioSys.voice("v-lift");
-          showHint(L.tortoise ? "Kurma: \"Take your time.\"" : "Got it! J or E to throw the boulder.", 1.8);
+          showHint(L.tortoise ? "Kurma: \"Take your time.\"" : "Got it! " + (touchOn() || padActive ? "Swing" : "J or E") + " to throw the boulder.", 1.8);
           break;
         }
       }
@@ -562,23 +586,25 @@ function updatePlayer(dt) {
       p.attackTimer = 0.2; p.attackPose = 0.26; p.attackCd = 0.34;
       p.attackHit.clear();
       p.attackDown = keys.down && !p.grounded;
-      AudioSys.play("gada-swing");
+      p.attackUp = keys.up && !p.attackDown;
+      if (p.attackUp) { p.attackTimer = 0.3; p.attackPose = WHIRL; p.attackCd = 0.46; }
+      AudioSys.play("gada-swing", 1, p.attackUp ? 0.86 : 1);
       AudioSys.voice("v-swing", 0.5);
     }
   }
   if (p.attackTimer > 0) {
     p.attackTimer -= dt;
-    const hb = p.attackDown
+    const hb = p.attackUp ? { x: p.x + p.w / 2 - 88, y: p.y - 94, w: 176, h: 94 + p.h - 16 } : p.attackDown
       ? { x: p.x - 8, y: p.y + p.h - 6, w: p.w + 16, h: 52 }
       : { x: p.facing > 0 ? p.x + p.w - 6 : p.x - 56, y: p.y + 2, w: 62, h: 52 };
     if (L.great) greatSwing(p, hb);
     breakPots(hb);
     for (const e of L.enemies) {
-      if (!e.dead && !p.attackHit.has(e) && overlap(hb, e)) {
+      if (!e.dead && !p.attackHit.has(e) && overlap(hb, e) && (!p.attackUp || inWhirl(p, e))) {
         p.attackHit.add(e);
         damageEnemy(e, L.great ? 2 : 1, p.x + p.w / 2);
         if (p.attackDown) p.vy = -620;         // pogo bounce
-        else p.vx -= p.facing * 90;             // little recoil
+        else if (!p.attackUp) p.vx -= p.facing * 90;             // little recoil
       }
     }
     for (const pr of game.projectiles) {        // bat venom and mangoes back
@@ -705,7 +731,7 @@ function updatePlayer(dt) {
           v.angVel = clamp(p.vx / v.len, -1.6, 1.6) +
                      (p.vx >= 0 ? 0.35 : -0.35);
           AudioSys.play("vine");
-          showHint("Swing! Pump A / D, Space to let go.", 1.6);
+          showHint(touchOn() || padActive ? "Swing! Push left and right, jump to let go." : "Swing! Pump A / D, Space to let go.", 1.6);
           return;
         }
       }
@@ -854,6 +880,13 @@ function updateProjectiles(dt) {
     if (pr.y > VIEW_H + 60) pr.life = 0;
   }
   game.projectiles = game.projectiles.filter(pr => pr.life > 0);
+}
+
+/* Look up and swing: the gada goes once round his raised hands. */
+const WHIRL = 0.36;                                // seconds the pose lasts
+function inWhirl(p, e) {
+  const cx = p.x + p.w / 2, cy = p.y - 6;
+  return Math.hypot(clamp(cx, e.x, e.x + e.w) - cx, clamp(cy, e.y, e.y + e.h) - cy) < 90;
 }
 
 /* A well-timed gada swing sends a shot back to whoever threw it. */
@@ -1024,20 +1057,77 @@ function update(dt) {
 
 /* ----------------------------------------------------------------- gamepad */
 /* Standard mapping (Xbox / PlayStation / 8BitDo / Steam Controller when it
-   presents as a standard gamepad): stick + D-pad move, A/Cross jump,
-   X/Square gada (throw while carrying), B/Circle or RB dash,
-   Y/Triangle heal, LB/LT pick up boulder, Start pause. */
+   presents as a standard gamepad): stick + D-pad move and look up, A/Cross jump,
+   X/Square gada (throw while carrying), B/Circle or RB/RT dash, Y/Triangle heal,
+   LB/LT pick up boulder, Start pause. In the menus the stick moves a highlight,
+   A chooses, B goes back and LB/RB turn the worlds. */
 const padPrev = new Map();
-let padActive = false;
+let padActive = false, padUsed = 0, padPick = null;
+const connectedPads = () => navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : [];
+/* On: the on-screen buttons hide. */
+function usePad(on) {
+  if (on) padUsed = performance.now();
+  if (on === padActive) return;
+  padActive = on;
+  document.body.classList.toggle("gamepad-active", on);
+  if (!on) pickButton(null);
+}
+const padNames = pad => /playstation|dualsense|dualshock|054c|wireless controller/i.test(pad.id) && !/xbox/i.test(pad.id)
+  ? { jump: "\u2715", gada: "\u25a1", dash: "\u25cb", heal: "\u25b3", lift: "L1" }
+  : { jump: "A", gada: "X", dash: "B", heal: "Y", lift: "LB" };
+let padLabels = null;
 window.addEventListener("gamepadconnected", e => {
-  const id = e.gamepad.id.replace(/\s*\(.*\)\s*$/, "").slice(0, 42);
-  showHint(`Controller connected: ${id}`, 3.2);
+  usePad(true);
+  const n = padLabels = padNames(e.gamepad);
+  showHint(`${n.jump} leap, ${n.gada} gada, ${n.dash} dash, ${n.heal} heal, ${n.lift} lift`, 6);
 });
 window.addEventListener("gamepaddisconnected", () => {
-  heldBy.gamepad.clear(); refreshKeys();
-  document.body.classList.remove("gamepad-active");
+  if (connectedPads().length) return;
+  heldBy.gamepad.clear(); padPrev.clear(); refreshKeys();
+  const wasPlaying = padActive;
+  usePad(false);
+  if (wasPlaying) setPaused(true);
   showHint("Controller disconnected", 2);
 });
+/* ---- menus with a controller ---- */
+const openMenu = () => document.querySelector(".overlay:not(.hidden)");
+function pickButton(b) {
+  if (padPick) padPick.classList.remove("picked");
+  padPick = b;
+  if (b) b.classList.add("picked");
+}
+const menuButtons = menu => [...menu.querySelectorAll("button")].filter(b => !b.disabled && b.offsetParent);
+function currentPick(menu) {
+  return padPick && menu.contains(padPick) && !padPick.disabled && padPick.offsetParent ? padPick
+    : [...menu.querySelectorAll(".go")].find(b => b.offsetParent) || menuButtons(menu)[0];
+}
+/* To the nearest button that way. */
+function movePick(menu, dx, dy) {
+  const mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const from = currentPick(menu), [x, y] = mid(from);
+  let best = null, score = Infinity;
+  for (const b of menuButtons(menu)) {
+    const [bx, by] = mid(b), along = (bx - x) * dx + (by - y) * dy, off = Math.abs((bx - x) * dy) + Math.abs((by - y) * dx);
+    if (b !== from && along > 4 && off < along * 3 && along + off * 2 < score) { best = b; score = along + off * 2; }
+  }
+  pickButton(best || from);
+  if (best) AudioSys.play("ui-move");
+}
+/* Returns true when the menu has used the press. */
+function padMenu(action) {
+  const menu = openMenu();
+  if (!menu) return false;
+  if (menu.id === "story") {
+    if (action === "pause") Story.end(); else if (action === "jump") Story.next();
+    return true;
+  }
+  const step = { goLeft: [-1, 0], goRight: [1, 0], goUp: [0, -1], goDown: [0, 1] }[action];
+  if (step) movePick(menu, ...step);
+  else if (menu.id === "title" && (action === "pickup" || action === "dash2")) turnWorld(action === "pickup" ? -1 : 1);
+  else if (menu.id === "paused" && (action === "dash" || action === "pause")) setPaused(false);
+  else if (action === "jump" || action === "pause") { const b = currentPick(menu); pickButton(null); b.click(); }
+  return true;
+}
 function rumble(strong, weak, ms) {
   try {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -1052,43 +1142,38 @@ function rumble(strong, weak, ms) {
   } catch (e) { /* rumble is a garnish, never a crash */ }
 }
 function pollGamepad() {
-  if (!navigator.getGamepads) return;
-  let pad = null;
-  for (const candidate of navigator.getGamepads()) {
-    if (candidate && candidate.connected) { pad = candidate; break; }
-  }
-  if (!pad) return;
-  const btn = i => !!(pad.buttons[i] && pad.buttons[i].pressed);
-  const axisX = pad.axes[0] || 0, axisY = pad.axes[1] || 0;
-  const DEAD = 0.28;
+  const pads = connectedPads();
+  if (!pads.length) return;
+  const btn = (...list) => pads.some(p => list.some(i => p.buttons[i] && p.buttons[i].pressed));
+  const axis = i => pads.reduce((v, p) => Math.abs(p.axes[i] || 0) > Math.abs(v) ? p.axes[i] : v, 0);
+  const x = axis(0), y = axis(1), DEAD = 0.28;
   const held = {
-    left: axisX < -DEAD || btn(14),
-    right: axisX > DEAD || btn(15),
-    down: axisY > 0.55 || btn(13),
-    jump: btn(0),
+    left: x < -DEAD || btn(14), right: x > DEAD || btn(15),
+    up: y < -0.5 || btn(12), down: y > 0.55 || btn(13), jump: btn(0),
   };
   const edge = {
-    jump: btn(0), attack: btn(2), dash: btn(1) || btn(5),
-    heal: btn(3), pickup: btn(4) || btn(6), pause: btn(9),
+    jump: btn(0), attack: btn(2), dash: btn(1), dash2: btn(5, 7), heal: btn(3), pickup: btn(4, 6), pause: btn(9),
+    goLeft: x < -0.6 || btn(14), goRight: x > 0.6 || btn(15), goUp: y < -0.6 || btn(12), goDown: y > 0.6 || btn(13),
   };
-  let anyInput = false;
-  for (const [action, isHeld] of Object.entries(held)) {
-    if (isHeld) { heldBy.gamepad.add(action); anyInput = true; }
-    else heldBy.gamepad.delete(action);
+  let any = false;
+  const playing = !openMenu();
+  for (const [action, on] of Object.entries(held)) {
+    any = any || on;
+    if (on && playing) heldBy.gamepad.add(action); else heldBy.gamepad.delete(action);
   }
-  for (const [action, isDown] of Object.entries(edge)) {
+  for (const [action, on] of Object.entries(edge)) {
     const was = padPrev.get(action) || false;
-    if (isDown && !was) {
-      AudioSys.init();
-      pressAction(action, "gamepad");
-      anyInput = true;
-    }
-    padPrev.set(action, isDown);
+    padPrev.set(action, on);
+    if (!on || was) continue;
+    any = true;
+    AudioSys.init();
+    if (padMenu(action) || action.startsWith("go")) continue;
+    pressAction(action === "dash2" ? "dash" : action, "gamepad");
   }
   refreshKeys();
-  if (anyInput && !padActive) {
-    padActive = true;
-    document.body.classList.add("gamepad-active");  // hides the touch layer
+  if (any) {
+    if (!padLabels) padLabels = padNames(pads[0]);
+    usePad(true);
   }
 }
 
@@ -1107,8 +1192,8 @@ function pollGamepad() {
   if (coarse || params.get("touch") === "1") document.body.classList.add("touch-on");
   window.addEventListener("touchstart", () => {
     document.body.classList.add("touch-on");
-    document.body.classList.remove("gamepad-active");
-    padActive = false;
+    // a controller lying idle must not leave the player without buttons
+    if (!connectedPads().length || performance.now() - padUsed > 5000) usePad(false);
   }, { passive: true });
   document.addEventListener("gesturestart", e => e.preventDefault());
   layer.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
@@ -1126,6 +1211,7 @@ function pollGamepad() {
     set("left", mag > 0.3 && ux < -0.45);
     set("right", mag > 0.3 && ux > 0.45);
     set("down", mag > 0.55 && uy > 0.6);
+    set("up", mag > 0.55 && uy < -0.5);
     refreshKeys();
   }
   function joyEnd(id) {
@@ -1136,7 +1222,7 @@ function pollGamepad() {
       joyBase.style.left = ""; joyBase.style.top = ""; joyBase.style.bottom = "";
       joyKnob.style.transform = "";
       heldBy.touch.delete("left"); heldBy.touch.delete("right");
-      heldBy.touch.delete("down");
+      heldBy.touch.delete("down"); heldBy.touch.delete("up");
       refreshKeys();
     }
   }

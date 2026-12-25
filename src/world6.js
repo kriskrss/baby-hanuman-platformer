@@ -231,13 +231,12 @@ BOSSES.exam = {
 
 addWorld({
   place: "The Sun's School", story: "world6", done: "The fee",
-  blurb: "He goes back to the sun, this time to ask. Surya cannot stop his chariot for one pupil, so the pupil must keep up, running backwards across the whole sky.",
   art: ["goldcloud", "book", "tortoise", "ember", "chariot", "cloudbank", "wisp", "imp", "deer"],
   levels: [
-    { name: "First Light", build: firstLight, music: "school", amb: "amb-wind" },
-    { name: "Mid-Morning", build: midMorning, music: "school", amb: null, echo: 0.15 },
-    { name: "Noon", build: noon, music: "forge", amb: "amb-wind" },
-    { name: "The Long Afternoon", build: longAfternoon, music: "walk", amb: "amb-jungle" },
-    { name: "Evening", build: evening, music: "school", boss: "exam", amb: "amb-wind", echo: 0.12 },
+    { name: "First Light", pic: "chariot", on: "eastsea", build: firstLight, music: "school", amb: "amb-wind" },
+    { name: "Mid-Morning", pic: "book", on: "plains", build: midMorning, music: "school", amb: null, echo: 0.15 },
+    { name: "Noon", pic: "ember", on: "noon", build: noon, music: "forge", amb: "amb-wind" },
+    { name: "The Long Afternoon", pic: "kite", on: "plains", build: longAfternoon, music: "walk", amb: "amb-jungle" },
+    { name: "Evening", pic: "goldcloud", on: "evening", build: evening, music: "school", boss: "exam", amb: "amb-wind", echo: 0.12 },
   ],
 });

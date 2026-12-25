@@ -34,7 +34,7 @@ function adaptQuality(ms) {
 /* ------------------------------------------------------------------ assets */
 const SPRITES = {};
 const SPRITE_NAMES = [
-  "hanuman-idle", "hanuman-run-body", "hanuman-jump", "hanuman-fall", "hanuman-attack",
+  "hanuman-idle", "hanuman-run-body", "hanuman-jump", "hanuman-fall", "hanuman-attack", "hanuman-whirl", "gada",
   "hanuman-hurt", "cobra", "bee", "langur", "lotus", "shrine", "mango", "temple-door",
   "ground", "slab", "slab-cracked", "branch", "banyan", "bamboo", "palm", "pillar",
   "banana", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
@@ -580,7 +580,7 @@ function drawImpact(m, camX) {
 const HERO_SCALE = 0.176;
 const POSES = {
   "hanuman-idle": [264, 531], "hanuman-run-body": [226, 452], "hanuman-jump": [235, 470],
-  "hanuman-fall": [240, 452], "hanuman-attack": [196, 542], "hanuman-hurt": [200, 393],
+  "hanuman-fall": [240, 452], "hanuman-attack": [196, 542], "hanuman-whirl": [196, 542], "hanuman-hurt": [200, 393],
 };
 /* The run is the painted body over two drawn legs with proper foot plants. */
 function drawLeg(hipX, hipY, phase, far) {
@@ -639,7 +639,10 @@ function drawPlayer(camX) {
   const cycle = p.runPhase / 12;
   let pose = "hanuman-idle", lean = clamp(p.vx * 0.0003, -0.12, 0.12), bob = 0, sx = 1, sy = 1;
   if (p.hurtTimer > 0) { pose = "hanuman-hurt"; lean = 0; }
-  else if (p.attackPose > 0) {
+  else if (p.attackPose > 0 && p.attackUp) {
+    pose = "hanuman-whirl";
+    lean = p.facing * (-0.6 + Math.sin((1 - p.attackPose / WHIRL) * Math.PI) * 0.12);
+  } else if (p.attackPose > 0) {
     pose = "hanuman-attack";
     const t = 1 - p.attackPose / 0.26, e = 1 - (1 - t) ** 3;
     lean = p.facing * (p.attackDown ? 1.9 : -0.55 + e * 0.75);
@@ -657,7 +660,7 @@ function drawPlayer(camX) {
   if (p.landTimer > 0 && p.grounded) { sy *= 1 - p.landTimer * 0.9; sx *= 1 + p.landTimer * 0.7; }
 
   // at the sun's school he faces his teacher, whichever way he is running
-  const face = game.level.backward && pose !== "hanuman-attack" && p.dashTimer <= 0 && p.hurtTimer <= 0 ? 1 : p.facing;
+  const face = game.level.backward && pose !== "hanuman-attack" && pose !== "hanuman-whirl" && p.dashTimer <= 0 && p.hurtTimer <= 0 ? 1 : p.facing;
   if (face !== p.facing) lean = -lean * 0.5;
   // tail-dash afterimages
   const img = SPRITES[pose];
@@ -693,7 +696,32 @@ function drawPlayer(camX) {
   }
   const blink = p.iframes > 0 && p.hurtTimer <= 0 && Math.floor(ambientTime * 14) % 2 === 0;
   if (game.level.yoke) drawSprite("yoke", cx - p.facing * 2, p.y + 48 + bob + Math.sin(p.animTime * 5) * 1.5, 62);
+  if (pose !== "hanuman-whirl") return paint(0, blink ? 0.4 : 1);
+  const dx = (385 - ox) * HERO_SCALE * face, dy = (262 - oy) * HERO_SCALE;       // his fists, leaning back
+  const hx = cx + dx * Math.cos(lean) - dy * Math.sin(lean), hy = feet + 3 + dx * Math.sin(lean) + dy * Math.cos(lean);
+  const t = 1 - p.attackPose / WHIRL, turn = 0.5 - (1 - (1 - t) ** 1.7) * (TAU + 1.3);
+  whirlTrail(hx, hy, turn, face, t);
   paint(0, blink ? 0.4 : 1);
+  const mace = SPRITES.gada;
+  if (!ready(mace)) return;
+  ctx.save();
+  ctx.translate(hx, hy); ctx.scale(face, 1); ctx.rotate(turn); ctx.scale(0.185, 0.185);
+  ctx.drawImage(mace, -24, -mace.height / 2);
+  ctx.restore();
+}
+/* The gada's golden streak: widest at the mace, gone half a turn behind it. */
+function whirlTrail(x, y, turn, face, t) {
+  const N = 22, reach = Math.min(4.6, 0.5 - turn + 0.05), fade = t < 0.75 ? 1 : (1 - t) * 4;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(face, 1);
+  for (const [r0, wide, color, a] of [[58, 26, "255, 176, 58", 0.5], [62, 13, "255, 240, 190", 0.85]]) {
+    ctx.fillStyle = `rgba(${color}, ${a * fade})`;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) { const q = turn + reach * i / N, w = wide * (1 - i / N) ** 0.8; ctx.lineTo(Math.cos(q) * (r0 + w / 2), Math.sin(q) * (r0 + w / 2)); }
+    for (let i = N; i >= 0; i--) { const q = turn + reach * i / N, w = wide * (1 - i / N) ** 0.8; ctx.lineTo(Math.cos(q) * (r0 - w / 2), Math.sin(q) * (r0 - w / 2)); }
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------------- world */
@@ -866,7 +894,7 @@ function drawSignBubble(camX) {
   if (!s) return;
   ctx.font = `16px ${FONT}`; ctx.textAlign = "center";
   const lines = []; let line = "";
-  for (const w of (touchOn() && s.touch || s.text).split(" ")) {
+  for (const w of ((touchOn() || padActive) && s.touch || s.text).split(" ")) {
     const next = line ? `${line} ${w}` : w;
     if (ctx.measureText(next).width > 320 && line) { lines.push(line); line = w; } else line = next;
   }
@@ -891,7 +919,7 @@ function drawPrana(p, L) {
   ctx.fillStyle = "rgba(255, 241, 214, 0.8)"; ctx.fillRect(x + w * 0.4, 60, 1.5, 14);
   ctx.font = `700 10.5px ${FONT}`; ctx.textAlign = "center";
   ctx.fillStyle = able ? "#3a1c06" : "#fff1d6";
-  ctx.fillText(able && p.hp < p.maxHp ? (touchOn() ? "TAP HEAL" : "F TO HEAL") : "PRANA", x + w * 0.7, 70.8);
+  ctx.fillText(able && p.hp < p.maxHp ? (padActive && padLabels ? `${padLabels.heal} TO HEAL` : touchOn() ? "TAP HEAL" : "F TO HEAL") : "PRANA", x + w * 0.7, 70.8);
 }
 function drawHUD() {
   const p = game.player, L = game.level;

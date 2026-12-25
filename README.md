@@ -94,7 +94,8 @@ Finishing a level unlocks the next. Best time and mango count are saved in the b
 | Run | `A`/`D` or `←`/`→` | Left stick or D-pad | Left thumbstick |
 | Jump (hold = higher) | `Space` / `W` / `↑` | A / Cross | Jump button |
 | Gada swing / throw boulder | `J` or `X` | X / Square | Gada button |
-| Tail dash | `Shift` or `K` | B / Circle or RB | Dash button |
+| Gada whirl, all the way round | hold `W` or `↑`, then `J` | stick or D-pad up, then X / Square | stick up, then Gada |
+| Tail dash | `Shift` or `K` | B / Circle, RB or RT | Dash button |
 | Pick up boulder, give breath | `E` | LB or LT | Lift button |
 | Heal (40 prana) | `F` | Y / Triangle | Heal button |
 | Pause | `P` | Start | Pause button |
@@ -108,11 +109,14 @@ then jump to fly off.
 **Controllers:** Bluetooth Xbox, PlayStation and 8BitDo-style controllers work
 on desktop and mobile browsers that expose the Gamepad API. A Steam
 Controller works when it presents as a standard gamepad. Rumble fires on
-hurt and boulder smashes where the browser supports it.
+hurt and boulder smashes where the browser supports it. The on-screen buttons
+hide when a controller connects. A touch brings them back only if it has been idle
+for five seconds. In the menus the stick or D-pad moves a highlight, A chooses and
+LB/RB turn the worlds; if it disconnects mid-level, the game pauses.
 
 **Touch:** a floating left thumbstick and round buttons appear on
 touch-capable devices (multi-touch: run + jump + gada at once), respect
-iPhone safe-area insets, and hide while a gamepad is in use. Landscape plays
+iPhone safe-area insets, and hide while a controller is connected. Landscape plays
 best; portrait shows a gentle rotate hint and still plays.
 
 ## Worth knowing
