@@ -97,7 +97,7 @@ Finishing a level unlocks the next. Best time and mango count are saved in the b
 | Gada whirl, all the way round | hold `W` or `↑`, then `J` | stick or D-pad up, then X / Square | stick up, then Gada |
 | Tail dash | `Shift` or `K` | B / Circle, RB or RT | Dash button |
 | Pick up boulder, give breath | `E` | LB or LT | Lift button |
-| Heal (40 prana) | `F` | Y / Triangle | Heal button |
+| Heal: he sits and meditates (40 prana) | `F` | Y / Triangle | Heal button |
 | Pause | `P` | Start | Pause button |
 | Restart level | `R` | - | Pause menu |
 | Mute | `M` | - | - |

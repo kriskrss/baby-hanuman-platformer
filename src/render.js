@@ -34,7 +34,7 @@ function adaptQuality(ms) {
 /* ------------------------------------------------------------------ assets */
 const SPRITES = {};
 const SPRITE_NAMES = [
-  "hanuman-idle", "hanuman-run-body", "hanuman-jump", "hanuman-fall", "hanuman-attack", "hanuman-whirl", "gada",
+  "hanuman-idle", "hanuman-run-body", "hanuman-jump", "hanuman-fall", "hanuman-attack", "hanuman-whirl", "gada", "hanuman-meditate",
   "hanuman-hurt", "cobra", "bee", "langur", "lotus", "shrine", "mango", "temple-door",
   "ground", "slab", "slab-cracked", "branch", "banyan", "bamboo", "palm", "pillar",
   "banana", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
@@ -580,7 +580,7 @@ function drawImpact(m, camX) {
 const HERO_SCALE = 0.176;
 const POSES = {
   "hanuman-idle": [264, 531], "hanuman-run-body": [226, 452], "hanuman-jump": [235, 470],
-  "hanuman-fall": [240, 452], "hanuman-attack": [196, 542], "hanuman-whirl": [196, 542], "hanuman-hurt": [200, 393],
+  "hanuman-fall": [240, 452], "hanuman-attack": [196, 542], "hanuman-whirl": [196, 542], "hanuman-meditate": [225, 440], "hanuman-hurt": [200, 393],
 };
 /* The run is the painted body over two drawn legs with proper foot plants. */
 function drawLeg(hipX, hipY, phase, far) {
@@ -638,7 +638,9 @@ function drawPlayer(camX) {
   const running = p.grounded && Math.abs(p.vx) > 40 && p.healTimer <= 0;
   const cycle = p.runPhase / 12;
   let pose = "hanuman-idle", lean = clamp(p.vx * 0.0003, -0.12, 0.12), bob = 0, sx = 1, sy = 1;
+  const healing = p.healTimer > 0 || p.afterglow > 0;
   if (p.hurtTimer > 0) { pose = "hanuman-hurt"; lean = 0; }
+  else if (healing || p.sit) return drawMeditation(p, cx, feet, healing);
   else if (p.attackPose > 0 && p.attackUp) {
     pose = "hanuman-whirl";
     lean = p.facing * (-0.6 + Math.sin((1 - p.attackPose / WHIRL) * Math.PI) * 0.12);
@@ -656,7 +658,6 @@ function drawPlayer(camX) {
     bob = -Math.abs(Math.sin(cycle * TAU + 0.5)) * 3.4;
     lean = p.facing * (0.03 + Math.sin(cycle * TAU) * 0.03);
   } else { sy = 1 + Math.sin(p.animTime * 2.6) * 0.012; sx = 2 - sy; }
-  if (p.sit) { sy *= 0.8; sx *= 1.06; }
   if (p.landTimer > 0 && p.grounded) { sy *= 1 - p.landTimer * 0.9; sx *= 1 + p.landTimer * 0.7; }
 
   // at the sun's school he faces his teacher, whichever way he is running
@@ -708,6 +709,42 @@ function drawPlayer(camX) {
   ctx.translate(hx, hy); ctx.scale(face, 1); ctx.rotate(turn); ctx.scale(0.185, 0.185);
   ctx.drawImage(mace, -24, -mace.height / 2);
   ctx.restore();
+}
+/* Eyes shut, palms together. Mending a petal also lifts him off the ground, over a lotus of light. */
+function drawMeditation(p, cx, feet, healing) {
+  const img = SPRITES["hanuman-meditate"], [ox, oy] = POSES["hanuman-meditate"];
+  if (!ready(img)) return;
+  const face = game.level.backward ? 1 : p.facing, breath = Math.sin(ambientTime * 2.4);
+  const since = p.healTimer > 0 ? HEAL_TIME - p.healTimer : HEAL_TIME + AFTERGLOW - p.afterglow;
+  const down = healing ? clamp(since / 0.13, 0, 1) : 1;                          // settling into the pose
+  const open = !healing ? 0 : p.healTimer > 0 ? clamp(since / 0.4, 0, 1) : clamp(p.afterglow / 0.45, 0, 1);
+  const soft = open * open * (3 - 2 * open), lift = 11 * soft + (healing ? breath * 1.2 * soft : 0);
+  const sy = (1.22 - 0.22 * down) * (1 + breath * 0.01), sx = 2 - sy;
+  glow(cx, feet - 38, 60 + 50 * soft, "255, 222, 140", 0.22 + 0.5 * soft);
+  if (soft > 0) {
+    for (const [n, len, wide, rgb, a] of [[8, 82, 21, "255, 140, 176", 0.62], [7, 58, 18, "255, 206, 190", 0.85]]) {
+      ctx.fillStyle = `rgba(${rgb}, ${a * soft})`; ctx.strokeStyle = `rgba(255, 246, 222, ${0.8 * soft})`; ctx.lineWidth = 1.5;
+      for (let i = 0; i < n; i++) {                  // petals open outwards, behind him
+        const t = (i / (n - 1) - 0.5) * 2 * 1.32 * soft, l = len * soft;
+        ctx.save(); ctx.translate(cx, feet + 2); ctx.rotate(t); ctx.scale(1, 0.8);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-wide, -l * 0.55, 0, -l); ctx.quadraticCurveTo(wide, -l * 0.55, 0, 0); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+  if (p.healTimer <= 0 && healing) {                 // the petal is back: one ring goes out
+    const t = 1 - p.afterglow / AFTERGLOW;
+    ctx.strokeStyle = `rgba(255, 236, 180, ${0.8 * (1 - t) ** 2})`; ctx.lineWidth = 4 * (1 - t) + 0.5;
+    ctx.beginPath(); ctx.arc(cx, feet - 38, 34 + 80 * (1 - (1 - t) ** 3), 0, TAU); ctx.stroke();
+  }
+  const mace = 376;                                  // the gada, right of here, stays on the ground
+  for (const [x0, w, up] of [[mace, img.width - mace, 0], [0, mace, lift]]) {
+    ctx.save();
+    ctx.translate(cx, feet + 3 - up); ctx.scale(sx * face * HERO_SCALE, sy * HERO_SCALE); ctx.translate(-ox, -oy);
+    ctx.drawImage(img, x0, 0, w, img.height, x0, 0, w, img.height);
+    ctx.restore();
+  }
+  if (game.level.yoke) drawSprite("yoke", cx - face * 2, feet - 18 - lift, 62);
 }
 /* The gada's golden streak: widest at the mace, gone half a turn behind it. */
 function whirlTrail(x, y, turn, face, t) {

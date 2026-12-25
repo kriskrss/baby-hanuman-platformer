@@ -18,6 +18,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: He meditates to heal, and when he sits still at the ends of Worlds 5 and 6
 - [x] Dec 25, 2026: Title screen in pictures: a trail of levels, worlds that turn with arrows or a swipe, one Play button
 - [x] Dec 25, 2026: Controllers work in every menu, and the on-screen buttons hide as soon as one connects
 - [x] Dec 25, 2026: Look up and swing to whirl the gada in a full circle

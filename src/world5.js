@@ -210,7 +210,8 @@ BOSSES.reflection = {
     ctx.stroke();
     glow(x0 + w / 2, e.floor + 24, 110, "255, 250, 220", 0.35 + 0.4 * calm);
     const upside = e.bowed || !game.fight;         // at rest, only a reflection
-    const pose = !upside && e.y < e.homeY - 6 ? "hanuman-jump" : "hanuman-idle", img = wash(pose, "#a9d4ff", 0.62);
+    const sits = p.sit && !upside && e.state !== "bluff";
+    const pose = sits ? "hanuman-meditate" : !upside && e.y < e.homeY - 6 ? "hanuman-jump" : "hanuman-idle", img = wash(pose, "#a9d4ff", 0.62);
     if (!img) return;
     const h = img.height * HERO_SCALE, iw = img.width * HERO_SCALE, face = upside ? p.facing : e.facing;
     const at = upside ? (e.bowed ? p.x + 18 - game.camera.x : cx) : cx;
@@ -218,7 +219,7 @@ BOSSES.reflection = {
     ctx.save();
     ctx.globalAlpha = upside ? 0.42 : 0.86;
     ctx.translate(at, upside ? e.floor + 6 : feet + 4);
-    ctx.scale(face, (upside ? -0.8 : 1) * (p.sit && !upside && e.state !== "bluff" ? 0.8 : 1));
+    ctx.scale(face, upside ? -0.8 : 1);
     ctx.drawImage(img, -iw / 2, -h, iw, h);
     ctx.restore();
   },

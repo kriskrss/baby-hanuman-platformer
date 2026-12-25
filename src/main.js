@@ -81,7 +81,7 @@ function newPlayer(x, y) {
     hp: 5, maxHp: 5, prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
     wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false, attackUp: false,
-    iframes: 0, healTimer: 0, carrying: null, swinging: null, grabCd: 0,
+    iframes: 0, healTimer: 0, afterglow: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
     hurtTimer: 0, landTimer: 0, attackPose: 0, sit: false,
   };
@@ -266,6 +266,8 @@ const overlap = (a, b) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+const HEAL_TIME = 0.55, AFTERGLOW = 0.9;            // seconds to mend a petal, then to sit in peace
+
 /* ------------------------------------------------------------------ combat */
 function hurtPlayer(dmg, fromX) {
   const p = game.player;
@@ -276,7 +278,7 @@ function hurtPlayer(dmg, fromX) {
   p.hurtTimer = 0.32;
   p.attackTimer = p.attackPose = 0;
   p.iframes = 1.1;
-  p.healTimer = 0;
+  p.healTimer = p.afterglow = 0;
   p.swinging = null;
   if (p.carrying) dropBoulder(p.carrying, 0, 0);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 300;
@@ -536,7 +538,8 @@ function updatePlayer(dt) {
   /* --- heal channel --- */
   if (pressed.has("heal") && p.grounded && !p.carrying &&
       p.prana >= 40 && p.hp < p.maxHp && p.healTimer <= 0) {
-    p.healTimer = 0.55;
+    p.healTimer = HEAL_TIME;
+    p.attackPose = 0;
     AudioSys.play("heal");
   }
   if (p.healTimer > 0) {
@@ -549,9 +552,18 @@ function updatePlayer(dt) {
     }
     if (p.healTimer <= 0) {
       p.prana -= 40; p.hp = Math.min(p.maxHp, p.hp + 1);
-      floater(p.x + p.w / 2, p.y - 14, "+1 petal", "#ffb7c9");
+      floater(p.x + p.w / 2, p.y - 30, "+1 petal", "#ffb7c9");
+      p.afterglow = AFTERGLOW;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2;
+        game.particles.push({ x: p.x + p.w / 2, y: p.y + 26, vx: Math.cos(a) * 130, vy: Math.sin(a) * 90 - 40, life: 0.8, maxLife: 0.8,
+          color: i % 2 ? "#ffb7c9" : "#ffe6a8", size: 4, grav: 30 });
+      }
     }
   }
+  // he stays sitting for a moment, unless there is something to do
+  p.afterglow = keys.left || keys.right || keys.jump || !p.grounded || p.attackPose > 0 || p.dashTimer > 0 || p.carrying
+    ? 0 : Math.max(0, p.afterglow - dt);
 
   /* --- boulder pickup / throw --- */
   if (pressed.has("pickup") && !useNearby()) {
