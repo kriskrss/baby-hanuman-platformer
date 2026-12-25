@@ -129,7 +129,13 @@ h1 {
 #levels small { font-size: max(10px, 1.9cqh); color: #e8caa0; line-height: 1.2; }
 
 #story { background: #1a0d09; cursor: pointer; }
-#storyArt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#storyArt, #storyFilm { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#storyFilm, #story.film #storyArt { visibility: hidden; }
+#story.film #storyFilm { visibility: visible; transition: opacity 0.4s; }
+#story.film { background: #000; }
+#story.waiting #storyFilm, #story.waiting #storyText { opacity: 0 !important; }
+#storyText { transition: opacity 0.3s; }
+#storyText.faded { opacity: 0; }
 .move-in { animation: move-in 22s ease-out both; }
 .move-right { animation: move-right 22s ease-out both; }
 .move-up { animation: move-up 14s ease-out both; }

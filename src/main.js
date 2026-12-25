@@ -54,6 +54,7 @@ function releaseAll() {
 window.addEventListener("blur", () => { releaseAll(); setPaused(true); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { releaseAll(); setPaused(true); }
+  if (game.state === "story") { Story.hold(document.hidden); AudioSys.suspend(document.hidden); }
 });
 
 /* -------------------------------------------------------------------- game */
@@ -150,12 +151,12 @@ function finishLevel() {
     (game.petalsLost ? "." : " and not one petal lost.");
   get("bestStats").textContent = note;
   get("nextBtn").textContent = last ? "Back to the jungle" : `On to ${LEVELS[game.index + 1].name}`;
-  if (last) playEnding(() => get("win").classList.remove("hidden"));
+  if (last) playEnding(() => get("win").classList.remove("hidden"), 2.6);
   else get("win").classList.remove("hidden");
 }
-function playEnding(after) {
+function playEnding(after, wait = 0) {
   game.state = "story";
-  Story.play("world1", () => { game.state = "cleared"; after(); });
+  Story.play("world1", () => { game.state = "cleared"; after(); }, wait);
 }
 function nextLevel() {
   if (game.index === LEVELS.length - 1) showTitle(); else startLevel(game.index + 1);
@@ -1154,6 +1155,7 @@ function frame(now) {
   lastTime = now;
   pollGamepad();
   AudioSys.tick();
+  Story.tick();
   if (game.state === "title") {
     game.time += dt;
     titlePan += dt * 26;

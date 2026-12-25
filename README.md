@@ -76,12 +76,13 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
-| `src/story.js` | Cutscene panels and player |
+| `src/story.js` | Cutscene film, captions, panels and player |
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the eight tracks and four ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
+| `tools/cut_cutscene.py` | Cuts the World 1 film from its clips |
 | `tools/make_voice.py` | Hanuman's voice |
 
 After changing a level or a movement number, run:

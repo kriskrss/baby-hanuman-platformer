@@ -157,8 +157,14 @@ const AudioSys = {
     while (this.tracks.size > 5) this.tracks.delete(this.tracks.keys().next().value);
     return t;
   },
+  /* Start a track from a given moment, to stay with a film. */
+  restartMusic(name, from) {
+    if (!this.ctx) return;
+    this.fadeTo("music", null, 0.3);
+    this.fadeTo("music", name, 0.3, from);
+  },
   /* slot is "music" or "amb"; name may be null for silence. */
-  fadeTo(slot, name, secs) {
+  fadeTo(slot, name, secs, from = null) {
     const old = this[slot];
     if ((old ? old.name : null) === name) return;
     const now = this.ctx.currentTime;
@@ -172,7 +178,7 @@ const AudioSys = {
     this.track(name).then(buf => {
       if (!buf || this[slot] !== cur) return;       // the moment has passed
       const src = cur.src = this.ctx.createBufferSource(), g = cur.gain = this.ctx.createGain();
-      const t = this.ctx.currentTime;
+      const t = this.ctx.currentTime, late = t - now;    // it may have had to load first
       src.buffer = buf;
       src.loop = true;
       src.loopStart = LOOP_PAD;
@@ -180,7 +186,7 @@ const AudioSys = {
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(1, t + secs * 0.5);
       src.connect(g).connect(slot === "music" ? this.musicBus : this.ambBus);
-      src.start(t, LOOP_PAD);
+      src.start(t, LOOP_PAD + (from === null ? 0 : (from + late) % LOOPS[name]));
     });
   },
   /* Lower the music for a moment so a big sound has room. */
@@ -190,10 +196,13 @@ const AudioSys = {
     if (!this.ctx || this.ctx.state !== "running") return;
     const now = this.ctx.currentTime, st = game.state, place = PLACES[game.index] || PLACES[0];
     const front = st === "title" || st === "story";
-    const music = front ? st : game.fight ? "boss" : place.music;
+    const film = st === "story" && Story.film;
+    if (film && !film.rolling) this.track("story");      // quiet until the film starts
+    const music = film && !film.rolling ? null : front ? st : game.fight ? "boss" : place.music;
     this.fadeTo("music", music, music === "boss" ? 0.5 : 1.6);
     this.fadeTo("amb", st === "title" ? "amb-jungle" : front ? null : place.amb, 2);
     if (st === "playing" && game.level.elder) { this.track("boss"); this.track("court"); }
+    if (game.fight) Story.preload("world1");
     this.musicBus.gain.setTargetAtTime(MIX.music * (now < this.duckedUntil ? 0.3 : 1), now, now < this.duckedUntil ? 0.05 : 0.5);
     this.tone.frequency.setTargetAtTime(st === "dead" ? 480 : 18000, now, st === "dead" ? 0.12 : 0.35);
     this.echo.gain.setTargetAtTime(front ? 0 : place.echo, now, 0.2);

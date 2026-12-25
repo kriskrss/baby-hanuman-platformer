@@ -4,7 +4,6 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
-- [ ] Cutscene 1 as a video: brief is in docs/cutscene-1/, waiting for clips from Muse, then play it in the game
 - [ ] World 2, The Sky Road: five levels, Rahu, cutscene 2 (see docs/STORY.md)
 - [ ] A new enemy or two: World 1 has only bees, cobras and langurs
 
@@ -19,6 +18,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: World 1 cutscene is a film, cut from clips generated with Muse
 - [x] Dec 25, 2026: heavier gada hits and dash, safe moment after respawn and dash, Hanuman's voice
 - [x] Dec 25, 2026: new music for every place, ambience, and all sound effects redone
 - [x] Dec 25, 2026: painted art overhaul, bug fixes, langur elder boss

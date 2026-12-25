@@ -26,7 +26,7 @@ function loadGame() {
       createElement: () => el(), body: node(), querySelectorAll: () => [], hidden: false },
     location: { search: "" }, navigator: {}, requestAnimationFrame() {},
     Image: class {}, localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
-    ambient() {}, drawWorld() {},
+    ambient() {}, drawWorld() {}, setTimeout() {}, clearTimeout() {},
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);

@@ -1,5 +1,9 @@
 # Cutscene 1 as a video: the brief
 
+**Done, Dec 25, 2026.** The clips in `clips/` were generated with Muse from this brief and
+cut by `tools/cut_cutscene.py` into `assets/story/world1.mp4`. Shot 5 uses the main take;
+in `shot-5b.mp4` his clothes change partway. Kept as the template for the next five films.
+
 Everything needed to generate the film, in the order to use it.
 
 1. [SCREENPLAY.md](SCREENPLAY.md): the story, shot by shot, with timing and direction.
