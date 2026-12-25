@@ -1,7 +1,7 @@
 # Baby Hanuman: the whole story
 
 Six worlds, five levels each, one cutscene at the end of every world.
-World 1 and its cutscene are built and playable. Worlds 2 to 6 are the plan.
+Worlds 1 and 2 are built and playable. Worlds 3 to 6 are the plan.
 
 ## The idea in one paragraph
 
@@ -83,7 +83,7 @@ sun, so he sets off through the jungle he was born in.
 
 ---
 
-## World 2: The Sky Road, the leap at the sun
+## World 2: The Sky Road, the leap at the sun  (playable)
 
 There is no ground. Every platform is cloud, kite, bird or falling star, and the
 sun grows larger behind each level.

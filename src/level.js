@@ -1,6 +1,14 @@
 "use strict";
-/* World 1, Kishkindha: five levels as plain data. y grows downwards; platform y
-   is the surface Hanuman stands on. After any change run: node tools/playtest.js */
+/* The level kit, and World 1, Kishkindha, as plain data. Worlds 2 to 6 are in world2.js
+   and so on. y grows downwards; platform y is the surface Hanuman stands on.
+   Levels are copied by the playtester, so they hold data only, never functions.
+   After any change run: node tools/playtest.js */
+const WORLDS = [], LEVELS = [], BOSSES = {};
+function addWorld(w) {
+  WORLDS.push(w);
+  w.first = LEVELS.length;
+  w.levels.forEach((lv, i) => LEVELS.push({ echo: 0.06, ...lv, world: w, n: i + 1 }));
+}
 const VIEW_W = 960, VIEW_H = 540;
 const GRAV = 2050;
 
@@ -14,7 +22,8 @@ const HALL = { sky: "sunken-hall", haze: "#3f6a6c", trees: ["pillar"] };
 const zones = (...list) => list.map(([to, z]) => ({ to, ...z }));
 
 /* Platform types: ground and wall are solid, everything else is one-way.
-   crumble falls after a moment; lotus and mover drift; bud is a spring. */
+   crumble falls after a moment; lotus and mover drift; bud is a spring; bank is a long
+   floating floor; goose flies from x to x + span and starts again. */
 function pieces() {
   const P = [];
   const add = o => { P.push(o); return o; };
@@ -29,26 +38,31 @@ function pieces() {
     lotus: (x, y, range, speed, phase = 0) => drift("lotus", 22)(x, y, 140, range, 8, speed, phase),
     mover: drift("mover", 24),
     bud: (x, y, power = 1080) => add({ x, y, w: 84, h: 20, type: "bud", power, squash: 0 }),
+    bank: (x, y, w) => add({ x, y, w, h: 40, type: "bank" }),
+    goose: (x, y, span, speed = 150, phase = 0) => add({ x, y, w: 104, h: 22, type: "goose", ox: x, oy: y,
+      span, speed, phase, dip: 0, dx: 0, dy: 0 }),
     wall: (x, floor) => add({ x, y: 90, w: 58, h: floor - 90, type: "wall", broken: false }),
   };
 }
 
-const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74] };
-/* y is the bee's own height, or the floor under a cobra or langur. */
+const ENEMY = { bee: [2, 44, 36], cobra: [3, 52, 74], langur: [3, 52, 74], imp: [2, 50, 46] };
+const FLIERS = new Set(["bee", "imp"]);
+/* y is a flier's own height, or the floor under anything that stands. */
 function foe(kind, x, y) {
-  const [hp, w, h] = ENEMY[kind], top = kind === "bee" ? y : y - h;
+  const [hp, w, h] = ENEMY[kind], top = FLIERS.has(kind) ? y : y - h;
   return { kind, x, y: top, homeX: x, homeY: top, vx: 0, vy: 0, hp, maxHp: hp, facing: -1,
     timer: Math.random() * 1.5, flash: 0, dead: false, w, h };
 }
 function langurElder(x, floor) {
-  return { kind: "elder", x, y: floor - 116, homeX: x, homeY: floor - 116, w: 92, h: 116,
+  return { kind: "elder", boss: true, x, y: floor - 116, homeX: x, homeY: floor - 116, w: 92, h: 116,
     vx: 0, vy: 0, hp: 12, maxHp: 12, facing: -1, timer: 0, flash: 0, dead: false,
     bowed: false, state: "sleep", move: 0 };
 }
 /* Fills in defaults so each level only lists what it uses. */
 function level(o) {
   const L = { top: 0, vertical: false, dark: false, spawn: { x: 120, y: 468 }, hazards: [],
-    vines: [], drafts: [], lamps: [], boulders: [], enemies: [], signs: [], elder: null, arena: null, ...o };
+    vines: [], drafts: [], lamps: [], boulders: [], enemies: [], signs: [], boss: null, arena: null,
+    grav: 1, bolts: [], skin: {}, bites: null, ...o };
   L.walls = L.platforms.filter(p => p.type === "wall");
   L.checkpoints = [L.spawn, ...o.checkpoints].map((c, i) => ({ ...c, lit: i === 0 }));
   L.mangoes = o.mangoes.map(([x, y]) => ({ x, y, taken: false }));
@@ -56,8 +70,9 @@ function level(o) {
   L.lamps = L.lamps.map(([x, y]) => ({ x, y, lit: false }));
   L.boulders = L.boulders.map(([x, y]) => ({ homeX: x, homeY: y, x, y: y - 27, vx: 0, vy: 0,
     r: 27, state: "idle", respawn: 0, spin: 0 }));
+  L.bolts = L.bolts.map(([x, w, y1, every, phase = 0]) => ({ x, w, y1, every, phase, on: false }));
   L.enemies = L.enemies.map(e => foe(...e));
-  if (L.elder) L.enemies.push(L.elder);
+  if (L.boss) L.enemies.push(L.boss);
   return L;
 }
 
@@ -230,7 +245,7 @@ function eldersCourt() {
   ground(3400, 438, 1680);
   const elder = langurElder(4480, 438);
   return level({
-    platforms: P, width: 4970, zones: zones([1e9, GOLD]), elder, arena: { x0: 4010, x1: 4740 },
+    platforms: P, width: 4970, zones: zones([1e9, GOLD]), boss: elder, arena: { x0: 4010, x1: 4740 },
     hazards: [{ x: 680, y: 502, w: 1300, h: 60, kind: "thorns" }, { x: 2480, y: 498, w: 920, h: 70, kind: "water" }],
     drafts: [{ x: 1380, y: 40, w: 130, h: 460 }],
     vines: [[3040, 0, 300, 0.3]],
@@ -244,10 +259,14 @@ function eldersCourt() {
   });
 }
 
-const LEVELS = [
-  { name: "The First Leap", build: firstLeap },
-  { name: "Lotus Lake", build: lotusLake },
-  { name: "The Great Banyan", build: greatBanyan },
-  { name: "The Sunken Temple", build: sunkenTemple },
-  { name: "The Elder's Court", build: eldersCourt },
-];
+addWorld({
+  place: "Kishkindha", story: "world1", done: "Next, the sky",
+  blurb: "Little Hanuman has spotted a mango glowing like the sun, far beyond the thorn hollow, the lake and the oldest tree in the world.",
+  levels: [
+    { name: "The First Leap", build: firstLeap, music: "leap", amb: "amb-jungle", echo: 0.05 },
+    { name: "Lotus Lake", build: lotusLake, music: "lake", amb: "amb-lake" },
+    { name: "The Great Banyan", build: greatBanyan, music: "banyan", amb: "amb-wind" },
+    { name: "The Sunken Temple", build: sunkenTemple, music: "temple", amb: "amb-cave", echo: 0.42 },
+    { name: "The Elder's Court", build: eldersCourt, music: "court", amb: "amb-jungle", echo: 0.12 },
+  ],
+});

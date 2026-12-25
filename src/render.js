@@ -39,18 +39,22 @@ const SPRITE_NAMES = [
   "ground", "slab", "slab-cracked", "branch", "banyan", "bamboo", "palm", "pillar",
   "banana", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
 ];
-const SKIES = ["dawn-hills", "lotus-lake", "jungle-dawn", "golden-temples", "banyan-dusk", "sunken-hall"];
 /* The current level's zones: sky painting, haze colour, trees behind the path. */
 const zoneAt = x => game.level.zones.findIndex(z => x < z.to);
-(function loadAssets() {
-  const load = (key, src) => {
-    const img = new Image();
-    img.src = src;
-    SPRITES[key] = img;
-  };
-  for (const name of SPRITE_NAMES) load(name, `assets/sprites/${name}.webp`);
-  for (const sky of SKIES) load(sky, `assets/backgrounds/${sky}.webp`);
-})();
+function loadArt(name, folder = "sprites") {
+  if (SPRITES[name]) return;
+  SPRITES[name] = new Image();
+  SPRITES[name].src = `assets/${folder}/${name}.webp`;
+}
+for (const name of SPRITE_NAMES) loadArt(name);
+/* Later worlds bring their own art; it is fetched when one of their levels opens. */
+let artFor = null;
+function loadLevelArt() {
+  if (artFor === game.level) return;
+  artFor = game.level;
+  for (const z of game.level.zones) loadArt(z.sky, "backgrounds");
+  for (const name of LEVELS[game.index].world.art || []) loadArt(name);
+}
 const ready = img => img && img.complete && img.naturalWidth > 0;
 
 /* A copy of a sprite washed toward one colour (haze, silhouettes). Cached. */
@@ -119,7 +123,7 @@ function ambient(dt) {
 }
 function drawPetals(camX) {
   const sky = game.level.zones[zoneAt(camX + VIEW_W / 2)].sky;
-  const glowing = ["jungle-dawn", "banyan-dusk", "sunken-hall"].includes(sky);
+  const glowing = ["jungle-dawn", "banyan-dusk", "sunken-hall", "stars", "breath", "lamps", "moon"].includes(sky);
   petals.forEach((q, i) => {
     const x = ((q.x - camX * 0.8) % (VIEW_W + 20) + VIEW_W + 20) % (VIEW_W + 20) - 10;
     const y = q.y + Math.sin(ambientTime * 1.4 + q.p) * 8;
@@ -306,26 +310,28 @@ function drawPlatform(plat, camX) {
     for (let by = y + plat.h + 8; by > y; by -= step) drawSprite("wall-block", x + plat.w / 2, by, bh);
     return;
   }
+  if (drawSpecial(plat, x, y)) return;
   if (plat.type === "bud") return drawBud(x + plat.w / 2, y, plat);
   if (plat.type === "lotus") {
     drawSprite("lotus", x + plat.w / 2, y + 44, 100);
     return;
   }
   if (plat.state === "gone") return;
-  const [name, top] = SLABS[plat.type], img = SPRITES[name];
+  const [name, top, x0 = 0, x1 = 1] = game.level.skin[plat.type] || SLABS[plat.type], img = SPRITES[name];
   if (!ready(img)) return;
   if (plat.type === "mover") glow(x + plat.w / 2, y + 30, 80, "255, 214, 120", 0.45);
-  const w = plat.w + 18, s = w / img.naturalWidth;
+  const w = (plat.w + 18) / (x1 - x0), s = w / img.naturalWidth;
   const jx = plat.state === "shaking" ? (Math.random() - 0.5) * 4 : 0;
   const h = img.naturalHeight * s;
   ctx.save();
-  if (plat.type === "branch") {                    // round off the sawn ends
+  if (game.level.fade && plat.state === "shaking") ctx.globalAlpha = clamp(plat.timer / 0.8, 0.08, 1);
+  if (name === "branch") {                         // round off the sawn ends
     roundRect(x - 9, y - 1, w, 400, 13);
     ctx.rect(x + 8, y - 40, w - 34, 60); ctx.clip();
   }
-  ctx.drawImage(img, x - 9 + jx, y - top * s, w, h);
+  ctx.drawImage(img, x - 9 - x0 * w + jx, y - top * s, w, h);
   ctx.restore();
-  if (plat.type === "branch") {
+  if (name === "branch") {
     drawSprite("fern", x - 2, y + 30, 34); drawSprite("fern", x + plat.w + 2, y + 30, 34, true);
   }
 }
@@ -380,11 +386,11 @@ function drawLamp(m, camX) {
 }
 /* Darkness with holes of light cut into it. */
 const nightCanvas = document.createElement("canvas");
-function drawDark(camX, camY) {
+function drawDark(camX, camY, k0 = 1) {
   const L = game.level, p = game.player, k = 0.5, g = nightCanvas.getContext("2d");
   nightCanvas.width = VIEW_W * k; nightCanvas.height = VIEW_H * k;
   g.setTransform(k, 0, 0, k, 0, 0);
-  g.fillStyle = "rgba(6, 14, 24, 0.84)"; g.fillRect(0, 0, VIEW_W, VIEW_H);
+  g.fillStyle = `rgba(6, 14, 24, ${0.84 * k0})`; g.fillRect(0, 0, VIEW_W, VIEW_H);
   g.globalCompositeOperation = "destination-out";
   const hole = (wx, wy, r, a = 1) => {
     const x = wx - camX, y = wy - camY;
@@ -477,6 +483,7 @@ function drawVine(v, camX) {
 function drawEnemy(e, camX) {
   const cx = e.x + e.w / 2 - camX, feet = e.y + e.h;
   if ((e.dead && !e.fling) || cx < -180 || cx > VIEW_W + 180) return;
+  if (e.boss && BOSSES[e.kind].draw) return BOSSES[e.kind].draw(e, cx, feet);
   let name = e.kind, h = 104, flip = e.facing < 0, sx = 1, sy = 1, rot = 0, y = feet + 4;
   if (e.kind === "bee") {
     h = 54; flip = e.facing > 0;                   // painted facing left
@@ -490,6 +497,8 @@ function drawEnemy(e, camX) {
   } else if (e.kind === "langur") {
     const wind = clamp(1 - e.timer / 0.5, 0, 1);
     sy = 1 + Math.sin(ambientTime * 2 + e.homeX) * 0.012 - wind * 0.09; sx = 2 - sy;
+  } else if (FOE_ART[e.kind]) {
+    ({ name, h, flip, sx, sy, rot, y } = FOE_ART[e.kind](e, feet));
   } else {                                         // the elder
     name = "langur"; h = 172; y = feet + 6;
     sy = 1 + Math.sin(ambientTime * 1.6) * 0.012;
@@ -509,7 +518,7 @@ function drawEnemy(e, camX) {
     ctx.restore();
     return;
   }
-  if (e.kind !== "bee") {
+  if (!FLIERS.has(e.kind)) {
     const ground = e.kind === "elder" ? e.homeY + e.h : feet;
     ctx.fillStyle = "rgba(20, 22, 20, 0.3)";
     ctx.beginPath(); ctx.ellipse(cx, ground + 3, h * 0.36, 6, 0, 0, TAU); ctx.fill();
@@ -694,7 +703,8 @@ function drawFlame(x, y, s) {
 function drawDoor(L, camX) {
   const x = L.goal.x - camX, y = L.goal.y;
   if (x < -240 || x > VIEW_W + 240) return;
-  const open = !L.elder || L.elder.bowed, prize = !!L.elder;
+  const open = !L.boss || L.boss.bowed, prize = !!L.boss;
+  if (L.gate) return drawGate(x, y, open);
   if (open) glow(x, y - 110, 230, "255, 206, 110", 0.75);
   drawSprite("temple-door", x, y + 6, 262);
   if (!open) return;
@@ -710,6 +720,7 @@ function drawWorld() {
   const shake = game.shake;
   const camX = game.camera.x + (shake ? (Math.random() - 0.5) * shake : 0);
   const L = game.level, p = game.player;
+  loadLevelArt();
   ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0);
   ctx.imageSmoothingQuality = "medium";  // "high" costs two thirds of the frame rate
   ctx.fillStyle = "#cfe0cf"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -738,6 +749,7 @@ function drawWorld() {
   for (const v of L.vines) drawVine(v, camX);
   for (const d of L.drafts) drawDraft(d, camX);
   for (const m of L.lamps) drawLamp(m, camX);
+  drawMechanics(camX);
 
   for (const m of L.mangoes) {
     const x = m.x - camX;
@@ -765,6 +777,7 @@ function drawWorld() {
       ctx.closePath(); ctx.fill(); ctx.stroke();
       continue;
     }
+    if (SHOT_ART[pr.kind]) { SHOT_ART[pr.kind](pr, x); continue; }
     glow(x, pr.y, pr.r * 2.6, pr.reflected ? "255, 240, 180" : pr.kind === "venom" ? "150, 230, 90" : "255, 150, 60", 0.7);
     if (pr.kind === "venom") {
       ctx.fillStyle = "#9be04f"; ctx.strokeStyle = "#2f5a18"; ctx.lineWidth = 2;
@@ -790,11 +803,12 @@ function drawWorld() {
   ctx.globalAlpha = 1;
   ctx.restore();
 
-  if (L.dark) drawDark(camX, camY);
+  if (L.dark || game.dim > 0.02) drawDark(camX, camY, L.dark ? 1 : game.dim);
+  drawWeather(camX);
   drawPetals(camX);
   // dark leaves sliding past the lens
   const leaf = wash("fern", "#12261f", 0.82);
-  if (leaf && !L.vertical) {
+  if (leaf && !L.vertical && !L.open) {
     const off = camX * 1.35;
     for (let i = Math.floor((off - 300) / 760); i * 760 < off + VIEW_W + 300; i++) {
       const x = i * 760 + hash(i) * 300 - off, h = 120 + hash(i + 4) * 40;
@@ -881,18 +895,18 @@ function drawHUD() {
   ctx.font = `14px ${FONT}`; ctx.fillStyle = "#ffd591";
   ctx.fillText(clock(game.time) + (AudioSys.muted ? "  muted" : ""), VIEW_W - 94, 58);
 
-  if (game.fight) {
-    const e = L.elder, bw = 380, bx = (VIEW_W - bw) / 2, by = touchOn() ? 62 : 14;
+  if (game.fight && !BOSSES[L.boss.kind].noBar) {
+    const e = L.boss, bw = 380, bx = (VIEW_W - bw) / 2, by = touchOn() ? 62 : 14;
     plaque(bx - 12, by, bw + 24, 40, 14);
     ctx.font = `700 13px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd591";
-    ctx.fillText("The Langur Elder", VIEW_W / 2, by + 17);
+    ctx.fillText(BOSSES[e.kind].name, VIEW_W / 2, by + 17);
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)"; roundRect(bx, by + 24, bw, 9, 4.5); ctx.fill();
     ctx.fillStyle = "#f0772b"; roundRect(bx, by + 24, Math.max(9, bw * e.hp / e.maxHp), 9, 4.5); ctx.fill();
   }
   if (game.banner > 0 && !game.fight) {
     ctx.globalAlpha = clamp(game.banner, 0, 1);
     ctx.textAlign = "center";
-    ctx.font = `italic 18px ${FONT}`; inkText(`Kishkindha, level ${game.index + 1}`, VIEW_W / 2, 122, "#ffd591");
+    ctx.font = `italic 18px ${FONT}`; inkText(`${LEVELS[game.index].world.place}, level ${LEVELS[game.index].n}`, VIEW_W / 2, 122, "#ffd591");
     ctx.font = `700 46px ${FONT}`; ctx.lineWidth = 8; inkText(LEVELS[game.index].name, VIEW_W / 2, 166, "#fff6e2");
     ctx.globalAlpha = 1;
   }

@@ -19,6 +19,76 @@ const CUTSCENES = {
       ["", "That morning, for the first time, he leaned on it."],
     ] },
   ],
+  world2: [
+    { art: "world2a", move: "in", lines: [
+      ["Maruti", "You are bigger than you looked."],
+      ["Surya", "So are you."],
+    ] },
+    { art: "world2b", move: "right", lines: [
+      ["Rahu", "You promised me the sun! There is a monkey eating it!"],
+      ["Indra", "If the sun goes out, everything ends. Forgive me, child."],
+    ] },
+    { art: "world2c", move: "out", lines: [
+      ["", "There was one white flash, and no sound at all."],
+      ["", "The wind had one son on that mountain."],
+      ["", "It lay down beside him, and would not get up."],
+    ] },
+  ],
+  world3: [
+    { art: "world3a", move: "in", lines: [
+      ["", "The wind had carried his son into a cave, and every breath in the world went with him."],
+      ["Brahma", "Vayu. They are dying out there."],
+      ["Vayu", "So was he."],
+      ["", "Brahma knelt, and laid a hand on the boy. And the wind let go."],
+    ] },
+    { art: "world3b", move: "out", lines: [
+      ["Maruti", "Father? My face hurts."],
+      ["", "And every tree in Kishkindha bowed at once."],
+    ] },
+  ],
+  world4: [
+    { art: "world4a", move: "in", lines: [
+      ["", "They gave him the best seat in heaven. His feet did not reach the edge."],
+      ["Brahma", "No weapon of mine will end you."],
+      ["Surya", "A hundredth part of my light. And when you are ready, lessons."],
+      ["Indra", "I broke your jaw. I cannot unbreak it. But nobody will forget who took my thunderbolt on the chin. Hanuman."],
+      ["Hanuman", "Ha-nu-man."],
+    ] },
+    { art: "world4b", move: "right", lines: [
+      ["Anjana", "What did they give you?"],
+      ["Hanuman", "Everything!"],
+      ["", "She laughed. Then she looked at the size of the gada, and at the size of the world."],
+    ] },
+  ],
+  world5: [
+    { art: "world5a", move: "in", lines: [
+      ["Eldest sage", "Child, you do not know how strong you are. So: you shall not know how strong you are."],
+      ["Hanuman", "I had something. Just now. What was it?"],
+      ["Anjana", "For ever?"],
+      ["Eldest sage", "Until someone who loves him reminds him, on the day it is needed."],
+    ] },
+    { art: "world5b", move: "out", lines: [
+      ["Hanuman", "Am I still me?"],
+      ["Anjana", "You mended nineteen water pots today without being told. You are more you than you were yesterday."],
+    ] },
+  ],
+  world6: [
+    { art: "world6a", move: "in", lines: [
+      ["Surya", "You have learned it all, and you did it backwards. Go home."],
+      ["Hanuman", "I have not paid you."],
+      ["Surya", "Watching you was the payment."],
+      ["Hanuman", "That is not how it works."],
+      ["Surya", "Then look after my son, Sugriva. He will need a friend more than he will need a crown."],
+    ] },
+    { art: "world6b", move: "right", lines: [
+      ["", "The elder was asleep by the door, with a mango in his lap. He had been keeping it for somebody."],
+    ] },
+    { art: "world6c", move: "out", lines: [
+      ["", "Years later, on a southern shore."],
+      ["Jambavan", "Why are you so quiet, son of the wind? Have you forgotten?"],
+      ["", "The sea went still. Somewhere, a breath was drawn in."],
+    ] },
+  ],
 };
 
 /* A film replaces the panels where the browser can play it. It is silent: the game
@@ -88,7 +158,7 @@ const Story = {
     while (i > 0 && t < f.cuts[i] - 0.02) i--;
     if (i !== this.shot) { this.shot = i; this.caption(this.lines[i]); }
     const out = (f.cuts[i + 1] || f.end) - 0.35;
-    document.getElementById("storyText").classList.toggle("faded", t < f.cuts[i] + 0.35 || t > out);
+    document.getElementById("storyText").classList.toggle("faded", !this.lines[i][1] || t < f.cuts[i] + 0.35 || t > out);
   },
   /* The page went to the background, or came back. */
   hold(on) {

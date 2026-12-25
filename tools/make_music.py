@@ -338,6 +338,82 @@ def story():
     return q.render(3.2, 2800), -20
 
 
+def sky():
+    """World 2. The motif with nothing underneath it: Raga Bhupali, all open air."""
+    q = Song(0.20, 6, 48, 40)
+    q.drone(0.07, 3)
+    A = ["S P G'", "S P G'", "D, S G", "D, S G", "R, P R", "R, P R", "P, R D", "S P G'"]
+    B = ["D, G S'", "D, G S'", "G, P D", "G, P D", "R, P D", "P, R D", "D, S G", "P, R D"]
+    prog = A + A + B + A + B + A
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {d}1 {b}1", harp, 0, 0.17, 0.3, 0.4)
+        q.notes(i, f"{ROOT[a[0]]}3 {ROOT[a[0]]}3", bass, -1, 0.32, 0, 0.12)
+        if i % 2 == 0:
+            q.notes(i, f"-1 {d}1 -1 {b}1 -1 {d}1", kalimba, 1, 0.06, -0.45, 0.5)
+    q.pads(4, prog[4:], vel=0.21, attack=0.6, bright=1600)
+    FLY = "S1 G1 P1 S'3 | D2 P1 G2 -1 | P1 D1 S'1 R'3 | S'5 -1 | G'3 R'2 S'1 | D2 S'1 P2 -1 | G1 P1 D1 R2 G1 | S5 -1"
+    HIGH = "G'3 P'2 G'1 | R'2 S'1 D2 -1 | S'3 R'2 S'1 | D5 -1 | P1 D1 S'1 R'2 G'1 | R'2 S'1 D2 -1 | P2 D1 S'2 R'1 | S'5 -1"
+    q.breath(8, FLY, vel=0.42)
+    q.breath(16, HIGH, vel=0.42)
+    q.notes(24, FLY, sant, 0, 0.23, 0.2, 0.35)
+    q.breath(24, "-6 | -3 G'1 R'1 S'1 | -6 | -3 P1 D1 S'1 | -6 | -3 R'1 S'1 D1 | -6 | -2 P'4", vel=0.26, pan=-0.3, send=0.6)
+    q.breath(32, HIGH, vel=0.43)
+    q.notes(32, HIGH, glock, 0, 0.05, 0.35, 0.5)
+    q.breath(40, FLY, vel=0.34, send=0.6)
+    q.beat(range(4, 44), "D.ng.n", tab, 0.33, 0.1, 0.2)
+    q.beat(range(8, 48), "x.xx.x", shake, 0.11, -0.45, 0.08)
+    q.beat(range(16, 40), "..o..o", cym, 0.05, 0.5, 0.3)
+    return q.render(2.3, 3600), -18.5
+
+
+def storm():
+    """The monsoon wall and the shadow. Raga Megh, the raga of rain: drums first."""
+    q = Song(0.21, 8, 32, 41)
+    q.drone(0.09, 4)
+    A = ["S P R'", "S P R'", "n, m R'", "n, m R'", "m, S m", "m, S m", "P, R n", "S P R'"]
+    B = ["n, R m", "n, R m", "R, P n", "R, P n", "m, n R'", "n, m P", "P, R n", "P, R n"]
+    prog = A + B + A + B
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        r = ROOT[a[0]]
+        q.notes(i, f"{r}1 -1 {r}1 {r}1 -1 {r}1 {r}2", bass, -1 if a[0] not in "m" else 0, 0.38, 0, 0.08)
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {a}1 {b}1 {d}1 {b}1", pizz, 0, 0.20, 0.3, 0.2)
+    q.pads(4, prog[4:], vel=0.22, attack=0.3, bright=1500)
+    RAIN = "S2 R1 m2 P1 n2 | P3 m1 R2 -2 | m1 P1 n2 S'3 -1 | n2 P1 m1 R2 -2 | R1 m1 P1 n1 S'2 R'2 | S'2 n1 P1 m2 -2 | R2 m1 P1 n1 P1 m1 R1 | S6 -2"
+    HIGH = "S'3 R'1 m'2 R'2 | n2 S'1 R'1 n2 -2 | P1 n1 S'2 R'3 -1 | S'6 -2 | m'3 R'1 S'2 n2 | P2 n1 S'1 P2 -2 | m1 P1 n1 S'1 R'2 n2 | S'6 -2"
+    q.breath(8, RAIN, s.shehnai, 0, 0.22, -0.1, 0.35)
+    q.breath(16, HIGH, vel=0.44)
+    q.notes(24, RAIN, sitar, 0, 0.26, 0.2, 0.25)
+    q.breath(24, "-8 | -4 S'1 R'1 n2 | -8 | -4 P1 n1 S'2 | -8 | -4 R'1 S'1 n2 | -8 | -2 P'6", vel=0.28, pan=-0.3)
+    q.beat(range(0, 32), "O..xO.x.", dhol, 0.30, 0, 0.18)
+    q.beat([b for b in range(4, 32) if b % 4 == 3], "O.xx O.xx OxOx OOOO", dhol, 0.28, 0.15, 0.2, div=2)
+    q.beat(range(4, 32), "nkgn nkgk", tab, 0.24, 0.25, 0.15)
+    q.beat(range(8, 32), "..o...o.", claps, 0.14, -0.25, 0.25)
+    q.beat(range(0, 32, 4), "o.......", cym, 0.09, 0.4, 0.5)
+    return q.render(2.4, 3200), -18
+
+
+def stars():
+    """The star fields: the motif in slow motion, and a great deal of room."""
+    q = Song(0.36, 8, 20, 42)
+    q.drone(0.09, 4, -1)
+    prog = ["S P N", "S P N", "G, N, G", "G, N, G", "M D R'", "M D R'", "D, G N", "P, R N"] * 2 + ["S P N", "G, N, G", "M D R'", "S P N"]
+    for i, c in enumerate(prog):
+        a, b, d = c.split()
+        up = lambda x: (x + "'").replace(",'", "")
+        q.notes(i, f"{a}1 {b}1 {d}1 {up(b)}1 {d}1 {up(b)}1 {d}1 {b}1", kalimba, 0, 0.12, 0.35, 0.7)
+        q.notes(i, f"-2 {up(d)}1 -3 {up(a)}1 -1", glock, 1, 0.03, -0.5, 0.9)
+        q.notes(i, f"{a}8", bass, -1, 0.24, 0, 0.3)
+    q.pads(2, prog[2:], octave=0, vel=0.19, attack=1.4, bright=1100, send=0.7)
+    q.breath(4, "S2 G1 P1 S'~4 | N3 D1 P2 -2 | M2 D1 N1 R'~3 -1 | S'6 -2 | G'4 R'2 S'2 | N3 D1 P2 -2 | M2 P1 G1 R3 -1 | S6 -2", vel=0.34, send=0.8)
+    q.notes(12, "S2 G1 P1 S'4 | N3 D1 P2 -2 | M2 D1 N1 R'3 -1 | S'6 -2", sant, 0, 0.17, -0.2, 0.7)
+    q.breath(16, "S'~4 N2 D2 | P~5 -3 | M2 D2 R'3 -1 | S'6 -2", vel=0.32, send=0.9)
+    for b in range(0, 20, 4):
+        q.add(s.bell(74, 6, 0.10), q.at(b), 0.2, 1, 0.9)
+    return q.render(5.0, 3000), -20
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -435,8 +511,18 @@ def amb_cave():
     return q.render(4.5, 2600), -31
 
 
+def amb_rain():
+    s.seed(34)
+    q = Mix(27)
+    bed(q, 900, 5200, 0.045, 0.35)
+    bed(q, 60, 260, 0.05, 0.8)
+    drops(q, 40, 0.05)
+    return q.render(1.6, 5000), -29
+
+
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
-          (title, leap, lake, banyan, temple, court, boss, story, amb_jungle, amb_lake, amb_wind, amb_cave)}
+          (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars,
+           amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 
 def loudness(path):

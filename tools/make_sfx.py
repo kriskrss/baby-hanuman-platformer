@@ -335,6 +335,37 @@ sfx("crumble", 0.40)(lambda k: mix(0.6, (0, 1, crunch(0.55, 110, 300, 3500, 3)),
 sfx("crumble-fall", 0.48)(lambda k: mix(0.8, (0, 0.9, crunch(0.7, 150, 220, 2600, 5)), (0, 0.6, thud(75, 0.3, 0.8, 11)), (0, 0.4, whoosh(0.5, 900, 250, 0.2))))
 
 
+# ---------------------------------------------------------------- the sky road
+@sfx("step-soft", 0.13, 3)
+def step_soft(k):                                # a foot in cloud
+    return mix(0.22, (0, 1, whoosh(0.18, 700 + 90 * k, 320, 0.25, 0.8)), (0, 0.5, thud(95 + 8 * k, 0.12, 0.5, 26)))
+
+
+@sfx("thunder", 0.75, 2)
+def thunder(k):
+    n = int(1.7 * SR)
+    roll = low(noise(n), 130) * np.exp(-tt(1.7) * 2.4) * (0.7 + 0.3 * np.sin(s.TAU * (3.1 + k) * tt(1.7)))
+    return mix(1.8, (0, 0.9, crunch(0.22, 90, 1200, 8000, 14)), (0, 1.1, thud(52, 0.7, 1.4, 6)), (0.04, 0.8, roll / np.abs(roll).max()))
+
+
+sfx("zap", 0.26)(lambda k: mix(0.4, (0, 0.6, glide(1900, 520, 0.22, 12)), (0, 0.5, crunch(0.25, 60, 2500, 9000, 10))))
+sfx("chomp", 0.7)(lambda k: mix(0.8, (0, 1, thud(82, 0.35, 1.2, 10)), (0.0, 0.9, crunch(0.4, 130, 350, 3800, 7)), (0.2, 0.5, crunch(0.35, 80, 300, 2500, 7))))
+
+
+@sfx("honk", 0.24, 2)
+def honk(k):
+    n = int(0.24 * SR)
+    p = np.linspace(330 + 30 * k, 285 + 20 * k, n)
+    return mix(0.6, (0, 1, voice(p, AAK, 0.06) * swell(n, 0.2)), (0.26, 0.7, voice(p * 1.12, AAK, 0.06) * swell(n, 0.2)))
+
+
+@sfx("rahu-growl", 0.6)
+def rahu_growl(k):
+    n = int(1.1 * SR)
+    p = 92 + 40 * np.sin(np.pi * np.linspace(0, 1, n)) + 6 * np.sin(s.TAU * 11 * np.linspace(0, 1.1, n))
+    return mix(1.2, (0, 1, voice(p, OOK, 0.12) * swell(n, 0.25)), (0, 0.4, voice(p * 0.5, AAK, 0.2) * swell(n, 0.3)))
+
+
 # ---------------------------------------------------------------- menus and endings
 sfx("ui-move", 0.12)(lambda k: mix(0.3, (0, 1, s.bar("marimba", D5, 1))))
 sfx("ui-ok", 0.28)(lambda k: mix(0.8, (0, 0.6, s.bar("marimba", D4 + 7, 1)), (0.07, 0.7, s.bar("marimba", D5, 1)), (0.07, 0.4, s.sampled("harp", D5, 0.5))))

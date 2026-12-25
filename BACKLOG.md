@@ -5,13 +5,11 @@ All wanted work for the game, most useful first. Keep it current.
 ## Next
 
 - [ ] Films 2 to 6 from Muse: briefs and queue in docs/MUSE-QUEUE.md; Claude cuts each one in when its clips arrive
-- [ ] World 2, The Sky Road: five levels, Rahu, cutscene 2 (see docs/STORY.md)
-- [ ] A new enemy or two: World 1 has only bees, cobras and langurs
+- [ ] World 3, The Breathless World, then Worlds 4, 5 and 6, one at a time (see docs/STORY.md)
 
 ## Later
 
 - [ ] Separate music and effects volume sliders
-- [ ] Worlds 3 to 6
 - [ ] Portraits beside cutscene lines; the jaw changes after World 2
 - [ ] Hindi title and story captions
 - [ ] Speedrun splits
@@ -19,6 +17,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: World 2, The Sky Road: five levels, the storm imp, Rahu, music, effects, painted cutscene 2
 - [x] Dec 25, 2026: World 1 cutscene is a film, cut from clips generated with Muse
 - [x] Dec 25, 2026: heavier gada hits and dash, safe moment after respawn and dash, Hanuman's voice
 - [x] Dec 25, 2026: new music for every place, ambience, and all sound effects redone

@@ -82,7 +82,7 @@ h1 {
   text-wrap: balance;
 }
 .panel h1 { font-size: max(22px, 7.5cqh); }
-.story { margin: 2.4cqh 0 3cqh; max-width: 44ch; line-height: 1.45; font-size: max(12px, 3cqh); color: #f7e3c4; }
+.story { margin: 1.8cqh 0 2.2cqh; max-width: 44ch; line-height: 1.45; font-size: max(12px, 3cqh); color: #f7e3c4; }
 .panel .story { margin-inline: auto; }
 .best { margin: 1.6cqh 0 0; min-height: 1.2em; font-size: max(11px, 2.7cqh); color: #ffcf7e; }
 .panel .best { margin: 0 0 2.6cqh; }
@@ -107,7 +107,15 @@ h1 {
 .row { display: flex; align-items: center; gap: 2cqh; }
 .row.center { justify-content: center; margin-top: 2cqh; }
 
-#levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2cqh; margin-top: 3cqh; }
+#worlds { display: flex; flex-wrap: wrap; gap: 0.6cqh 1cqh; margin-top: 2.4cqh; }
+#worlds button {
+  font: inherit; font-size: max(11px, 2.2cqh); padding: 0.7cqh 1.6cqh; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 207, 126, 0.5); background: rgba(40, 18, 10, 0.5); color: #f7e3c4;
+}
+#worlds button[aria-pressed="true"] { background: #ffcf7e; color: #3a1a05; }
+#worlds button:disabled { opacity: 0.5; cursor: default; }
+#worlds button:focus-visible { outline: 3px solid #fff6e2; outline-offset: 2px; }
+#levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2cqh; margin-top: 1.4cqh; }
 #levels button {
   font: inherit;
   text-align: left;

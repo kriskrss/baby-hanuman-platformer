@@ -7,7 +7,7 @@ glows like the sun, and nobody has told him how far away it is.
 
 ![The langur elder guards the temple door](docs/preview.jpg)
 
-World 1 is complete: five levels and a closing cutscene. The story for all six
+Worlds 1 and 2 are complete: five levels, a boss and a closing cutscene each. The story for all six
 worlds is in [docs/STORY.md](docs/STORY.md); wanted work is in [BACKLOG.md](BACKLOG.md).
 
 ## Run it
@@ -29,6 +29,16 @@ Then open http://localhost:8000. Pushing to `main` deploys to GitHub Pages.
 | 3. The Great Banyan | A climb. Vayu's updrafts lift you; a slip returns you to the last safe branch |
 | 4. The Sunken Temple | Dark. Little diyas light as you pass |
 | 5. The Elder's Court | All of it, then the langur elder |
+
+## World 2: The Sky Road
+
+| Level | New idea |
+|---|---|
+| 1. Above the Mist | No ground. Blue cloud melts under you, then gathers again |
+| 2. The Goose Road | Ride the geese, and change birds before they turn |
+| 3. Monsoon Wall | Lightning lights its spot for a second before it lands |
+| 4. The Star Fields | Half the gravity: leap once, then steer |
+| 5. The Shadow | The light goes out in bites, then Rahu |
 
 Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
@@ -66,13 +76,16 @@ best; portrait shows a gentle rotate hint and still plays.
 - **Dash through.** Nothing but thorns and water can touch you while you glow gold.
 - **Pogo.** Hold down and swing in mid-air to bounce off an enemy.
 - **Prana.** Landing hits fills it; 40 heals one petal.
+- **Rahu** is smoke until he bites the sun. Hit him while he chews, or bat his embers back.
 - **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
 
 ## Code
 
 | File | Holds |
 |---|---|
-| `src/level.js` | The five levels, as data |
+| `src/level.js` | The level kit, the list of worlds, and World 1 as data |
+| `src/world2.js` | World 2: levels, skins and Rahu |
+| `src/mechanics.js` | What later worlds add: geese, lightning, darkness, new foes |
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
@@ -80,7 +93,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
 | `tools/synth.py` | The instruments |
-| `tools/make_music.py` | Composes the eight tracks and four ambience loops |
+| `tools/make_music.py` | Composes the music tracks and ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
 | `tools/cut_cutscene.py` | Cuts the World 1 film from its clips |
 | `tools/make_voice.py` | Hanuman's voice |
@@ -122,6 +135,9 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `temple` | The Sunken Temple | Bhairav, low flute, long echo |
 | `court` | The Elder's Court | A shehnai and dhol procession |
 | `boss` | The elder's fight | Kirwani, fast sitar and dhol |
+| `sky` | Above the Mist, The Goose Road | Bhupali, harp and flute in open air |
+| `storm` | Monsoon Wall, The Shadow | Megh, the raga of rain, drums first |
+| `stars` | The Star Fields | The motif in slow motion |
 | `story` | Cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.

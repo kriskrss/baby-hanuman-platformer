@@ -2,13 +2,14 @@
 /* Proves a level can be finished, by playing it.
 
      node tools/playtest.js            every level, in parallel
-     node tools/playtest.js 2          just level 2
+     node tools/playtest.js 2          just level 2 (levels count on across worlds)
+     node tools/playtest.js 6-10       a range
 
    Loads the real level.js, audio.js and main.js with a stub page, then runs a beam search
    over button presses. Prints the route time, or how far the best attempt got. */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const { fork } = require("child_process");
+const { fork } = require("child_process"), os = require("os");
 const SRC = path.join(__dirname, "..", "src");
 
 function loadGame() {
@@ -30,7 +31,7 @@ function loadGame() {
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", "audio.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "audio.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);
@@ -62,12 +63,15 @@ function play(level, seconds = 50) {
   game.state = "playing";
   const snap = () => { game.particles = []; game.floaters = []; return structuredClone(game); };
   const score = g => {
-    const boss = g.level.enemies.find(e => e.boss || e.kind === "elder");
+    const boss = g.level.enemies.find(e => e.boss);
     const carry = g.player.carrying ? 120 : 0;
     const broken = g.level.platforms.filter(p => p.type === "wall" && p.broken).length;
     const progress = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.5 : g.player.x;
-    return progress + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
-      - g.petalsLost * 130 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
+    // below every floor in reach he is only falling
+    const near = g.level.platforms.filter(f => Math.abs(f.x + f.w / 2 - g.player.x) < 700).map(f => f.y);
+    const lost = near.length ? Math.max(0, g.player.y - Math.max(...near)) * 3 : 0;
+    return progress - lost + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
+      - g.petalsLost * 220 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
   };
   const seen = new Set();                          // mangoes any attempt reached
   let beam = [{ s: snap(), v: 0 }], best = beam[0], start = Date.now();
@@ -83,13 +87,13 @@ function play(level, seconds = 50) {
             missed: game.level.mangoes.map((m, i) => seen.has(i) ? 0 : `${m.x},${m.y}`).filter(Boolean) };
         }
         if (game.state !== "playing") continue;
-        const v = score(game), p = game.player, e = game.level.enemies.find(q => q.kind === "elder" || q.boss);
+        const v = score(game), p = game.player, e = game.level.enemies.find(q => q.boss);
         const key = [p.x >> 5, p.y >> 6, !!p.carrying, !!p.swinging, e && game.fight ? e.hp : 0].join();
         if (!bins.has(key) || bins.get(key).v < v) bins.set(key, { s: snap(), v });
       }
     }
     if (!bins.size) return { level, ok: false, why: "every attempt died", x: best.s.player.x | 0, y: best.s.player.y | 0 };
-    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, 40);
+    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, game.level.grav < 1 ? 70 : 40);
     if (beam[0].v > best.v) best = beam[0];
   }
   return { level, ok: false, why: "ran out of time", x: best.s.player.x | 0, y: best.s.player.y | 0,
@@ -99,10 +103,10 @@ function play(level, seconds = 50) {
 if (process.send) {
   process.send(play(+process.argv[2]));
 } else {
-  const only = +process.argv[2];
-  const levels = only ? [only] : Array.from({ length: loadGame().count }, (_, i) => i + 1);
+  const total = loadGame().count, [from, to] = (process.argv[2] || `1-${total}`).split("-").map(Number);
+  const queue = Array.from({ length: (to || from) - from + 1 }, (_, i) => from + i);
   let bad = 0;
-  Promise.all(levels.map(n => new Promise(done => {
+  const run = n => new Promise(done => {
     const child = fork(__filename, [n]);
     child.on("message", r => {
       if (!r.ok) bad++;
@@ -111,5 +115,8 @@ if (process.send) {
         : `level ${n}: NOT finished (${r.why}) best x=${r.x} y=${r.y} t=${r.t} lost=${r.lost}`);
     });
     child.on("exit", done);
-  }))).then(() => process.exit(bad ? 1 : 0));
+  });
+  // a few at a time, so the machine stays usable
+  const lane = async () => { while (queue.length) await run(queue.shift()); };
+  Promise.all(Array.from({ length: Math.max(2, os.cpus().length - 2) }, lane)).then(() => process.exit(bad ? 1 : 0));
 }

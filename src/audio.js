@@ -8,17 +8,9 @@
 const LOOP_PAD = 0.25;
 const LOOPS = {
   title: 43.2, leap: 56.448, lake: 55.68, banyan: 57.4, temple: 63.36,
-  court: 59.04, boss: 58.24, story: 48,
-  "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27,
+  court: 59.04, boss: 58.24, story: 48, sky: 57.6, storm: 53.76, stars: 57.6,
+  "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27,
 };
-/* Per level: music, ambience, and how much the place echoes. */
-const PLACES = [
-  { music: "leap", amb: "amb-jungle", echo: 0.05 },
-  { music: "lake", amb: "amb-lake", echo: 0.07 },
-  { music: "banyan", amb: "amb-wind", echo: 0.07 },
-  { music: "temple", amb: "amb-cave", echo: 0.42 },
-  { music: "court", amb: "amb-jungle", echo: 0.12 },
-];
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
 const TAKES = {
   jump: 3, land: 2, "land-hard": 1, "step-grass": 3, "step-stone": 3, "step-wood": 3,
@@ -26,6 +18,7 @@ const TAKES = {
   "bee-buzz": 1, draft: 1, "cobra-hiss": 1, "venom-spit": 1, splat: 2, "langur-chatter": 2, "langur-yelp": 1,
   "boulder-pickup": 1, "boulder-throw": 1, "boulder-smash": 1, splash: 1, crumble: 1, "crumble-fall": 1,
   lamp: 1, "elder-roar": 1, "elder-call": 1, "elder-leap": 1, "elder-land": 1,
+  "step-soft": 3, thunder: 2, zap: 1, chomp: 1, honk: 2, "rahu-growl": 1,
   "ui-move": 1, "ui-ok": 1, page: 1,
   // Hanuman himself (tools/make_voice.py)
   "v-jump": 3, "v-swing": 3, "v-dash": 2, "v-bud": 2, "v-hurt": 2, "v-fall": 1, "v-ko": 3, "v-mango": 2,
@@ -194,15 +187,15 @@ const AudioSys = {
 
   tick() {
     if (!this.ctx || this.ctx.state !== "running") return;
-    const now = this.ctx.currentTime, st = game.state, place = PLACES[game.index] || PLACES[0];
+    const now = this.ctx.currentTime, st = game.state, place = LEVELS[game.index];
     const front = st === "title" || st === "story";
     const film = st === "story" && Story.film;
     if (film && !film.rolling) this.track("story");      // quiet until the film starts
-    const music = film && !film.rolling ? null : front ? st : game.fight ? "boss" : place.music;
+    const music = film && !film.rolling ? null : front ? st : game.fight ? place.boss || "boss" : place.music;
     this.fadeTo("music", music, music === "boss" ? 0.5 : 1.6);
     this.fadeTo("amb", st === "title" ? "amb-jungle" : front ? null : place.amb, 2);
-    if (st === "playing" && game.level.elder) { this.track("boss"); this.track("court"); }
-    if (game.fight) Story.preload("world1");
+    if (st === "playing" && game.level.boss) { this.track(place.boss || "boss"); this.track(place.music); }
+    if (game.fight) Story.preload(place.world.story);
     this.musicBus.gain.setTargetAtTime(MIX.music * (now < this.duckedUntil ? 0.3 : 1), now, now < this.duckedUntil ? 0.05 : 0.5);
     this.tone.frequency.setTargetAtTime(st === "dead" ? 480 : 18000, now, st === "dead" ? 0.12 : 0.35);
     this.echo.gain.setTargetAtTime(front ? 0 : place.echo, now, 0.2);

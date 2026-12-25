@@ -66,8 +66,10 @@ const game = {
   projectiles: [], particles: [], floaters: [], impacts: [], shake: 0, fade: 0,
   hint: "", hintTimer: 0, banner: 0,
   freeze: 0,                // hit-stop, seconds
-  fight: false,             // the langur elder is awake
+  fight: false,             // the boss is awake
+  dim: 0,                   // 0 daylight to 1 dark
   petalsLost: 0,
+  world: 0,                 // which world the title shows
 };
 
 function newPlayer(x, y) {
@@ -90,7 +92,7 @@ function resetGame() {
   game.banner = 3;
   game.time = 0; game.mangoes = 0;
   game.projectiles = []; game.particles = []; game.floaters = []; game.impacts = [];
-  game.shake = 0; game.fade = 0; game.freeze = 0; game.fight = false; game.petalsLost = 0;
+  game.shake = 0; game.fade = 0; game.freeze = 0; game.dim = 0; game.fight = false; game.petalsLost = 0;
 }
 
 function startLevel(index) {
@@ -107,37 +109,62 @@ function startLevel(index) {
 const restartLevel = () => startLevel(game.index);
 
 function showTitle() {
-  game.index = Math.min(save.unlocked, LEVELS.length - 1);
-  resetGame();
+  showWorld(WORLDS.indexOf(LEVELS[Math.min(save.unlocked, LEVELS.length - 1)].world));
   game.state = "title";
   AudioSys.suspend(false);
   AudioSys.setBuzz(0);
   for (const id of ["win", "paused", "story"]) document.getElementById(id).classList.add("hidden");
   document.getElementById("title").classList.remove("hidden");
+}
+/* The title screen is about one world at a time. */
+function showWorld(w) {
+  game.world = w;
+  const world = WORLDS[w], tabs = document.getElementById("worlds");
+  game.index = clamp(save.unlocked, world.first, world.first + world.levels.length - 1);
+  resetGame();
+  document.getElementById("place").textContent = `World ${w + 1}: ${world.place}`;
+  document.getElementById("blurb").textContent = world.blurb;
+  tabs.textContent = "";
+  WORLDS.forEach((q, i) => {
+    const b = document.createElement("button"), locked = q.first > save.unlocked;
+    b.type = "button"; b.disabled = locked;
+    b.textContent = locked ? `World ${i + 1}, locked` : q.place;
+    b.setAttribute("aria-pressed", String(i === w));
+    b.addEventListener("click", () => { showWorld(i); });
+    tabs.append(b);
+  });
   fillLevelList();
 }
+/* The level the big button starts. */
+const nextUp = () => {
+  const w = WORLDS[game.world];
+  return clamp(save.unlocked, w.first, w.first + w.levels.length - 1);
+};
 /* One button per level; locked until the one before is finished. */
 function fillLevelList() {
   const list = document.getElementById("levels");
   list.textContent = "";
-  LEVELS.forEach((lv, i) => {
+  const world = WORLDS[game.world];
+  world.levels.forEach((lv, n) => {
+    const i = world.first + n;
     const b = document.createElement("button"), best = save.best[i];
     b.type = "button";
     b.disabled = i > save.unlocked;
-    b.innerHTML = `<b>${i + 1}</b><span>${lv.name}</span><small></small>`;
+    b.innerHTML = `<b>${n + 1}</b><span>${lv.name}</span><small></small>`;
     b.querySelector("small").textContent = best ? `${clock(best.time)}, ${best.mangoes} mangoes`
       : b.disabled ? "Locked" : "Not finished yet";
     b.addEventListener("click", () => startLevel(i));
     list.append(b);
   });
-  const next = Math.min(save.unlocked, LEVELS.length - 1);
-  document.getElementById("startBtn").textContent =
-    save.unlocked === 0 ? "Begin the leap" : save.unlocked >= LEVELS.length ? "Play the finale again" : `Go on to level ${next + 1}`;
-  document.getElementById("endingBtn").hidden = save.unlocked < LEVELS.length;
+  const done = save.unlocked >= world.first + world.levels.length;
+  document.getElementById("startBtn").textContent = save.unlocked === 0 ? "Begin the leap"
+    : done ? "Play the finale again" : `Go on to level ${LEVELS[nextUp()].n}`;
+  document.getElementById("endingBtn").hidden = !done;
 }
 
 function finishLevel() {
-  const L = game.level, last = game.index === LEVELS.length - 1;
+  const L = game.level, lv = LEVELS[game.index], next = LEVELS[game.index + 1];
+  const last = lv.n === lv.world.levels.length, w = WORLDS.indexOf(lv.world) + 1;
   game.state = "cleared";
   AudioSys.play("win");
   AudioSys.voice("v-win", 1, 0.5);
@@ -145,18 +172,18 @@ function finishLevel() {
   AudioSys.setBuzz(0);
   const note = recordRun(game.index, game.time, game.mangoes);
   const get = id => document.getElementById(id);
-  get("winKicker").textContent = last ? "World 1 complete: Kishkindha" : `Level ${game.index + 1} complete`;
-  get("winTitle").textContent = last ? "Next, the sky" : LEVELS[game.index].name;
+  get("winKicker").textContent = last ? `World ${w} complete: ${lv.world.place}` : `Level ${lv.n} complete`;
+  get("winTitle").textContent = last ? lv.world.done : lv.name;
   get("winStats").textContent = `${clock(game.time)}, with ${game.mangoes} of ${L.mangoes.length} mangoes` +
     (game.petalsLost ? "." : " and not one petal lost.");
   get("bestStats").textContent = note;
-  get("nextBtn").textContent = last ? "Back to the jungle" : `On to ${LEVELS[game.index + 1].name}`;
-  if (last) playEnding(() => get("win").classList.remove("hidden"), 2.6);
+  get("nextBtn").textContent = !next ? "Back to the first morning" : last ? `On to ${next.world.place}` : `On to ${next.name}`;
+  if (last) playEnding(lv.world, () => get("win").classList.remove("hidden"), 2.6);
   else get("win").classList.remove("hidden");
 }
-function playEnding(after, wait = 0) {
+function playEnding(world, after, wait = 0) {
   game.state = "story";
-  Story.play("world1", () => { game.state = "cleared"; after(); }, wait);
+  Story.play(world.story, () => { game.state = "cleared"; after(); }, wait);
 }
 function nextLevel() {
   if (game.index === LEVELS.length - 1) showTitle(); else startLevel(game.index + 1);
@@ -177,18 +204,19 @@ function handleGlobalKey(action) {
   }
   const go = action === "jump" || action === "attack";
   if (game.state === "story" && go) Story.next();
-  else if (game.state === "title" && go) startLevel(Math.min(save.unlocked, LEVELS.length - 1));
+  else if (game.state === "title" && go) startLevel(nextUp());
   else if (game.state === "cleared" && action === "jump") nextLevel();
   else if (action === "pause" && (game.state === "playing" || game.state === "paused")) {
     setPaused(game.state === "playing");
   } else if (action === "restart" && (game.state === "playing" || game.state === "paused")) restartLevel();
 }
 for (const [id, act] of Object.entries({
-  startBtn: () => startLevel(Math.min(save.unlocked, LEVELS.length - 1)),
+  startBtn: () => startLevel(nextUp()),
   endingBtn: () => {
     AudioSys.init();
     document.getElementById("title").classList.add("hidden");
-    playEnding(showTitle);
+    const w = game.world;
+    playEnding(WORLDS[w], () => { showTitle(); showWorld(w); game.state = "title"; });
   },
   nextBtn: nextLevel, againBtn: restartLevel, resumeBtn: () => setPaused(false),
   restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.end(),
@@ -254,7 +282,7 @@ function respawn() {
   game.fight = false;
   game.camera.x = cameraTarget(); game.camera.y = cameraTargetY();
   for (const e of game.level.enemies) {
-    if (e.kind === "elder") { if (!e.bowed) resetElder(e); continue; }
+    if (e.boss) { if (!e.bowed) BOSSES[e.kind].reset(e); continue; }
     if (Math.hypot(e.homeX - game.checkpoint.x, e.homeY - game.checkpoint.y) < 900) {
       e.dead = false; e.fling = null; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY;
     }
@@ -267,6 +295,7 @@ function respawn() {
 
 function damageEnemy(e, dmg, fromX, knock = 260) {
   if (e.dead || e.bowed || e.state === "sleep") return;
+  if (e.boss && BOSSES[e.kind].guard && BOSSES[e.kind].guard(e)) return;
   e.hp -= dmg;
   e.flash = 0.15;
   const out = e.hp <= 0, dir = e.x + e.w / 2 < fromX ? -1 : 1;
@@ -276,18 +305,18 @@ function damageEnemy(e, dmg, fromX, knock = 260) {
   game.impacts.push({ x: e.x + e.w / 2 - dir * e.w * 0.3, y: e.y + e.h * 0.4, big: out, turn: Math.random(), life: 1 });
   const p = game.player;
   p.prana = clamp(p.prana + 13, 0, 100);
-  AudioSys.play(out ? "gada-ko" : "gada-hit", 1, e.kind === "elder" ? 0.8 : 1, e.x);
+  AudioSys.play(out ? "gada-ko" : "gada-hit", 1, e.boss ? 0.8 : 1, e.x);
   if (out) { AudioSys.duck(0.25); AudioSys.voice("v-ko", 0.6, 0.22); }
-  if (e.kind === "elder" && e.hp > 0) AudioSys.play("elder-call", 1, 1.15, e.x);
+  if (e.boss && e.hp > 0) AudioSys.play(BOSSES[e.kind].cry || "elder-call", 1, 1.15, e.x);
   burst(e.x + e.w / 2, e.y + e.h / 2, 12, "#ffe6a8", 220, 4);
-  if (e.kind === "bee") { e.vx += (e.x < fromX ? -1 : 1) * knock; e.vy -= 120; }
-  if (e.hp <= 0 && e.kind === "elder") { elderBows(e); return; }
+  if (FLIERS.has(e.kind)) { e.vx += (e.x < fromX ? -1 : 1) * knock; e.vy -= 120; }
+  if (e.hp <= 0 && e.boss) { BOSSES[e.kind].beaten(e); return; }
   if (e.hp <= 0) {
     e.dead = true;
     e.fling = { t: 0, vx: dir * (300 + knock * 0.4), vy: -620, dir };   // spins away off the screen
     p.prana = clamp(p.prana + 10, 0, 100);
     burst(e.x + e.w / 2, e.y + e.h / 2, 24, "#bfe8a8", 260, 5, 350);
-    floater(e.x + e.w / 2, e.y - 8, e.kind === "bee" ? "Bonk!" : "Scram!", "#ffe6a8");
+    floater(e.x + e.w / 2, e.y - 8, FLIERS.has(e.kind) ? "Bonk!" : "Scram!", "#ffe6a8");
     if (e.kind === "langur") AudioSys.play("langur-yelp", 1, 1, e.x);
     if (e.kind === "cobra") AudioSys.play("cobra-hiss", 0.8, 0.75, e.x);
   }
@@ -385,6 +414,7 @@ function solidPlatforms() {
 function updatePlatforms(dt) {
   const p = game.player;
   for (const plat of game.level.platforms) {
+    if (moveSpecial(plat, dt)) continue;
     if (plat.type === "bud") {
       plat.squash = Math.max(0, plat.squash - dt * 3);
     } else if (plat.type === "lotus" || plat.type === "mover") {
@@ -397,8 +427,8 @@ function updatePlatforms(dt) {
       if (plat.state === "shaking") {
         plat.timer -= dt;
         if (plat.timer <= 0) {
-          plat.state = "falling"; plat.timer = 0;
-          AudioSys.play("crumble-fall", 1, 1, plat.x);
+          plat.state = game.level.fade ? "gone" : "falling"; plat.timer = game.level.fade ? 1.8 : 0;
+          if (!game.level.fade) AudioSys.play("crumble-fall", 1, 1, plat.x);
         }
       } else if (plat.state === "falling") {
         plat.y += 420 * dt;
@@ -421,7 +451,7 @@ function updatePlayer(dt) {
     const frame = Math.floor(p.runPhase) % 12;
     if (frame !== prevFrame && (frame === 0 || frame === 6) && Math.abs(p.vx) > 120) {
       const under = p.groundPlat ? p.groundPlat.type : "ground";
-      AudioSys.play(["branch", "mover", "lotus"].includes(under) ? "step-wood"
+      AudioSys.play(L.step ? L.step : ["branch", "mover", "lotus"].includes(under) ? "step-wood"
         : under === "ground" && !L.dark ? "step-grass" : "step-stone");
       // footfall dust: plants him in the world
       burst(p.x + p.w / 2 - p.facing * 10, p.y + p.h - 2, 3, "#b9c9a8", 55, 2.4, 130);
@@ -584,7 +614,7 @@ function updatePlayer(dt) {
   if (!keys.jump && p.jumpHeld && p.vy < -300) { p.vy = -300; p.jumpHeld = false; }
   if (p.vy >= 0) p.jumpHeld = false;
 
-  p.vy = Math.min(p.vy + GRAV * dt, 980);
+  p.vy = Math.min(p.vy + GRAV * L.grav * dt, L.grav < 1 ? 520 : 980);
   p.lifted = L.drafts.some(d => overlap(p, d));
   if (p.lifted && p.dashTimer <= 0) {            // Vayu's breath
     if (p.vy > -430) p.vy = Math.max(-430, p.vy - 4400 * dt);
@@ -618,9 +648,10 @@ function updatePlayer(dt) {
         break;
       }
       p.fallSpeed = p.vy;
+      if (plat.type === "goose" && !wasGrounded) AudioSys.play("honk", 0.7, 1, plat.x);
       p.vy = 0; p.grounded = true; p.groundPlat = plat;
       if (plat.type === "crumble" && plat.state === "idle") {
-        plat.state = "shaking"; plat.timer = 0.55;
+        plat.state = "shaking"; plat.timer = L.fade ? 0.8 : 0.55;
         AudioSys.play("crumble", 1, 1, plat.x);
       }
     } else if (!oneWay && p.vy < 0 && p.y < plat.y + plat.h) {
@@ -632,7 +663,7 @@ function updatePlayer(dt) {
     p.landTimer = 0.14;
     burst(p.x + p.w / 2, p.y + p.h, 6, "#cfe8c8", 100, 3, 300);
   }
-  if (p.grounded && p.groundPlat && ["ground", "stone", "branch"].includes(p.groundPlat.type)) {
+  if (p.grounded && p.groundPlat && ["ground", "stone", "branch", "bank"].includes(p.groundPlat.type)) {
     // remember firm ground only: never a ledge lip, never inside a hazard
     const g = p.groundPlat, room = { x: p.x - 34, y: p.y, w: p.w + 68, h: p.h + 8 };
     if (p.x > g.x + 20 && p.x + p.w < g.x + g.w - 20 && !L.hazards.some(hz => overlap(room, hz))) {
@@ -710,7 +741,7 @@ function updatePlayer(dt) {
       showHint("The diya remembers you. Checkpoint lit.");
     }
   }
-  if ((!L.elder || L.elder.bowed) && p.grounded && Math.abs(L.goal.x - (p.x + p.w / 2)) < 40 &&
+  if ((!L.boss || L.boss.bowed) && p.grounded && Math.abs(L.goal.x - (p.x + p.w / 2)) < 40 &&
       Math.abs(p.y + p.h - L.goal.y) < 20) finishLevel();
 }
 
@@ -719,7 +750,7 @@ function updateEnemies(dt) {
   let nearestBee = 1e9;
   for (const e of game.level.enemies) {
     if (e.dead) continue;
-    if (e.kind === "elder") { updateElder(e, dt); continue; }
+    if (e.boss) { BOSSES[e.kind].update(e, dt); continue; }
     e.flash = Math.max(0, e.flash - dt);
     e.timer -= dt;
     const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
@@ -761,6 +792,8 @@ function updateEnemies(dt) {
           r: 13, life: 3, spin: 0 });
       }
     }
+
+    else updateFoe(e, dt, pcx, pcy, dist);
 
     if (p.dashSafe <= 0 && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
   }
@@ -834,6 +867,7 @@ function elderBows(e) {
   burst(e.x + e.w / 2, e.y + 40, 40, "#ffd27a", 300, 5, 200);
   showHint("The elder bows. The temple door opens for you.", 4);
 }
+BOSSES.elder = { name: "The Langur Elder", update: updateElder, reset: resetElder, beaten: elderBows };
 function updateElder(e, dt) {
   const p = game.player, A = game.level.arena;
   const pcx = p.x + p.w / 2, ecx = e.x + e.w / 2;
@@ -949,6 +983,8 @@ function update(dt) {
   if (game.state !== "playing") return;
   updateEnemies(dt);
   updateProjectiles(dt);
+  updateMechanics(dt);
+  if (game.state !== "playing") return;
   for (const b of game.level.boulders) updateBoulder(b, dt);
   for (const v of game.level.vines) {
     if (game.player.swinging !== v) {
@@ -1139,7 +1175,7 @@ if (params.has("level") || params.get("start") === "1") {
   const sx = parseFloat(params.get("x")), sy = parseFloat(params.get("y"));
   if (!Number.isNaN(sx)) {
     const p = game.player;
-    const floor = game.level.platforms.find(f => f.type === "ground" && sx >= f.x && sx < f.x + f.w);
+    const floor = game.level.platforms.find(f => (f.type === "ground" || f.type === "bank") && sx >= f.x && sx < f.x + f.w);
     p.x = sx;
     p.y = (!Number.isNaN(sy) ? sy : floor ? floor.y : 200) - p.h;
     p.safeX = p.x; p.safeY = p.y + p.h;

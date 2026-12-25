@@ -16,15 +16,14 @@
     <div id="title" class="overlay">
       <div class="card">
         <div class="words">
-          <p class="kicker">Jungle of Kishkindha</p>
+          <p class="kicker" id="place"></p>
           <h1>Baby Hanuman</h1>
-          <p class="story">Little Hanuman has spotted a mango glowing like the sun, far
-            beyond the thorn hollow, the lake and the oldest tree in the world.
-            Only the langur elder stands in his way.</p>
+          <p class="story" id="blurb"></p>
           <div class="row">
             <button id="startBtn" class="go" type="button">Begin the leap</button>
             <button id="endingBtn" class="plain" type="button" hidden>Watch the story</button>
           </div>
+          <div id="worlds" aria-label="Worlds"></div>
           <div id="levels" aria-label="Levels"></div>
           <dl class="keys">
             <div><dt>A D</dt><dd>run</dd></div>
@@ -93,7 +92,9 @@
   </div>
 </main>
 <script src="src/level.js"></script>
+<script src="src/world2.js"></script>
 <script src="src/render.js"></script>
+<script src="src/mechanics.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/story.js"></script>
 <script src="src/main.js"></script>
