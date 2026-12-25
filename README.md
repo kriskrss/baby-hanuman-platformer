@@ -73,11 +73,15 @@ best; portrait shows a gentle rotate hint and still plays.
 | File | Holds |
 |---|---|
 | `src/level.js` | The five levels, as data |
-| `src/main.js` | Game rules, input, audio, saving, level flow |
+| `src/main.js` | Game rules, input, saving, level flow |
+| `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
 | `src/story.js` | Cutscene panels and player |
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
+| `tools/synth.py` | The instruments |
+| `tools/make_music.py` | Composes the eight tracks and four ambience loops |
+| `tools/make_sfx.py` | Builds the sound effects |
 
 After changing a level or a movement number, run:
 
@@ -102,17 +106,33 @@ topknot, red tilak, saffron dhoti and a slim curling tail (Sai's call, Dec 11, 2
 - **His run** is the painted body over two drawn legs, so the feet really plant.
 - Keep `imageSmoothingQuality` at `medium`. `high` cut the frame rate from 60 to 20.
 
+## Sound direction
+
+One tune runs through everything: the Maruti motif, a leap up the scale to high Sa
+(S G P S') and a tumble back down. Sa is always D, and pitched effects are tuned to it.
+
+| Track | Where | Colour |
+|---|---|---|
+| `title` | Title | Harp and bansuri, slow |
+| `leap` | The First Leap | Hamsadhwani, playful six |
+| `lake` | Lotus Lake | Yaman, santoor and flute |
+| `banyan` | The Great Banyan | Durga, seven beats to the bar |
+| `temple` | The Sunken Temple | Bhairav, low flute, long echo |
+| `court` | The Elder's Court | A shehnai and dhol procession |
+| `boss` | The elder's fight | Kirwani, fast sitar and dhol |
+| `story` | Cutscenes | The motif as a lullaby |
+
+- Mangoes picked in quick succession climb the scale.
+- Footsteps change with grass, stone and wood; the temple echoes.
+- To rebuild: `python3 tools/make_music.py [track]`, `python3 tools/make_sfx.py [effect]`.
+  They need numpy, scipy, pyfluidsynth, FluidSynth, ffmpeg and the soundfont in the credits.
+- If a track's length changes, update `LOOPS` in `src/audio.js` to match.
+
 ## Assets and credits
 
 - **Paintings:** AI-generated sheets in `assets/concept/`, skies in
   `assets/backgrounds/`, story panels in `assets/story/`. To recut the sprites:
   `pip install pillow numpy scipy`, then `python3 tools/process_assets.py`.
-- **Music:** an original looping theme composed and synthesized in code
-  (`tools/make_music.py`) — sparse piano and strings with a tanpura drone,
-  bansuri-style flute in a Hamsadhwani-flavoured pentatonic, sitar-like
-  Karplus-Strong plucks and tabla-style percussion in a playful 6/8.
-  No samples, nothing borrowed from any existing soundtrack.
-- **Sound effects:** all synthesized (`tools/make_sfx.py`) — jump, gada
-  swing and bonk, bee buzz, cobra hiss, langur chatter, boulder pickup /
-  throw / smash, splash, checkpoint bell, and friends.
+- **Music and sound:** original, made in code. Some instruments use MIT-licensed
+  samples; see [docs/CREDITS.md](docs/CREDITS.md).
 - **Code:** vanilla JavaScript and canvas, no engine.

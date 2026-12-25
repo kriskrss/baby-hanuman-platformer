@@ -45,8 +45,9 @@ const Story = {
   },
   next() {
     if (!this.scene) return;
-    if (++this.line < this.scene[this.panel].lines.length) return this.show(false);
+    if (++this.line < this.scene[this.panel].lines.length) { AudioSys.play("ui-move"); return this.show(false); }
     this.line = 0;
+    AudioSys.play("page");
     if (++this.panel < this.scene.length) return this.show(true);
     this.end();
   },

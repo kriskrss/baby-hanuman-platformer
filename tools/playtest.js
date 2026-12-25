@@ -4,7 +4,7 @@
      node tools/playtest.js            every level, in parallel
      node tools/playtest.js 2          just level 2
 
-   Loads the real level.js and main.js with a stub page, then runs a beam search
+   Loads the real level.js, audio.js and main.js with a stub page, then runs a beam search
    over button presses. Prints the route time, or how far the best attempt got. */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -30,7 +30,7 @@ function loadGame() {
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", "audio.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);

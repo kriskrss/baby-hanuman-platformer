@@ -1,307 +1,377 @@
 #!/usr/bin/env python3
-"""Render all game sound effects by synthesis (no samples).
+"""Render every sound effect into assets/audio/sfx/ (mono; WAV, or AAC for LONG ones).
 
-Each effect is a short mono 44.1 kHz WAV in assets/audio/sfx/, peak
-normalized to -2 dB with short fades so nothing clicks or clips.
+    python3 tools/make_sfx.py [name ...]      (same needs as make_music.py)
+
+Anything with a pitch is tuned to D, the Sa of the music, so effects land in key.
+Each entry gives its own peak level: the balance between effects lives here, and
+src/audio.js mostly plays them at 1. Names ending -1, -2, -3 are takes of the same
+sound; the game picks one at random so repeats do not machine-gun.
 """
+import subprocess
+import sys
 import wave
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
-SR = 44100
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets" / "audio" / "sfx"
-OUT.mkdir(parents=True, exist_ok=True)
-rng = np.random.default_rng(11)
+import synth as s
+from synth import SR, band, high, low, noise, tt
+
+OUT = Path(__file__).resolve().parent.parent / "assets" / "audio" / "sfx"
+D3, D4, D5, D6 = 50, 62, 74, 86
+LONG = {"checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win"}   # as in audio.js
+SFX = {}
 
 
-def t_of(dur):
-    return np.arange(int(dur * SR)) / SR
+def sfx(name, level, takes=1):
+    def keep(fn):
+        for k in range(takes):
+            SFX[f"{name}-{k + 1}" if takes > 1 else name] = (fn, k, level)
+        return fn
+    return keep
 
 
-def lowpass(x, cutoff):
-    a = 1 - np.exp(-2 * np.pi * cutoff / SR)
-    y = np.zeros_like(x)
-    acc = 0.0
-    for i, v in enumerate(x):
-        acc += a * (v - acc)
-        y[i] = acc
-    return y
+def mono(x): return x.mean(1) if x.ndim == 2 else x
 
 
-def bandpass(x, freq, q=1.2):
-    """RBJ biquad bandpass (constant 0 dB peak gain)."""
-    w = 2 * np.pi * freq / SR
-    alpha = np.sin(w) / (2 * q)
-    b0, b1, b2 = alpha, 0, -alpha
-    a0, a1, a2 = 1 + alpha, -2 * np.cos(w), 1 - alpha
-    y = np.zeros_like(x)
-    x1 = x2 = y1 = y2 = 0.0
-    for i, v in enumerate(x):
-        out = (b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0
-        x2, x1, y2, y1 = x1, v, y1, out
-        y[i] = out
-    return y
-
-
-def sweep(f0, f1, dur, curve=1.0):
-    t = t_of(dur)
-    f = f0 + (f1 - f0) * (t / dur) ** curve
-    return np.sin(2 * np.pi * np.cumsum(f) / SR), t
-
-
-def bell(freq, dur, vel=1.0):
-    t = t_of(dur)
-    sig = np.zeros_like(t)
-    for ratio, amp, dec in [(1, 1, 2.2), (2.02, 0.5, 3.4), (2.74, 0.3, 4.6),
-                            (3.76, 0.16, 6.0)]:
-        sig += amp * np.sin(2 * np.pi * freq * ratio * t) * np.exp(-t * dec)
-    return sig * vel
-
-
-def thump(freq0=150, freq1=55, dur=0.22, vel=1.0):
-    t = t_of(dur)
-    f = freq1 + (freq0 - freq1) * np.exp(-t * 18)
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14) * vel
-
-
-def noise(dur):
-    return rng.standard_normal(int(dur * SR))
-
-
-# ------------------------------------------------------------------- effects
-def sfx_jump():
-    sig, t = sweep(320, 760, 0.20, curve=0.7)
-    sig += 0.35 * sweep(640, 1520, 0.20, curve=0.7)[0]
-    return sig * np.sin(np.pi * np.clip(t / 0.20, 0, 1)) ** 0.7
-
-
-def sfx_land():
-    t = t_of(0.16)
-    return thump(120, 50, 0.16) + lowpass(noise(0.16), 500) * np.exp(-t * 30) * 0.7
-
-
-def sfx_gada_swing():
-    dur = 0.22
-    t = t_of(dur)
-    x = noise(dur)
-    # band centre sweeps down: stack of fixed bandpasses crossfaded
-    out = np.zeros_like(x)
-    for i, f in enumerate([2400, 1700, 1150, 750]):
-        seg = bandpass(x, f, q=1.6)
-        w = np.exp(-((t / dur - (i + 0.5) / 4) ** 2) / 0.02)
-        out += seg * w
-    return out * np.sin(np.pi * t / dur)
-
-
-def sfx_gada_hit():
-    t = t_of(0.28)
-    bonk = np.sin(2 * np.pi * 210 * t) * np.exp(-t * 16)
-    bonk += 0.6 * np.sin(2 * np.pi * 420 * t) * np.exp(-t * 24)
-    bonk += 0.35 * np.sin(2 * np.pi * 1240 * t) * np.exp(-t * 40)  # golden ring
-    bonk += lowpass(noise(0.28), 2500) * np.exp(-t * 60) * 0.8
-    return bonk
-
-
-def sfx_hurt():
-    sig, t = sweep(980, 520, 0.22, curve=1.4)
-    sig += 0.4 * sweep(1960, 1040, 0.22, curve=1.4)[0]
-    return sig * np.exp(-t * 6)
-
-
-def sfx_dash():
-    dur = 0.28
-    t = t_of(dur)
-    x = noise(dur)
-    out = np.zeros_like(x)
-    for i, f in enumerate([500, 900, 1500, 2100]):
-        seg = bandpass(x, f, q=1.1)
-        w = np.exp(-((t / dur - (i + 0.5) / 4) ** 2) / 0.03)
-        out += seg * w
-    return out * np.sin(np.pi * t / dur) ** 1.5
-
-
-def sfx_mango_pickup():
-    out = np.zeros(int(0.5 * SR))
-    for start, freq in [(0.0, 1318.5), (0.09, 1760.0), (0.18, 2637.0)]:
-        seg = bell(freq, 0.5 - start, vel=0.7)
+def mix(dur, *parts):
+    """parts: (start seconds, gain, signal)"""
+    out = np.zeros(int(dur * SR))
+    for start, gain, sig in parts:
         i = int(start * SR)
-        out[i:i + len(seg)] += seg
+        x = mono(sig)[:len(out) - i]
+        out[i:i + len(x)] += x * gain
     return out
 
 
-def sfx_checkpoint_bell():
-    out = bell(1174.7, 1.6, vel=0.9)
-    seg = bell(587.3, 1.6, vel=0.45)
-    return out + seg
+def whoosh(dur, f0, f1, peak=0.45, width=0.5):
+    """Air: noise through a band that slides from f0 to f1."""
+    n = int(dur * SR)
+    t = np.arange(n) / n
+    x, out = noise(n), np.zeros(n)
+    centre = np.log(f0) + (np.log(f1) - np.log(f0)) * t
+    for f in np.geomspace(min(f0, f1) * 0.7, max(f0, f1) * 1.4, 14):
+        out += band(x, f * 0.86, f * 1.16, 1) * np.exp(-((np.log(f) - centre) / (width * 0.6)) ** 2)
+    shape = np.where(t < peak, np.sin(np.pi / 2 * t / peak), np.cos(np.pi / 2 * (t - peak) / (1 - peak)))
+    out *= shape ** 1.6
+    return out / np.abs(out).max()
 
 
-def sfx_heal():
-    out = np.zeros(int(0.9 * SR))
-    for i, freq in enumerate([587.3, 739.99, 880.0, 1174.7, 1479.98]):
-        start = i * 0.11
-        seg = bell(freq, 0.9 - start, vel=0.5)
-        j = int(start * SR)
-        out[j:j + len(seg)] += seg
-    t = t_of(0.9)
-    out += bandpass(noise(0.9), 3200, q=0.7) * np.sin(np.pi * t / 0.9) * 0.12
+def glide(f0, f1, dur, decay=6, curve=1.0, second=0.2):
+    t = tt(dur)
+    f = f0 * (f1 / f0) ** ((t / dur) ** curve)
+    ph = s.TAU * np.cumsum(f) / SR
+    return (np.sin(ph) + second * np.sin(2 * ph)) * np.exp(-t * decay) * np.clip(t / 0.006, 0, 1)
+
+
+def thud(f=70, dur=0.3, bend=1.2, decay=13):
+    t = tt(dur)
+    return np.sin(s.TAU * np.cumsum(f * (1 + bend * np.exp(-t / 0.018))) / SR) * np.exp(-t * decay)
+
+
+def crunch(dur, grains, f0, f1, decay=5):
+    """Grit, leaves or rubble: many tiny filtered ticks, denser at the start."""
+    out = np.zeros(int(dur * SR) + 4000)
+    for _ in range(grains):
+        k = tt(s.rng.uniform(0.004, 0.022))
+        f = np.exp(s.rng.uniform(np.log(f0), np.log(f1)))
+        g = band(noise(len(k) + 64), f * 0.7, f * 1.4, 1)[64:] * np.exp(-np.arange(len(k)) / len(k) * 5)
+        at = min(s.rng.exponential(1 / decay), dur * 0.95)
+        i = int(at * SR)
+        out[i:i + len(g)] += g * s.rng.uniform(0.2, 1) * np.exp(-at * decay * 0.4)
+    return out[:int(dur * SR)]
+
+
+def voice(pitch, vowel, rough=0.0):
+    """An animal voice: buzzy pulses through mouth resonances. pitch in Hz over time."""
+    n = len(pitch)
+    jitter = 1 + rough * low(noise(n), 60) * 6
+    ph = np.cumsum(pitch * jitter) / SR % 1
+    pulse = high((1 - ph) ** 3 + 0.08 * noise(n), 90)
+    out = np.zeros(n)
+    for f, bw, g in vowel:
+        out += band(pulse, f - bw / 2, f + bw / 2, 1) * g
     return out
 
 
-def sfx_bee_buzz():
-    dur = 0.8  # loopable: integer-ish cycles, ends crossfaded in save()
-    t = t_of(dur)
-    f = 175 + 18 * np.sin(2 * np.pi * 6 * t)
-    phase = 2 * np.pi * np.cumsum(f) / SR
-    sig = np.sign(np.sin(phase)) * 0.35 + np.sin(phase) * 0.5 \
-        + 0.3 * np.sin(2 * phase) + 0.15 * np.sin(3 * phase)
-    sig *= 0.75 + 0.25 * np.sin(2 * np.pi * 27 * t)  # wing AM
-    return lowpass(sig, 2400)
+OOK = [(480, 160, 1), (900, 220, 0.8), (2500, 500, 0.35)]
+AAK = [(850, 250, 1), (1500, 350, 0.8), (2900, 600, 0.5)]
 
 
-def sfx_cobra_hiss():
-    dur = 0.75
-    t = t_of(dur)
-    x = noise(dur)
-    hp = x - lowpass(x, 1800)
-    env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.4
-    env *= 0.8 + 0.2 * np.sin(2 * np.pi * 13 * t)
-    return hp * env
+def swell(n, up=0.15, power=1.0):
+    t = np.arange(n) / n
+    return (np.clip(t / up, 0, 1) * np.clip((1 - t) / (1 - up), 0, 1)) ** power
 
 
-def sfx_langur_chatter():
-    out = np.zeros(int(0.7 * SR))
-    starts = [0.0, 0.11, 0.21, 0.34, 0.46]
-    for i, start in enumerate(starts):
-        dur = 0.085
-        sig, t = sweep(1500 - i * 130, 900 - i * 90, dur, curve=1.2)
-        sig = (sig + 0.5 * np.sign(sig)) * np.sin(np.pi * t / dur)
-        j = int(start * SR)
-        out[j:j + len(sig)] += sig * (1 - i * 0.1)
-    return lowpass(out, 4200)
+# ---------------------------------------------------------------- moving
+@sfx("jump", 0.34, 3)
+def jump(k):
+    f = [294, 330, 278][k]
+    return mix(0.26, (0, 0.55, whoosh(0.2, 700, 2300, 0.3)), (0, 0.5, glide(f, f * 2, 0.2, 9, 0.7)),
+               (0, 0.35, crunch(0.06, 10, 900, 4000, 40)))
 
 
-def sfx_boulder_pickup():
-    dur = 0.45
-    t = t_of(dur)
-    scrape = lowpass(noise(dur), 700) * np.sin(np.pi * t / dur) * 1.4
-    grunt, _ = sweep(190, 130, 0.3)
-    grunt = grunt * np.exp(-t_of(0.3) * 7) * 0.8
-    out = scrape
-    out[:len(grunt)] += grunt
-    out[int(0.32 * SR):] += thump(110, 55, dur - 0.32, vel=0.7)[:len(out) - int(0.32 * SR)]
-    return out
+@sfx("bud", 0.55)
+def bud(k):
+    t = tt(0.55)
+    boing = np.sin(s.TAU * np.cumsum(147 * (1 + 1.1 * t) * (1 + 0.16 * np.exp(-t * 5) * np.sin(s.TAU * 17 * t))) / SR)
+    return mix(0.9, (0, 0.8, (boing + 0.3 * np.sin(2 * np.arcsin(np.clip(boing, -1, 1)))) * np.exp(-t * 7)),
+               (0.02, 0.45, s.bar("marimba", D4, 1)), (0.08, 0.45, s.bar("marimba", D4 + 7, 1)),
+               (0.14, 0.5, s.bar("marimba", D5, 1)), (0, 0.4, whoosh(0.35, 500, 2600, 0.3)))
 
 
-def sfx_boulder_throw():
-    dur = 0.4
-    t = t_of(dur)
-    x = noise(dur)
-    out = np.zeros_like(x)
-    for i, f in enumerate([350, 550, 800, 600]):
-        seg = bandpass(x, f, q=1.0)
-        w = np.exp(-((t / dur - (i + 0.5) / 4) ** 2) / 0.035)
-        out += seg * w
-    grunt, gt = sweep(240, 170, 0.18)
-    out[:len(grunt)] += grunt * np.exp(-gt * 9) * 0.5
-    return out * np.sin(np.pi * t / dur)
+@sfx("land", 0.30, 2)
+def land(k):
+    return mix(0.24, (0, 0.8, thud(82 - 8 * k, 0.2, 0.8, 20)), (0, 0.6, crunch(0.14, 26, 500, 3500, 22)))
 
 
-def sfx_boulder_smash():
-    dur = 0.65
-    t = t_of(dur)
-    out = thump(130, 38, dur, vel=1.3)
-    out += lowpass(noise(dur), 900) * np.exp(-t * 9) * 1.6
-    out += bandpass(noise(dur), 2600, q=0.8) * np.exp(-t * 26) * 0.7
-    # falling rubble crackles
-    for start in rng.uniform(0.08, 0.45, size=9):
-        seg = bandpass(noise(0.05), rng.uniform(900, 2800), q=2.5)
-        seg *= np.exp(-t_of(0.05) * 70)
-        j = int(start * SR)
-        out[j:j + len(seg)] += seg * 0.8
-    return out
+@sfx("land-hard", 0.5)
+def land_hard(k):
+    return mix(0.4, (0, 1, thud(62, 0.36, 1.2, 12)), (0, 0.8, crunch(0.3, 60, 350, 3500, 12)))
 
 
-def sfx_splash():
-    dur = 0.7
-    t = t_of(dur)
-    x = noise(dur)
-    out = np.zeros_like(x)
-    for i, f in enumerate([1800, 1200, 800, 550]):
-        seg = bandpass(x, f, q=0.9)
-        w = np.exp(-((t / dur - (i + 0.5) / 4) ** 2) / 0.04)
-        out += seg * w
-    out *= (1 - np.exp(-t * 40)) * np.exp(-t * 3.2)
-    for start in rng.uniform(0.15, 0.55, size=7):  # droplets
-        sig, dt = sweep(rng.uniform(900, 1500), 500, 0.07)
-        seg = sig * np.sin(np.pi * dt / 0.07) * 0.35
-        j = int(start * SR)
-        out[j:j + len(seg)] += seg
-    return out
+def step(k, body, grit, f0, f1, grains):
+    return mix(0.14, (0, body, thud(s.rng.uniform(100, 135), 0.09, 0.4, 45)),
+               (0, grit, crunch(0.1, grains, f0, f1, 38)))
 
 
-def sfx_death():
-    out = np.zeros(int(1.5 * SR))
-    for i, freq in enumerate([880.0, 739.99, 587.33, 440.0]):
-        start = i * 0.26
-        seg = bell(freq, 1.5 - start, vel=0.65)
-        j = int(start * SR)
-        out[j:j + len(seg)] += seg
-    return out
+sfx("step-grass", 0.13, 3)(lambda k: step(k, 0.35, 0.9, 1400, 6500, 26))
+sfx("step-stone", 0.13, 3)(lambda k: mix(0.14, (0, 1, step(k, 0.6, 0.5, 900, 3800, 9)),
+                                        (0, 0.22, glide(820 + 90 * k, 700, 0.05, 90))))
+sfx("step-wood", 0.14, 3)(lambda k: mix(0.16, (0, 0.5, step(k, 0.5, 0.3, 700, 2500, 8)),
+                                       (0, 0.6, glide(255 + 25 * k, 225, 0.09, 42, 1, 0.5))))
 
 
-def sfx_win():
-    out = np.zeros(int(2.2 * SR))
-    notes = [(0.0, 587.33), (0.14, 739.99), (0.28, 880.0),
-             (0.42, 1174.66), (0.42, 587.33), (0.70, 1479.98)]
-    for start, freq in notes:
-        seg = bell(freq, 2.2 - start, vel=0.6)
-        j = int(start * SR)
-        out[j:j + len(seg)] += seg
-    for start in (0.0, 0.28, 0.42):  # little tabla celebration
-        t = t_of(0.4)
-        f = 82 + 83 * np.exp(-t * 7)
-        seg = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9) * 0.8
-        j = int(start * SR)
-        out[j:j + len(seg)] += seg
-    return out
+@sfx("dash", 0.42)
+def dash(k):
+    return mix(0.42, (0, 0.9, whoosh(0.36, 420, 3400, 0.28, 0.7)), (0, 0.35, whoosh(0.3, 2500, 6500, 0.3)),
+               (0.02, 0.5, s.ghungroo(0.6, 10, 0.12)))
 
 
-EFFECTS = {
-    "jump": sfx_jump, "land": sfx_land, "gada-swing": sfx_gada_swing,
-    "gada-hit": sfx_gada_hit, "hurt": sfx_hurt, "dash": sfx_dash,
-    "mango-pickup": sfx_mango_pickup, "checkpoint-bell": sfx_checkpoint_bell,
-    "heal": sfx_heal, "bee-buzz": sfx_bee_buzz, "cobra-hiss": sfx_cobra_hiss,
-    "langur-chatter": sfx_langur_chatter, "boulder-pickup": sfx_boulder_pickup,
-    "boulder-throw": sfx_boulder_throw, "boulder-smash": sfx_boulder_smash,
-    "splash": sfx_splash, "death": sfx_death, "win": sfx_win,
-}
-LOOPABLE = {"bee-buzz"}
+@sfx("vine", 0.36)
+def vine(k):
+    t = tt(0.3)
+    creak = band(np.sign(np.sin(s.TAU * np.cumsum(58 + 45 * t / 0.3) / SR)), 350, 1500) * swell(len(t), 0.3)
+    return mix(0.6, (0, 0.7, crunch(0.45, 90, 1500, 7000, 7)), (0.05, 0.25, creak), (0, 0.35, whoosh(0.4, 500, 1500)))
 
 
-def save(name, sig):
-    sig = np.asarray(sig, dtype=np.float64)
-    if name in LOOPABLE:  # crossfade tail into head for a clean loop
-        n = int(0.08 * SR)
-        fade = np.linspace(0, 1, n)
-        sig[:n] = sig[:n] * fade + sig[-n:] * (1 - fade)
-        sig = sig[:-n]
-    else:  # 4 ms fades, no clicks
-        n = int(0.004 * SR)
-        sig[:n] *= np.linspace(0, 1, n)
-        sig[-n:] *= np.linspace(1, 0, n)
-    peak = np.max(np.abs(sig)) or 1.0
-    sig = sig / peak * (10 ** (-2 / 20))
-    pcm = (sig * 32767).astype(np.int16)
+# ---------------------------------------------------------------- fighting
+@sfx("gada-swing", 0.34, 3)
+def gada_swing(k):
+    return mix(0.3, (0, 1, whoosh(0.24 + 0.02 * k, 1500 + 150 * k, 420, 0.42)), (0, 0.45, whoosh(0.22, 330, 150, 0.5)))
+
+
+@sfx("gada-hit", 0.68, 3)
+def gada_hit(k):
+    f = [294, 330, 262][k]                       # a hollow golden bonk
+    t = tt(0.5)
+    ring = sum(a * np.sin(s.TAU * f * r * t) * np.exp(-t * d) for r, a, d in
+               [(1, 1, 15), (2.02, .55, 20), (3.1, .35, 26), (5.2, .30, 13), (7.9, .14, 16)])
+    return mix(0.5, (0, 0.65, ring), (0, 0.9, thud(95, 0.25, 1.6, 17)), (0, 0.35, band(noise(900), 900, 6000) * np.linspace(1, 0, 900) ** 3))
+
+
+@sfx("reflect", 0.55)
+def reflect(k):
+    return mix(0.8, (0, 0.7, gada_hit(1)), (0.01, 0.5, s.bar("glock", D5 + 7, 1)), (0.05, 0.5, s.bar("glock", D6, 1)),
+               (0.02, 0.5, whoosh(0.35, 700, 4200, 0.2)))
+
+
+@sfx("hurt", 0.58)
+def hurt(k):
+    fall = s.bansuri([(D5 + 7, 0.07, False), (D5 + 4, 0.08, True), (D5 - 1, 0.2, True)], 1, 1.5)
+    return mix(0.55, (0, 0.9, thud(105, 0.25, 1.4, 15)), (0.01, 0.75, fall), (0, 0.3, crunch(0.15, 20, 1000, 5000, 20)))
+
+
+@sfx("death", 0.5)
+def death(k):
+    sigh = s.bansuri([(D5 + 7, 0.28, False), (D5 + 4, 0.28, True), (D5 + 2, 0.32, True), (D5 - 1, 0.18, True), (D5, 0.75, True)], 1)
+    return mix(2.4, (0, 0.6, thud(70, 0.6, 1, 6)), (0.12, 0.7, sigh), (0.12, 0.3, s.sampled("harp", D4 + 7, 1)),
+               (0.68, 0.3, s.sampled("harp", D4 + 2, 1)), (1.18, 0.35, s.sampled("harp", (D3, D4), 1)))
+
+
+@sfx("respawn", 0.32)
+def respawn(k):
+    return mix(1.5, *[(i * 0.06, 0.4 + 0.05 * i, s.sampled("harp", D4 + d, 0.8, 0.5)) for i, d in enumerate([0, 4, 7, 11, 12])],
+               (0, 0.12, whoosh(0.6, 400, 2500, 0.7)))
+
+
+@sfx("boulder-pickup", 0.5)
+def boulder_pickup(k):
+    n = int(0.3 * SR)
+    grunt = voice(np.linspace(260, 340, n), OOK, 0.02) * swell(n, 0.25)
+    return mix(0.55, (0, 0.8, low(crunch(0.4, 120, 200, 1800, 6), 2200)), (0.04, 2.0, grunt), (0.3, 0.6, thud(80, 0.22, 0.6, 16)))
+
+
+@sfx("boulder-throw", 0.46)
+def boulder_throw(k):
+    n = int(0.16 * SR)
+    hup = voice(np.linspace(420, 330, n), AAK, 0.02) * swell(n, 0.15)
+    return mix(0.45, (0, 0.9, whoosh(0.4, 260, 900, 0.3)), (0, 1.4, hup))
+
+
+def rubble(dur, size=1.0):
+    return mix(dur, (0, 1, thud(50 / size ** .3, 0.6, 1.8, 7)), (0, 0.9, low(noise(int(0.4 * SR)), 1100) * np.exp(-tt(0.4) * 11)),
+               (0.01, 1.2, crunch(dur, int(220 * size), 250, 3500, 5 / size)), (0.05, 0.7, crunch(dur * .9, int(60 * size), 150, 700, 3.5)))
+
+
+sfx("boulder-smash", 0.72)(lambda k: rubble(0.9))
+sfx("wall-break", 0.88)(lambda k: mix(1.9, (0, 1, rubble(1.8, 2.0)), (0.09, 0.5, rubble(0.9)), (0.12, 0.10, s.bell(D4, 1.7, 1))))
+
+
+# ---------------------------------------------------------------- creatures
+@sfx("bee-buzz", 0.5)
+def bee(k):                                      # loops: whole cycles only
+    dur = 1.0
+    t = tt(dur)
+    out = 0
+    for f, a in [(183, 1), (186, 0.7), (371, 0.3)]:
+        ph = f * t + 0.25 * np.sin(s.TAU * 5 * t) + 0.08 * np.sin(s.TAU * 13 * t + f)
+        out = out + a * sum(np.sin(s.TAU * h * ph) / h ** 0.8 for h in range(1, 14))
+    return out * (0.85 + 0.15 * np.sin(s.TAU * 24 * t))
+
+
+@sfx("draft", 0.5)
+def draft(k):                                    # Vayu's breath; loops, being built from whole cycles
+    n = 4 * SR
+    t, f = np.arange(n) / SR, np.fft.rfftfreq(n, 1 / SR)
+    air = lambda f0, w: (lambda y: y / y.std())(np.fft.irfft(np.fft.rfft(noise(n)) * np.exp(-(np.log(np.maximum(f, 1) / f0) / w) ** 2), n))
+    gust = lambda c, p: 0.65 + 0.35 * np.sin(s.TAU * c * t / 4 + p)
+    return air(330, 0.55) * gust(2, 0) + 0.4 * air(760, 0.10) * gust(3, 1) + 0.25 * air(1650, 0.35) * gust(5, 2)
+
+
+@sfx("cobra-hiss", 0.40)
+def hiss(k):
+    n = int(0.7 * SR)
+    t = np.arange(n) / SR
+    return band(noise(n), 3200, 9000) * swell(n, 0.12, 1.3) * (0.8 + 0.2 * np.sin(s.TAU * 23 * t)) + band(noise(n), 1500, 3000) * swell(n, 0.12, 2) * 0.35
+
+
+@sfx("venom-spit", 0.36)
+def spit(k):
+    return mix(0.25, (0, 0.8, glide(380, 1300, 0.09, 14, 0.6)), (0.01, 0.6, whoosh(0.2, 2500, 900, 0.2)))
+
+
+@sfx("splat", 0.32, 2)
+def splat(k):
+    return mix(0.25, (0, 0.8, low(noise(int(0.1 * SR)), 1500) * np.exp(-tt(0.1) * 45)), (0.015, 0.5, glide(500 + 120 * k, 190, 0.1, 22)),
+               (0.03, 0.35, crunch(0.15, 14, 700, 3000, 18)))
+
+
+def ooks(starts, f0, vowel, step_len=0.10, rough=0.02, drop=0.75):
+    parts = []
+    for i, st in enumerate(starts):
+        n = int(step_len * s.rng.uniform(0.85, 1.2) * SR)
+        f = f0 * s.rng.uniform(0.92, 1.12) * np.linspace(drop, 1.12, n) ** (1 if i % 2 else -1)
+        parts.append((st, s.rng.uniform(0.7, 1), voice(f, vowel, rough) * swell(n, 0.25)))
+    return mix(starts[-1] + step_len * 1.5, *parts)
+
+
+sfx("langur-chatter", 0.42, 2)(lambda k: ooks([[0, .11, .20, .33, .43], [0, .14, .24, .33]][k], 560 + 60 * k, OOK))
+sfx("langur-yelp", 0.45)(lambda k: ooks([0, .10, .17], 830, AAK, 0.12))
+
+
+@sfx("elder-roar", 0.72)
+def elder_roar(k):
+    n = int(1.0 * SR)
+    t = np.linspace(0, 1, n)
+    roar = voice(150 * (1 + 0.5 * np.sin(np.pi * t)), [(520, 260, 1), (1050, 320, 0.8), (2300, 600, 0.3)], 0.05) * swell(n, 0.2)
+    return mix(1.3, (0, 2.2, roar), (0, 0.6, s.dhol("O", 1)), (0.95, 0.5, s.dhol("O", 1)))
+
+
+sfx("elder-call", 0.52)(lambda k: ooks([0, .15, .28], 270, OOK, 0.15, 0.04))
+sfx("elder-leap", 0.5)(lambda k: mix(0.6, (0, 0.9, whoosh(0.55, 220, 1100, 0.35)), (0, 0.6, land_hard(0))))
+sfx("elder-land", 0.85)(lambda k: mix(0.95, (0, 1.2, thud(46, 0.8, 2.0, 5.5)), (0, 0.8, s.dhol("O", 1)), (0, 0.7, crunch(0.7, 130, 200, 2500, 6))))
+
+
+@sfx("elder-bow", 0.6)
+def elder_bow(k):
+    return mix(4.0, (0, 0.8, s.bell(D4, 3.8, 1)), (0.1, 0.35, s.sampled("choir", (D4, D4 + 4, D4 + 7), 1.8, 1.5)),
+               *[(0.35 + i * 0.12, 0.4, s.sampled("harp", D4 + d, 1.2, 0.8)) for i, d in enumerate([0, 4, 7, 12, 16, 19])],
+               (0.3, 0.4, s.conch(D4, 2.2, 0.8)))
+
+
+# ---------------------------------------------------------------- world
+@sfx("mango", 0.40)
+def mango(k):                                    # the game raises it step by step
+    return mix(0.75, (0, 0.8, s.bar("glock", D5, 1)), (0, 0.7, s.sampled("harp", D5, 0.5)), (0.06, 0.45, s.bar("glock", D6, 1)),
+               (0, 0.25, glide(500, 900, 0.05, 30)))
+
+
+sfx("mango-all", 0.5)(lambda k: mix(1.7, *[(i * 0.075, 0.5, x) for i, d in enumerate([0, 4, 7, 11, 12, 16, 19, 24])
+                                          for x in (s.bar("glock", D5 + d, 1), s.sampled("harp", D4 + d, 0.8))]))
+
+
+def flame(dur=0.5):
+    return whoosh(dur, 220, 900, 0.18) + 0.4 * crunch(dur, 30, 1200, 5000, 6)
+
+
+sfx("checkpoint", 0.55)(lambda k: mix(3.0, (0, 0.5, flame(0.6)), (0.05, 0.75, s.bell(D5, 2.9, 1)),
+                                      *[(0.12 + i * 0.09, 0.35, s.sampled("harp", D4 + d, 1.2, 0.6)) for i, d in enumerate([0, 7, 12, 16])]))
+sfx("lamp", 0.26)(lambda k: mix(1.0, (0, 0.7, flame(0.4)), (0.04, 0.5, s.bell(D6, 0.95, 1, small=True))))
+sfx("heal", 0.42)(lambda k: mix(1.7, (0, 0.35, s.sampled("choir", (D4, D4 + 7, D5 + 4), 0.6, 0.8)),
+                                *[(i * 0.10, 0.4, s.bar("glock", D5 + d, 1)) for i, d in enumerate([0, 4, 7, 11, 12, 16])],
+                                (0, 0.10, whoosh(0.9, 900, 5000, 0.6))))
+
+
+@sfx("splash", 0.55)
+def splash(k):
+    drops = [(s.rng.uniform(0.12, 0.7), s.rng.uniform(0.08, 0.25), glide(f := s.rng.uniform(500, 1100), f * 1.9, 0.07, 26)) for _ in range(12)]
+    return mix(0.95, (0, 0.8, thud(120, 0.2, 1.5, 16)), (0, 1, whoosh(0.7, 2600, 700, 0.12, 0.9)), (0.05, 0.4, crunch(0.7, 120, 900, 6000, 5)), *drops)
+
+
+sfx("crumble", 0.40)(lambda k: mix(0.6, (0, 1, crunch(0.55, 110, 300, 3500, 3)), (0, 0.3, low(noise(int(0.55 * SR)), 180) * swell(int(0.55 * SR), 0.4))))
+sfx("crumble-fall", 0.48)(lambda k: mix(0.8, (0, 0.9, crunch(0.7, 150, 220, 2600, 5)), (0, 0.6, thud(75, 0.3, 0.8, 11)), (0, 0.4, whoosh(0.5, 900, 250, 0.2))))
+
+
+# ---------------------------------------------------------------- menus and endings
+sfx("ui-move", 0.12)(lambda k: mix(0.3, (0, 1, s.bar("marimba", D5, 1))))
+sfx("ui-ok", 0.28)(lambda k: mix(0.8, (0, 0.6, s.bar("marimba", D4 + 7, 1)), (0.07, 0.7, s.bar("marimba", D5, 1)), (0.07, 0.4, s.sampled("harp", D5, 0.5))))
+sfx("page", 0.24)(lambda k: mix(0.4, (0, 0.8, whoosh(0.3, 1500, 5200, 0.35, 0.8)), (0, 0.4, crunch(0.25, 40, 2500, 8000, 9))))
+
+
+@sfx("win", 0.7)
+def win(k):                                      # the Maruti motif, all the way up
+    b, parts = 0.17, []
+    tune = [(0, 0), (1, 4), (2, 7), (3, 12), (5, 11), (6, 12), (7, 14), (8, 16)]
+    parts.append((0, 0.6, s.bansuri([(D5 + d, b * n, g) for d, n, g in
+                                     [(0, 1, 0), (4, 1, 0), (7, 1, 0), (12, 2, 0), (11, 1, 0), (12, 1, 0), (14, 1, 0), (16, 7, 1)]], 1)))
+    for beat, d in tune:
+        parts += [(beat * b, 0.35, s.bar("glock", D5 + d, 1)), (beat * b, 0.35, s.sampled("harp", D4 + d, 0.9))]
+    for beat, c in [(0, "D"), (2, "n"), (3, "D"), (5, "n"), (6, "n"), (7, "n"), (8, "D")]:
+        parts.append((beat * b, 0.6, s.tabla(c, 74, 1)))
+    parts += [(3 * b, 0.35, s.strings((D3, D4, D4 + 4, D4 + 7), 5 * b, 1, 0.05, 2400)),
+              (8 * b, 0.45, s.strings((D3, D4, D4 + 7, D5 + 4), 1.5, 1, 0.05, 2600)),
+              (8 * b, 0.35, s.bell(D4, 2.4, 1)), (8 * b, 0.5, s.manjira(1)), (8 * b, 0.6, s.dhol("O", 1))]
+    return mix(3.9, *parts)
+
+
+def render(name):
+    fn, take, level = SFX[name]
+    s.seed(sum(map(ord, name)))
+    x = fn(take)
+    if name not in ("bee-buzz", "draft"):
+        x = high(x, 45)
+        x = s.edges(x, 0.001, min(0.05, len(x) / SR / 4))
+    x = x / np.abs(x).max() * level
     with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes(pcm.tobytes())
-    print(f"{name:18s} {len(pcm) / SR:.2f}s")
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    if name in LONG:
+        wav = OUT / f"{name}.wav"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(wav.with_suffix(".m4a"))],
+                       check=True, stdin=subprocess.DEVNULL)
+        wav.unlink()
+    win = max(1, int(0.05 * SR))
+    loud = np.sqrt(np.convolve(high(x, 200) ** 2, np.ones(win) / win, "same").max())
+    spec = np.abs(np.fft.rfft(x)) ** 2
+    centre = (spec * np.fft.rfftfreq(len(x), 1 / SR)).sum() / spec.sum()
+    return f"{name:18s}{len(x) / SR:5.2f} s  loudest 50 ms {20 * np.log10(loud):6.1f} dB  centre {centre:5.0f} Hz"
 
 
 if __name__ == "__main__":
-    for name, fn in EFFECTS.items():
-        save(name, fn())
+    OUT.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor(8) as pool:
+        for line in pool.map(render, sys.argv[1:] or SFX):
+            print(line)

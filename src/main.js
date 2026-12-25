@@ -1,81 +1,7 @@
 "use strict";
 /* Baby Hanuman: Jungle of Kishkindha
-   Game logic, input and audio. level.js holds the level data, render.js
-   everything that is drawn. Vanilla JS + canvas, no build step. */
-
-/* ------------------------------------------------------------------- audio */
-const AudioSys = {
-  ctx: null, master: null, buffers: {}, music: null, muted: false,
-  buzzGain: null,
-  init() {
-    if (this.ctx) { if (this.ctx.state === "suspended" && game.state !== "paused") this.ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.9;
-    this.master.connect(this.ctx.destination);
-    const names = ["jump", "land", "gada-swing", "gada-hit", "hurt", "dash",
-      "mango-pickup", "checkpoint-bell", "heal", "bee-buzz", "cobra-hiss",
-      "langur-chatter", "boulder-pickup", "boulder-throw", "boulder-smash",
-      "splash", "death", "win"];
-    for (const name of names) {
-      fetch(`assets/audio/sfx/${name}.wav`)
-        .then(r => r.arrayBuffer())
-        .then(buf => this.ctx.decodeAudioData(buf))
-        .then(decoded => {
-          this.buffers[name] = decoded;
-          if (name === "bee-buzz") this.startBuzz();
-        })
-        .catch(() => { /* a missing sfx should never break the game */ });
-    }
-    // Older iPhone Safari cannot play Ogg Vorbis; AAC covers it.
-    const probe = document.createElement("audio");
-    const themeSrc = probe.canPlayType('audio/ogg; codecs="vorbis"')
-      ? "assets/audio/theme.ogg" : "assets/audio/theme.m4a";
-    this.music = new Audio(themeSrc);
-    this.music.loop = true;
-    this.music.volume = this.muted ? 0 : 0.42;
-    this.music.play().catch(() => {});
-  },
-  /* Quiet everything while paused or in a background tab. */
-  suspend(on) {
-    if (!this.ctx) return;
-    if (on) { this.ctx.suspend(); this.music.pause(); }
-    else { this.ctx.resume(); this.music.play().catch(() => {}); }
-  },
-  startBuzz() {
-    if (!this.ctx || this.buzzGain) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.buffers["bee-buzz"];
-    src.loop = true;
-    this.buzzGain = this.ctx.createGain();
-    this.buzzGain.gain.value = 0;
-    src.connect(this.buzzGain).connect(this.master);
-    src.start();
-  },
-  play(name, vol = 1, rate = 1) {
-    if (!this.ctx || !this.buffers[name]) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.buffers[name];
-    src.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
-    const g = this.ctx.createGain();
-    g.gain.value = vol;
-    src.connect(g).connect(this.master);
-    src.start();
-  },
-  setBuzz(level) {
-    if (this.buzzGain) {
-      this.buzzGain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.15);
-    }
-  },
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.9;
-    if (this.music) this.music.volume = this.muted ? 0 : 0.42;
-    return this.muted;
-  },
-};
+   Game logic and input. level.js holds the level data, render.js everything
+   that is drawn, audio.js everything that is heard. Vanilla JS + canvas, no build step. */
 
 /* ------------------------------------------------------------------- input */
 const keys = { left: false, right: false, down: false, jump: false };
@@ -212,7 +138,8 @@ function fillLevelList() {
 function finishLevel() {
   const L = game.level, last = game.index === LEVELS.length - 1;
   game.state = "cleared";
-  AudioSys.play("win", 0.95);
+  AudioSys.play("win");
+  AudioSys.duck(3.2);
   AudioSys.setBuzz(0);
   const note = recordRun(game.index, game.time, game.mangoes);
   const get = id => document.getElementById(id);
@@ -300,7 +227,8 @@ function hurtPlayer(dmg, fromX) {
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 300;
   p.vy = -320;
   game.shake = Math.max(game.shake, 7);
-  AudioSys.play("hurt", 0.9);
+  if (p.hp > 0) AudioSys.play("hurt");
+  AudioSys.duck(0.35);
   rumble(0.65, 0.35, 170);
   burst(p.x + p.w / 2, p.y + p.h / 2, 10, "#ff9d7a", 200, 4);
   if (p.hp <= 0) killPlayer();
@@ -310,7 +238,7 @@ function killPlayer() {
   const p = game.player;
   game.state = "dead";
   p.deadTimer = 1.6;
-  AudioSys.play("death", 0.9);
+  AudioSys.play("death");
   burst(p.x + p.w / 2, p.y + p.h / 2, 26, "#ffd9a0", 240, 5, 300);
 }
 
@@ -328,6 +256,7 @@ function respawn() {
     }
   }
   game.state = "playing";
+  AudioSys.play("respawn");
   game.fade = 1;
 }
 
@@ -338,7 +267,8 @@ function damageEnemy(e, dmg, fromX, knock = 260) {
   game.freeze = Math.max(game.freeze, 0.045);
   const p = game.player;
   p.prana = clamp(p.prana + 13, 0, 100);
-  AudioSys.play("gada-hit", 0.9);
+  AudioSys.play("gada-hit", 1, e.kind === "elder" ? 0.8 : 1, e.x);
+  if (e.kind === "elder" && e.hp > 0) AudioSys.play("elder-call", 1, 1.15, e.x);
   burst(e.x + e.w / 2, e.y + e.h / 2, 12, "#ffe6a8", 220, 4);
   if (e.kind === "bee") { e.vx += (e.x < fromX ? -1 : 1) * knock; e.vy -= 120; }
   if (e.hp <= 0 && e.kind === "elder") { elderBows(e); return; }
@@ -347,8 +277,8 @@ function damageEnemy(e, dmg, fromX, knock = 260) {
     p.prana = clamp(p.prana + 10, 0, 100);
     burst(e.x + e.w / 2, e.y + e.h / 2, 24, "#bfe8a8", 260, 5, 350);
     floater(e.x + e.w / 2, e.y - 8, e.kind === "bee" ? "Bonk!" : "Scram!", "#ffe6a8");
-    if (e.kind === "langur") AudioSys.play("langur-chatter", 0.7, 1.3);
-    if (e.kind === "cobra") AudioSys.play("cobra-hiss", 0.6, 0.8);
+    if (e.kind === "langur") AudioSys.play("langur-yelp", 1, 1, e.x);
+    if (e.kind === "cobra") AudioSys.play("cobra-hiss", 0.8, 0.75, e.x);
   }
 }
 
@@ -393,7 +323,7 @@ function updateBoulder(b, dt) {
       if (dx * dx + dy * dy < (b.r + 46) ** 2) {
         damageEnemy(e, 3, b.x, 380);
         burst(b.x, b.y, 16, "#d8c9a8", 260, 5);
-        AudioSys.play("boulder-smash", 0.8);
+        AudioSys.play("boulder-smash", 1, 1, b.x);
         b.state = "gone"; b.respawn = 2.5;
         return;
       }
@@ -404,7 +334,8 @@ function updateBoulder(b, dt) {
       wall.broken = true;
       game.shake = 14;
       rumble(0.95, 0.55, 300);
-      AudioSys.play("boulder-smash", 1);
+      AudioSys.play("wall-break", 1, 1, wall.x);
+      AudioSys.duck(1.2);
       burst(wall.x + wall.w / 2, b.y, 42, "#b9c4b2", 340, 7, 700);
       burst(wall.x + wall.w / 2, b.y, 18, "#7fae6d", 240, 5, 500);
       floater(wall.x + wall.w / 2, wall.y - 18, "The way is open!", "#ffe6a8");
@@ -418,13 +349,13 @@ function updateBoulder(b, dt) {
       if (b.x > plat.x - 6 && b.x < plat.x + plat.w + 6 &&
           b.y + b.r >= plat.y && b.y + b.r <= plat.y + 34 && b.vy > 0) {
         if (Math.abs(b.vx) > 240 || b.vy > 520) {
-          AudioSys.play("boulder-smash", 0.85);
+          AudioSys.play("boulder-smash", 0.9, 1, b.x);
           game.shake = Math.max(game.shake, 6);
           burst(b.x, plat.y, 20, "#cbbfa5", 260, 5, 650);
           b.state = "gone"; b.respawn = 2.5;
         } else {
           b.state = "idle"; b.y = plat.y - b.r; b.vx = b.vy = 0;
-          AudioSys.play("land", 0.8, 0.7);
+          AudioSys.play("land-hard", 1, 0.8, b.x);
         }
         return;
       }
@@ -454,7 +385,10 @@ function updatePlatforms(dt) {
     } else if (plat.type === "crumble") {
       if (plat.state === "shaking") {
         plat.timer -= dt;
-        if (plat.timer <= 0) { plat.state = "falling"; plat.timer = 0; }
+        if (plat.timer <= 0) {
+          plat.state = "falling"; plat.timer = 0;
+          AudioSys.play("crumble-fall", 1, 1, plat.x);
+        }
       } else if (plat.state === "falling") {
         plat.y += 420 * dt;
         if (plat.y > VIEW_H + 80) { plat.state = "gone"; plat.timer = 2.2; }
@@ -475,6 +409,9 @@ function updatePlayer(dt) {
     p.runPhase += Math.abs(p.vx) * dt / 8;   // 12 units = one full stride
     const frame = Math.floor(p.runPhase) % 12;
     if (frame !== prevFrame && (frame === 0 || frame === 6) && Math.abs(p.vx) > 120) {
+      const under = p.groundPlat ? p.groundPlat.type : "ground";
+      AudioSys.play(["branch", "mover", "lotus"].includes(under) ? "step-wood"
+        : under === "ground" && !L.dark ? "step-grass" : "step-stone");
       // footfall dust: plants him in the world
       burst(p.x + p.w / 2 - p.facing * 10, p.y + p.h - 2, 3, "#b9c9a8", 55, 2.4, 130);
     }
@@ -508,7 +445,8 @@ function updatePlayer(dt) {
       p.grabCd = 0.45;
       p.vx = clamp(p.vx * 1.15 + p.facing * 170, -640, 640);
       p.vy = Math.min(p.vy, 0) - 560;
-      AudioSys.play("jump", 0.8, 1.15);
+      AudioSys.play("jump", 1, 1.12);
+      AudioSys.play("vine", 0.6, 1.1);
       burst(p.x + p.w / 2, p.y + 20, 8, "#bfe8a8", 140, 3, 150);
     }
     return;
@@ -518,7 +456,7 @@ function updatePlayer(dt) {
   if (pressed.has("heal") && p.grounded && !p.carrying &&
       p.prana >= 40 && p.hp < p.maxHp && p.healTimer <= 0) {
     p.healTimer = 0.55;
-    AudioSys.play("heal", 0.7);
+    AudioSys.play("heal");
   }
   if (p.healTimer > 0) {
     p.healTimer -= dt;
@@ -539,14 +477,14 @@ function updatePlayer(dt) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 540 + p.vx * 0.35, -430);
-      AudioSys.play("boulder-throw", 0.95);
+      AudioSys.play("boulder-throw");
     } else {
       for (const b of L.boulders) {
         if (b.state === "idle" &&
             Math.abs(b.x - (p.x + p.w / 2)) < 74 &&
             Math.abs(b.y - (p.y + p.h / 2)) < 84) {
           b.state = "carried"; p.carrying = b;
-          AudioSys.play("boulder-pickup", 0.95);
+          AudioSys.play("boulder-pickup");
           showHint("Got it! J or E to throw the boulder.", 1.8);
           break;
         }
@@ -559,13 +497,13 @@ function updatePlayer(dt) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 560 + p.vx * 0.35, keys.down && !p.grounded ? 60 : -440);
-      AudioSys.play("boulder-throw", 0.95);
+      AudioSys.play("boulder-throw");
       p.attackCd = 0.3;
     } else {
       p.attackTimer = 0.2; p.attackPose = 0.26; p.attackCd = 0.34;
       p.attackHit.clear();
       p.attackDown = keys.down && !p.grounded;
-      AudioSys.play("gada-swing", 0.85);
+      AudioSys.play("gada-swing");
     }
   }
   if (p.attackTimer > 0) {
@@ -591,7 +529,7 @@ function updatePlayer(dt) {
   if (pressed.has("dash") && p.dashCd <= 0 && !p.carrying && p.healTimer <= 0) {
     p.dashTimer = 0.16; p.dashCd = 0.5;
     p.vy = Math.min(p.vy, 0);
-    AudioSys.play("dash", 0.8);
+    AudioSys.play("dash");
   }
 
   /* --- horizontal movement --- */
@@ -617,7 +555,7 @@ function updatePlayer(dt) {
   if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0) && p.healTimer <= 0) {
     p.vy = p.carrying ? -715 : -800;
     p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpHeld = true;
-    AudioSys.play("jump", 0.75);
+    AudioSys.play("jump", 1, p.carrying ? 0.85 : 1);
     burst(p.x + p.w / 2, p.y + p.h, 7, "#cfe8c8", 110, 3, 260);
   }
   if (!keys.jump && p.jumpHeld && p.vy < -300) { p.vy = -300; p.jumpHeld = false; }
@@ -651,20 +589,22 @@ function updatePlayer(dt) {
       p.y = plat.y - p.h;
       if (plat.type === "bud") {                 // sprung! hold nothing, just fly
         p.vy = -plat.power; p.jumpHeld = false; p.coyote = 0; plat.squash = 1;
-        AudioSys.play("jump", 0.9, 0.7);
+        AudioSys.play("bud");
         burst(p.x + p.w / 2, plat.y, 14, "#ffc2d4", 200, 4, 260);
         break;
       }
+      p.fallSpeed = p.vy;
       p.vy = 0; p.grounded = true; p.groundPlat = plat;
       if (plat.type === "crumble" && plat.state === "idle") {
         plat.state = "shaking"; plat.timer = 0.55;
+        AudioSys.play("crumble", 1, 1, plat.x);
       }
     } else if (!oneWay && p.vy < 0 && p.y < plat.y + plat.h) {
       p.y = plat.y + plat.h; p.vy = 0;
     }
   }
   if (p.grounded && !wasGrounded) {
-    AudioSys.play("land", 0.55);
+    AudioSys.play(p.fallSpeed > 820 ? "land-hard" : "land");
     p.landTimer = 0.14;
     burst(p.x + p.w / 2, p.y + p.h, 6, "#cfe8c8", 100, 3, 300);
   }
@@ -688,7 +628,7 @@ function updatePlayer(dt) {
           p.swinging = v;
           v.angVel = clamp(p.vx / v.len, -1.6, 1.6) +
                      (p.vx >= 0 ? 0.35 : -0.35);
-          AudioSys.play("dash", 0.4, 0.8);
+          AudioSys.play("vine");
           showHint("Swing! Pump A / D, Space to let go.", 1.6);
           return;
         }
@@ -699,7 +639,7 @@ function updatePlayer(dt) {
   /* --- hazards --- */
   for (const hz of L.hazards) {
     if (overlap(p, hz)) {
-      if (hz.kind === "water") AudioSys.play("splash", 0.9);
+      if (hz.kind === "water") AudioSys.play("splash");
       hurtPlayer(1, p.x + p.w / 2 + (p.vx > 0 ? 60 : -60));
       if (game.state === "playing") {
         p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0;
@@ -724,7 +664,7 @@ function updatePlayer(dt) {
         Math.abs(m.y - (p.y + p.h / 2)) < 52) {
       m.taken = true; game.mangoes++;
       p.prana = clamp(p.prana + 8, 0, 100);
-      AudioSys.play("mango-pickup", 0.85);
+      AudioSys.mango(m.x, game.mangoes === L.mangoes.length);
       burst(m.x, m.y, 14, "#ffc46e", 170, 4, 200);
       floater(m.x, m.y - 24, "Mango!", "#ffc46e");
     }
@@ -732,7 +672,7 @@ function updatePlayer(dt) {
   for (const m of L.lamps) {
     if (!m.lit && Math.abs(m.x - (p.x + p.w / 2)) < 90 && Math.abs(m.y - (p.y + p.h)) < 90) {
       m.lit = true;
-      AudioSys.play("checkpoint-bell", 0.25, 1.8);
+      AudioSys.play("lamp", 1, 1, m.x);
       burst(m.x, m.y - 22, 8, "#ffd27a", 90, 3, -80);
     }
   }
@@ -740,7 +680,8 @@ function updatePlayer(dt) {
     if (!c.lit && Math.abs(c.x - (p.x + p.w / 2)) < 56 && Math.abs(c.y - (p.y + p.h)) < 70) {
       c.lit = true;
       game.checkpoint = { x: c.x, y: c.y };
-      AudioSys.play("checkpoint-bell", 0.9);
+      AudioSys.play("checkpoint");
+      AudioSys.duck(1);
       burst(c.x, c.y - 60, 20, "#ffd9a0", 160, 4, -60);
       showHint("The diya remembers you. Checkpoint lit.");
     }
@@ -779,7 +720,9 @@ function updateEnemies(dt) {
       e.facing = pcx >= ecx ? 1 : -1;
       if (e.timer <= 0 && dist < 440 && Math.abs(pcy - ecy) < 190) {
         e.timer = 2.3;
-        AudioSys.play("cobra-hiss", clamp(1 - dist / 600, 0.15, 0.8));
+        const near = clamp(1.15 - dist / 600, 0.2, 1);
+        AudioSys.play("cobra-hiss", near, 1, ecx);
+        AudioSys.play("venom-spit", near, 1, ecx);
         game.projectiles.push({ kind: "venom", owner: e, x: ecx + e.facing * 26, y: e.y + 8,
           vx: e.facing * 300, vy: -190, r: 9, life: 3 });
       }
@@ -787,7 +730,7 @@ function updateEnemies(dt) {
       e.facing = pcx >= ecx ? 1 : -1;
       if (e.timer <= 0 && dist < 520) {
         e.timer = 2.7;
-        AudioSys.play("langur-chatter", clamp(1 - dist / 700, 0.15, 0.75));
+        AudioSys.play("langur-chatter", clamp(1.1 - dist / 700, 0.2, 1), 1, ecx);
         const flight = 1.05;
         game.projectiles.push({ kind: "mango", owner: e, x: ecx, y: e.y + 6,
           vx: (pcx - ecx) / flight, vy: (pcy - e.y) / flight - 0.5 * 900 * flight,
@@ -797,7 +740,7 @@ function updateEnemies(dt) {
 
     if (p.dashTimer <= 0 && overlap(p, e)) hurtPlayer(1, ecx);  // dash slips past
   }
-  AudioSys.setBuzz(nearestBee < 340 ? clamp(0.30 * (1 - nearestBee / 340), 0, 0.3) : 0);
+  AudioSys.setBuzz(nearestBee < 340 ? clamp(0.4 * (1 - nearestBee / 340), 0, 0.4) : 0);
 }
 
 function updateProjectiles(dt) {
@@ -823,6 +766,7 @@ function updateProjectiles(dt) {
       if (pr.x > plat.x && pr.x < plat.x + plat.w &&
           pr.y + pr.r >= plat.y && pr.y < plat.y + 30 && (pr.vy > 0 || plat.type === "wall")) {
         pr.life = 0;
+        if (Math.abs(pr.x - p.x) < 620) AudioSys.play("splat", 0.8, pr.kind === "venom" ? 1.25 : 0.9, pr.x);
         burst(pr.x, plat.y, 8, pr.kind === "venom" ? "#9fe870" : "#ffc46e", 130, 3.5);
       }
     }
@@ -842,7 +786,7 @@ function reflect(pr) {
   } else { pr.vx = p.facing * 460; pr.vy = -180; }
   p.prana = clamp(p.prana + 5, 0, 100);
   game.freeze = 0.05;
-  AudioSys.play("gada-hit", 0.8, 1.25);
+  AudioSys.play("reflect", 1, 1, pr.x);
   burst(pr.x, pr.y, 10, "#fff0c0", 200, 3.5);
   floater(pr.x, pr.y - 20, "Return!", "#fff0c0");
 }
@@ -861,8 +805,8 @@ function elderBows(e) {
   game.fight = false;
   game.projectiles = [];
   game.shake = 8;
-  AudioSys.play("checkpoint-bell", 1);
-  AudioSys.play("langur-chatter", 0.7, 0.7);
+  AudioSys.play("elder-bow");
+  AudioSys.duck(2.5);
   burst(e.x + e.w / 2, e.y + 40, 40, "#ffd27a", 300, 5, 200);
   showHint("The elder bows. The temple door opens for you.", 4);
 }
@@ -878,7 +822,7 @@ function updateElder(e, dt) {
       game.fight = true;
       e.state = "rest"; e.timer = 1.5;
       if (p.carrying) dropBoulder(p.carrying, 0, 0);
-      AudioSys.play("langur-chatter", 1, 0.6);
+      AudioSys.play("elder-roar", 1, 1, ecx);
       game.shake = 6;
       showHint("The langur elder: \"Show me your heart, little one!\"", 3);
     }
@@ -890,7 +834,7 @@ function updateElder(e, dt) {
     const to = clamp(pcx - e.w / 2, A.x0 + 10, A.x1 - e.w - 10);
     e.state = "leap";
     e.vx = (to - e.x) / t; e.vy = -0.5 * GRAV * t;
-    AudioSys.play("jump", 0.9, 0.6);
+    AudioSys.play("elder-leap", 1, 1, ecx);
   } else if (e.state === "leap") {
     e.vy += GRAV * dt;
     e.x += e.vx * dt; e.y += e.vy * dt;
@@ -900,7 +844,7 @@ function updateElder(e, dt) {
       e.state = "rest"; e.timer = angry ? 0.95 : 1.3;
       game.shake = 11;
       rumble(0.7, 0.4, 180);
-      AudioSys.play("boulder-smash", 0.9, 0.8);
+      AudioSys.play("elder-land", 1, 1, ecx);
       burst(ecx, e.y + e.h, 26, "#d9b98a", 280, 6, 500);
       for (const d of [-1, 1]) {
         game.projectiles.push({ kind: "wave", x: ecx + d * 50, y: e.y + e.h, r: 14,
@@ -909,7 +853,7 @@ function updateElder(e, dt) {
     }
   } else if (e.state === "aim" && e.timer <= 0) {
     e.state = "rest"; e.timer = angry ? 1.2 : 1.5;
-    AudioSys.play("langur-chatter", 0.9, 0.75);
+    AudioSys.play("elder-call", 1, 1, ecx);
     for (const spread of angry ? [-150, -50, 50, 150] : [-120, 0, 120]) {
       const t = 1.05 + Math.abs(spread) * 0.0006;
       game.projectiles.push({ kind: "mango", owner: e, x: ecx, y: e.y + 20, r: 13, life: 3, spin: 0,
@@ -1177,6 +1121,7 @@ function frame(now) {
   adaptQuality(now - lastTime);
   lastTime = now;
   pollGamepad();
+  AudioSys.tick();
   if (game.state === "title") {
     game.time += dt;
     titlePan += dt * 26;

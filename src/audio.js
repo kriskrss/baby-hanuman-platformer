@@ -1,0 +1,211 @@
+"use strict";
+/* Everything you hear. main.js calls play() for effects and tick() once a frame;
+   tick() decides which music and place ambience belong to the moment and fades
+   between them. Files come from tools/make_music.py and tools/make_sfx.py. */
+
+/* Exact loop lengths in seconds. Each file carries LOOP_PAD of extra loop at both
+   ends, so looping the middle is seamless even though AAC adds a little silence. */
+const LOOP_PAD = 0.25;
+const LOOPS = {
+  title: 43.2, leap: 56.448, lake: 55.68, banyan: 57.4, temple: 63.36,
+  court: 59.04, boss: 58.24, story: 48,
+  "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27,
+};
+/* Per level: music, ambience, and how much the place echoes. */
+const PLACES = [
+  { music: "leap", amb: "amb-jungle", echo: 0.05 },
+  { music: "lake", amb: "amb-lake", echo: 0.07 },
+  { music: "banyan", amb: "amb-wind", echo: 0.07 },
+  { music: "temple", amb: "amb-cave", echo: 0.42 },
+  { music: "court", amb: "amb-jungle", echo: 0.12 },
+];
+/* Effects, with how many takes each has. Long ones are stored as AAC. */
+const TAKES = {
+  jump: 3, land: 2, "land-hard": 1, "step-grass": 3, "step-stone": 3, "step-wood": 3,
+  "gada-swing": 3, "gada-hit": 3, dash: 1, hurt: 1, mango: 1, bud: 1, vine: 1, reflect: 1,
+  "bee-buzz": 1, draft: 1, "cobra-hiss": 1, "venom-spit": 1, splat: 2, "langur-chatter": 2, "langur-yelp": 1,
+  "boulder-pickup": 1, "boulder-throw": 1, "boulder-smash": 1, splash: 1, crumble: 1, "crumble-fall": 1,
+  lamp: 1, "elder-roar": 1, "elder-call": 1, "elder-leap": 1, "elder-land": 1,
+  "ui-move": 1, "ui-ok": 1, page: 1,
+};
+const LONG = ["checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win"];
+const TUNED = new Set(["mango", "mango-all", "reflect", "bud", "lamp", "ui-move", "ui-ok", ...LONG]);
+const MIX = { master: 0.9, music: 0.72, amb: 0.8, sfx: 0.95 };
+const SCALE = [0, 2, 4, 7, 11, 12, 14, 16];        // Hamsadhwani, for runs of mangoes
+
+const AudioSys = {
+  ctx: null, muted: false, buffers: {}, tracks: new Map(), loops: {},
+  music: null, amb: null, chain: 0, chainAt: 0, duckedUntil: 0,
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state !== "running" && game.state !== "paused") this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+    const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const limiter = ctx.createDynamicsCompressor();
+    Object.entries({ threshold: -9, knee: 6, ratio: 8, attack: 0.003, release: 0.18 })
+      .forEach(([k, v]) => { limiter[k].value = v; });
+    limiter.connect(ctx.destination);
+    this.master = gain(this.muted ? 0 : MIX.master, limiter);
+    this.tone = ctx.createBiquadFilter();           // closes when Hanuman falls
+    this.tone.type = "lowpass"; this.tone.frequency.value = 18000; this.tone.Q.value = 0.4;
+    this.tone.connect(this.master);
+    this.musicBus = gain(MIX.music, this.tone);
+    this.ambBus = gain(MIX.amb, this.tone);
+    this.sfxBus = gain(MIX.sfx, this.master);
+    const cave = ctx.createConvolver();
+    cave.buffer = this.caveEcho();
+    cave.connect(this.master);
+    this.echo = gain(0, cave);
+    this.sfxBus.connect(this.echo);
+
+    const load = (name, ext) => this.fetchBuffer(`sfx/${name}.${ext}`).then(b => {
+      if (!b) return;
+      this.buffers[name] = b;
+      if (name === "bee-buzz" || name === "draft") this.startLoop(name);
+    });
+    for (const [name, n] of Object.entries(TAKES)) {
+      if (n === 1) load(name, "wav");
+      else for (let i = 1; i <= n; i++) load(`${name}-${i}`, "wav");
+    }
+    for (const name of LONG) load(name, "m4a");
+  },
+  /* A missing or undecodable file should never break the game. */
+  fetchBuffer(file) {
+    return fetch(`assets/audio/${file}`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(data => new Promise((ok, no) => this.ctx.decodeAudioData(data, ok, no)))
+      .catch(() => null);
+  },
+  caveEcho() {
+    const rate = this.ctx.sampleRate, n = Math.floor(rate * 1.9), buf = this.ctx.createBuffer(2, n, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let soft = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / rate;
+        soft += (0.55 * Math.exp(-t * 1.6) + 0.04) * (Math.random() * 2 - 1 - soft);  // darkens as it fades
+        d[i] = soft * Math.exp(-t * 3.4) * Math.min(1, t / 0.012);
+      }
+    }
+    return buf;
+  },
+
+  /* ---------------------------------------------------------------- effects */
+  /* x is a place in the world: things to the left sound from the left. */
+  play(name, vol = 1, rate = 1, x = null) {
+    if (!this.ctx) return;
+    const takes = TAKES[name] || 1;
+    const buf = this.buffers[takes > 1 ? `${name}-${1 + Math.floor(Math.random() * takes)}` : name];
+    if (!buf) return;
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = rate * (TUNED.has(name) ? 1 : 0.95 + Math.random() * 0.1);
+    g.gain.value = vol;
+    src.connect(g);
+    if (x !== null && this.ctx.createStereoPanner) {
+      const pan = this.ctx.createStereoPanner();
+      pan.pan.value = Math.max(-0.75, Math.min(0.75, (x - game.camera.x - VIEW_W / 2) / (VIEW_W * 0.6)));
+      g.connect(pan).connect(this.sfxBus);
+    } else g.connect(this.sfxBus);
+    src.start();
+  },
+  /* Mangoes picked quickly climb the scale; the last one in a level rings out. */
+  mango(x, last) {
+    this.chain = game.time - this.chainAt < 1.8 && game.time >= this.chainAt ? this.chain + 1 : 0;
+    this.chainAt = game.time;
+    this.play("mango", 1, 2 ** (SCALE[Math.min(this.chain, SCALE.length - 1)] / 12), x);
+    if (last) this.play("mango-all", 1);
+  },
+  startLoop(name) {
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    src.buffer = this.buffers[name];
+    src.loop = true;
+    g.gain.value = 0;
+    src.connect(g).connect(this.sfxBus);
+    src.start();
+    this.loops[name] = g;
+  },
+  setLoop(name, level, ease = 0.15) {
+    if (this.loops[name]) this.loops[name].gain.setTargetAtTime(level, this.ctx.currentTime, ease);
+  },
+  setBuzz(level) { this.setLoop("bee-buzz", level); },
+
+  /* ------------------------------------------------------------------ music */
+  /* Decoded music is large, so only the last few tracks are kept. */
+  track(name) {
+    let t = this.tracks.get(name);
+    if (!t) t = this.fetchBuffer(`${name}.m4a`);
+    this.tracks.delete(name);
+    this.tracks.set(name, t);
+    while (this.tracks.size > 5) this.tracks.delete(this.tracks.keys().next().value);
+    return t;
+  },
+  /* slot is "music" or "amb"; name may be null for silence. */
+  fadeTo(slot, name, secs) {
+    const old = this[slot];
+    if ((old ? old.name : null) === name) return;
+    const now = this.ctx.currentTime;
+    if (old && old.src) {
+      old.gain.gain.cancelScheduledValues(now);
+      old.gain.gain.setTargetAtTime(0, now, secs / 4);
+      old.src.stop(now + secs * 1.5);
+    }
+    if (!name) { this[slot] = null; return; }
+    const cur = this[slot] = { name, src: null, gain: null };
+    this.track(name).then(buf => {
+      if (!buf || this[slot] !== cur) return;       // the moment has passed
+      const src = cur.src = this.ctx.createBufferSource(), g = cur.gain = this.ctx.createGain();
+      const t = this.ctx.currentTime;
+      src.buffer = buf;
+      src.loop = true;
+      src.loopStart = LOOP_PAD;
+      src.loopEnd = LOOP_PAD + LOOPS[name];
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(1, t + secs * 0.5);
+      src.connect(g).connect(slot === "music" ? this.musicBus : this.ambBus);
+      src.start(t, LOOP_PAD);
+    });
+  },
+  /* Lower the music for a moment so a big sound has room. */
+  duck(secs) { if (this.ctx) this.duckedUntil = Math.max(this.duckedUntil, this.ctx.currentTime + secs); },
+
+  tick() {
+    if (!this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime, st = game.state, place = PLACES[game.index] || PLACES[0];
+    const front = st === "title" || st === "story";
+    const music = front ? st : game.fight ? "boss" : place.music;
+    this.fadeTo("music", music, music === "boss" ? 0.5 : 1.6);
+    this.fadeTo("amb", st === "title" ? "amb-jungle" : front ? null : place.amb, 2);
+    if (st === "playing" && game.level.elder) { this.track("boss"); this.track("court"); }
+    this.musicBus.gain.setTargetAtTime(MIX.music * (now < this.duckedUntil ? 0.3 : 1), now, now < this.duckedUntil ? 0.05 : 0.5);
+    this.tone.frequency.setTargetAtTime(st === "dead" ? 480 : 18000, now, st === "dead" ? 0.12 : 0.35);
+    this.echo.gain.setTargetAtTime(front ? 0 : place.echo, now, 0.2);
+    this.setLoop("draft", st === "playing" && game.player.lifted ? 0.5 : 0, 0.18);
+    if (st !== "playing") this.setBuzz(0);
+  },
+
+  /* Quiet everything while paused or in a background tab. */
+  suspend(on) { if (this.ctx) { if (on) this.ctx.suspend(); else this.ctx.resume(); } },
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : MIX.master, this.ctx.currentTime, 0.02);
+    return this.muted;
+  },
+};
+
+/* Menu sounds. */
+for (const kind of ["click", "pointerover", "focusin"]) {
+  document.addEventListener(kind, e => {
+    const b = e.target.closest && e.target.closest(".overlay button");
+    if (!b || b.disabled) return;
+    if (kind === "click") { AudioSys.init(); AudioSys.play("ui-ok"); }
+    else if (kind === "focusin" || !b.contains(e.relatedTarget)) AudioSys.play("ui-move");
+  });
+}
+/* Browsers only allow sound after a first press, so the title music waits for one. */
+for (const kind of ["pointerdown", "touchend"]) document.addEventListener(kind, () => AudioSys.init(), { passive: true });
