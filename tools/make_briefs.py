@@ -13,7 +13,7 @@ C={
 "MARUTI":("Maruti, "+BOY,"cutscene-1/refs/maruti-model-sheet.jpg"),
 "HANUMAN":("Hanuman, "+BOY+", his jaw very slightly swollen on his left side so his smile is a little crooked","cutscene-1/refs/maruti-model-sheet.jpg"),
 "SURYA":("Surya the sun god, a serene broad-shouldered man with warm copper skin, a trim dark moustache, a tall gold crown, and a great soft disc of light behind his head, wearing red and gold silk, two lotus flowers in his hands","cutscene-2/refs/surya.jpg"),
-"INDRA":("Indra, king of the gods, a tall fair-skinned man with a tall jewelled crown, blue and gold silks, a pearl necklace and tired, kind eyes","cutscene-2/refs/indra.jpg"),
+"INDRA":("Indra, king of the gods, a noble middle-aged king with a tall jewelled gold crown, blue and gold silk robes, a pearl necklace and tired, kind eyes","cutscene-2/refs/indra.jpg"),
 "RAHU":("Rahu, a huge floating head with no body, made of dark violet storm-smoke, round and jowly like a sulky toddler, with small tusks, amber eyes, a little gold crown worn crooked, and smoke trailing where a neck would be; vain and comic, not frightening","cutscene-2/refs/rahu.jpg"),
 "BRAHMA":("Brahma, a very old god with four calm faces, long white beards, a simple gold crown, white and rose robes","cutscene-3/refs/brahma.jpg"),
 "ANJANA":("Anjana, a calm young Indian mother with golden-tan skin, long dark braid with jasmine flowers, leaf-green sari with a gold border, small gold earrings, and a slim brown tail like her son's","cutscene-4/refs/anjana.jpg"),
@@ -95,7 +95,8 @@ for n,f in FILMS.items():
     (d/'clips/.gitkeep').write_text(''); 
     assert abs(sum(s[1] for s in f['shots'])-48)<1e-6,n
     out=[f"# Film {n}: \"{f['title']}\"",'',f"Plays when {f['after']}. 48 seconds, {len(f['shots'])} shots, no sound.",'',f"**In one line:** {f['line']}",'',f"**Tone:** {f['tone']}",'',
-     "Read [the style guide](../cutscene-1/STYLE.md) first. The delivery rules are in [MUSE-QUEUE.md](../MUSE-QUEUE.md).",'','## First, the reference pictures','',"Make these stills once, before any clip, and attach them to every shot that names them. Skip any that already exist.",'']
+     "Read [the style guide](../cutscene-1/STYLE.md) first. The delivery rules are in [MUSE-QUEUE.md](../MUSE-QUEUE.md).",'','## First, the reference pictures','',"These are already painted and in `refs/`. Attach them to every shot that names them. The prompts are here in case one needs redoing.",'',
+         "`refs/scene-a.jpg` and so on are finished paintings from the same film. Use one as the first frame wherever it matches the shot, and as the colour guide everywhere else. They are 3:2, so crop them to 16:9.",'']
     for fn,who,desc in f['refs']:
         p=(C[who][0]+': ' if who else '')+desc
         out+=[f"**`refs/{fn}`**",'','```text',f"Character model sheet, 16:9, plain pale parchment background. {p[0].upper()+p[1:]}. Hand-painted Indian storybook style, soft visible brushwork, thin dark-brown outlines. Dignified and kind. No text, no labels, no watermark.",'```','']
@@ -121,7 +122,7 @@ then stop.** Claude writes the briefs and puts the finished clips in the game.
 1. Go down the table. A film is finished when its `clips/` folder has every shot listed in
    its `PROMPTS.md`. Take the first film that is missing shots, and make only the missing ones.
 2. Read that film's `PROMPTS.md` and [cutscene-1/STYLE.md](cutscene-1/STYLE.md).
-3. Make the film's reference pictures first, if `refs/` does not have them yet.
+3. The character sheets and key paintings are ready in the film's `refs/`. Look at them first.
 4. Make one clip per shot, with its prompt as written and its pictures attached.
 5. Look at every clip against the checklist below. Redo it once if it fails. If it still
    fails, keep the better take and say what is wrong in `clips/NOTES.md`.

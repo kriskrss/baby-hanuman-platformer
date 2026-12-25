@@ -10,7 +10,9 @@ Read [the style guide](../cutscene-1/STYLE.md) first. The delivery rules are in 
 
 ## First, the reference pictures
 
-Make these stills once, before any clip, and attach them to every shot that names them. Skip any that already exist.
+These are already painted and in `refs/`. Attach them to every shot that names them. The prompts are here in case one needs redoing.
+
+`refs/scene-a.jpg` and so on are finished paintings from the same film. Use one as the first frame wherever it matches the shot, and as the colour guide everywhere else. They are 3:2, so crop them to 16:9.
 
 **`refs/grown-hanuman.jpg`**
 

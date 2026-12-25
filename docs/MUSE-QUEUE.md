@@ -8,7 +8,7 @@ then stop.** Claude writes the briefs and puts the finished clips in the game.
 1. Go down the table. A film is finished when its `clips/` folder has every shot listed in
    its `PROMPTS.md`. Take the first film that is missing shots, and make only the missing ones.
 2. Read that film's `PROMPTS.md` and [cutscene-1/STYLE.md](cutscene-1/STYLE.md).
-3. Make the film's reference pictures first, if `refs/` does not have them yet.
+3. The character sheets and key paintings are ready in the film's `refs/`. Look at them first.
 4. Make one clip per shot, with its prompt as written and its pictures attached.
 5. Look at every clip against the checklist below. Redo it once if it fails. If it still
    fails, keep the better take and say what is wrong in `clips/NOTES.md`.

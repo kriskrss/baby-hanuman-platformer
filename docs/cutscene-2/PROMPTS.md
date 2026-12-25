@@ -10,7 +10,9 @@ Read [the style guide](../cutscene-1/STYLE.md) first. The delivery rules are in 
 
 ## First, the reference pictures
 
-Make these stills once, before any clip, and attach them to every shot that names them. Skip any that already exist.
+These are already painted and in `refs/`. Attach them to every shot that names them. The prompts are here in case one needs redoing.
+
+`refs/scene-a.jpg` and so on are finished paintings from the same film. Use one as the first frame wherever it matches the shot, and as the colour guide everywhere else. They are 3:2, so crop them to 16:9.
 
 **`refs/surya.jpg`**
 
@@ -21,7 +23,7 @@ Character model sheet, 16:9, plain pale parchment background. Surya the sun god,
 **`refs/indra.jpg`**
 
 ```text
-Character model sheet, 16:9, plain pale parchment background. Indra, king of the gods, a tall fair-skinned man with a tall jewelled crown, blue and gold silks, a pearl necklace and tired, kind eyes: full figure, worried eyes, seated on a white elephant with four tusks. Hand-painted Indian storybook style, soft visible brushwork, thin dark-brown outlines. Dignified and kind. No text, no labels, no watermark.
+Character model sheet, 16:9, plain pale parchment background. Indra, king of the gods, a noble middle-aged king with a tall jewelled gold crown, blue and gold silk robes, a pearl necklace and tired, kind eyes: full figure, worried eyes, seated on a white elephant with four tusks. Hand-painted Indian storybook style, soft visible brushwork, thin dark-brown outlines. Dignified and kind. No text, no labels, no watermark.
 ```
 
 **`refs/rahu.jpg`**
@@ -98,7 +100,7 @@ Medium shot, camera still. In a bright hall of white cloud and pearl pillars, Ra
 - **Save as:** `clips/shot-4.mp4`
 
 ```text
-Medium shot, very slow push in on his face. Indra, king of the gods, a tall fair-skinned man with a tall jewelled crown, blue and gold silks, a pearl necklace and tired, kind eyes sits on a great white four-tusked elephant among darkening storm clouds. One side of him is lit by the dimming sun. He looks up at something far above him with worry and sorrow, closes his eyes for a moment, and slowly raises a hand in which white light begins to gather. Painterly 2D storybook animation, soft visible brushwork, thin dark-brown outlines, warm volumetric light, distance fading into pale haze, gentle hand-animated movement. Not photorealistic, not 3D. Every figure is dignified and kind. No text, no subtitles, no logos, no watermark, no extra characters, no talking mouth movements, no camera shake. Keep faces and key action out of the bottom quarter of the frame.
+Medium shot, very slow push in on his face. Indra, king of the gods, a noble middle-aged king with a tall jewelled gold crown, blue and gold silk robes, a pearl necklace and tired, kind eyes sits on a great white four-tusked elephant among darkening storm clouds. One side of him is lit by the dimming sun. He looks up at something far above him with worry and sorrow, closes his eyes for a moment, and slowly raises a hand in which white light begins to gather. Painterly 2D storybook animation, soft visible brushwork, thin dark-brown outlines, warm volumetric light, distance fading into pale haze, gentle hand-animated movement. Not photorealistic, not 3D. Every figure is dignified and kind. No text, no subtitles, no logos, no watermark, no extra characters, no talking mouth movements, no camera shake. Keep faces and key action out of the bottom quarter of the frame.
 ```
 
 ## Shot 5. White: 2.4 s
