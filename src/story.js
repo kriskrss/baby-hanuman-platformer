@@ -93,9 +93,20 @@ const CUTSCENES = {
 
 /* A film replaces the panels where the browser can play it. It is silent: the game
    plays the music from the same moment. cuts are the shot starts in seconds, one per
-   caption, in the order the lines come above (tools/cut_cutscene.py makes the film). */
+   caption, in the order the lines come above, or in lines where the film tells it
+   differently ("" is a shot without words). tools/cut_cutscene.py makes the films. */
 const FILMS = {
   world1: { src: "assets/story/world1.mp4", cuts: [0, 4.8, 9.6, 14.4, 19.2, 26.4, 31.2, 36, 40.8], end: 48 },
+  world2: { src: "assets/story/world2.mp4", cuts: [0, 4.8, 9.6, 14.4, 21.6, 24, 31.2, 38.4], end: 48, lines: [
+    ["Maruti", "You are bigger than you looked."],
+    ["Surya", "So are you."],
+    ["Rahu", "You promised me the sun! There is a monkey eating it!"],
+    ["Indra", "If the sun goes out, everything ends. Forgive me, child."],
+    ["", ""],
+    ["", ""],
+    ["", "The wind had one son on that mountain."],
+    ["", "It lay down beside him, and would not get up."],
+  ] },
 };
 
 const Story = {
@@ -110,7 +121,7 @@ const Story = {
   /* wait: seconds of dark first, so the victory tune can finish. */
   play(name, done, wait = 0) {
     this.scene = CUTSCENES[name]; this.panel = 0; this.line = 0; this.done = done;
-    this.lines = this.scene.flatMap(p => p.lines);
+    this.lines = (FILMS[name] && FILMS[name].lines) || this.scene.flatMap(p => p.lines);
     this.shot = -1;
     for (const p of this.scene) new Image().src = `assets/story/${p.art}.webp`;
     const box = document.getElementById("story");
