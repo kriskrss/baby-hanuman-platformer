@@ -19,9 +19,9 @@ the game, edit the clips together, commit, or push.
 
 | Order | Film | Brief | Shots | Plays after |
 |---|---|---|---|---|
-| 5 | 6. The fee | [cutscene-6/PROMPTS.md](cutscene-6/PROMPTS.md) | 8 | World 6 |
+| | Nothing is waiting | | | |
 
-Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", and 5, "Until someone reminds you", are finished and in the game. Film 1 is the standard to match.
+Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 
 ## What to hand back
 

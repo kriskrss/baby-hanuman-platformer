@@ -139,6 +139,16 @@ const FILMS = {
     ["Hanuman", "Am I still me?"],
     ["Anjana", "You mended nineteen water pots today without being told. You are more you than you were yesterday."],
   ] },
+  world6: { src: "assets/story/world6.mp4", music: "film6", cuts: [0, 4.8, 9.6, 14.4, 19.2, 26.4, 33.6, 40.8], end: 48, lines: [
+    ["Surya", "You have learned it all, and you did it backwards. Go home."],
+    ["Hanuman", "I have not paid you."],
+    ["Surya", "Watching you was the payment."],
+    ["Hanuman", "That is not how it works."],
+    ["Surya", "Then look after my son, Sugriva. He will need a friend more than he will need a crown."],
+    ["", "The elder was asleep by the door, with a mango in his lap. He had been keeping it for somebody."],
+    ["Jambavan", "Why are you so quiet, son of the wind? Have you forgotten?"],
+    ["", ""],
+  ] },
 };
 
 const Story = {

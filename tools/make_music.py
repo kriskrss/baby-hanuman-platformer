@@ -901,6 +901,68 @@ def film5():
     return q.play(3.8, 2900, [(16.0, 16.8, 17.0), (47.3, 48.0, 99)]), -19.5
 
 
+def film6():
+    """The fee. Sunset, home, and then years later. The star of film 5 comes down with the
+    last note of his motif, and the music stops on a breath in."""
+    q = Score(48, 64)
+    # 0.0 the last day of term: the chariot comes to rest
+    q.cue(0, 0.4)
+    q.pads(0, ["S G P", "P, R N"], vel=0.32, attack=0.5, bright=2000)
+    q.notes(0, "S1 G1 P1 S'1 P1 G1 | P,1 R1 P1 N1 P1 R1", harp, 0, 0.22, 0.25, 0.45)
+    q.breath(0, "G2 P1 S'3 | N2 P1 R3", s.shehnai, 0, 0.22, -0.1, 0.4)
+    q.notes(0, "S6 | P,6", bass, -1, 0.40, 0, 0.15)
+    # 4.8 a small, polite argument: he says it, the sun waves it off, he says it again
+    q.cue(4.8, 0.4)
+    q.notes(0, "S1 -1 G1 -1 P1 -1 | G1 -1 S2 -2", pizz, 0, 0.32, 0, 0.3)
+    q.notes(0, "S,3 P,3 | S,6", bass, 0, 0.22, 0, 0.15)
+    q.cue(9.6, 0.4)
+    q.pads(0, ["m, D S'", "S G P"], vel=0.22, attack=0.6, bright=1500, send=0.45)
+    q.breath(0, "D1 P1 m1 G3 | R1 G1 S4", vel=0.36, send=0.45)
+    q.cue(14.4, 0.4)
+    q.notes(0, "S1 -1 G1 -1 P2 | S1 -1 S3 -1", pizz, 0, 0.38, 0, 0.25)
+    q.notes(0, "S1 -1 G1 -1 P2 | S1 -1 S3 -1", bass, 0, 0.28, 0, 0.15)
+    # 19.2 he laughs, and every cloud turns gold
+    q.cue(19.3, 0.1, 8)
+    q.notes(0, "S1 G1 P1 N1 S'1 G'1 P'1 N'1 | S''1 N'1 P'1 G'1 R'1 S'1 N1 P1", harp, 0, 0.24, 0.3, 0.5)
+    q.notes(0, "S'1 G'1 P'1 S''1 P'1 G'1 S'1 P1 | S'1 G'1 P'1 S''4 -1", sant, 0, 0.17, -0.3, 0.5)
+    q.cue(19.4, 0.4)
+    q.pads(0, ["S G P"], vel=0.42, attack=0.3, bright=2400)
+    q.notes(0, "S6", bass, -1, 0.46, 0, 0.15)
+    q.breath(0, "S'1 N1 P1 S'3", s.shehnai, 0, 0.24, -0.1, 0.4)
+    q.cue(21.8, 0.4)
+    q.pads(0, ["m, D S'", "S G P"], vel=0.28, attack=0.7, bright=1500, send=0.45)
+    q.breath(0, "D2 P1 S'3 | P1 G1 S4", vel=0.38, send=0.5)
+    q.add(s.bell(62, 4.5, 0.15), 23.2, 0, 1, 0.7)                # the hand on his head
+    # 26.4 home: the tune of the first clearing, very small
+    q.cue(26.4, 0.4)
+    q.add(s.pluck("tanpura", SA - 12, 5, 0.13), 26.45, -0.2, 1, 0.5)
+    q.add(s.pluck("tanpura", SA - 12, 5, 0.12), 30.0, -0.2, 1, 0.5)
+    q.notes(0, "S1 G1 P1 S'3 | P1 G1 R1 S3 | G1 R1 S4", kalimba, 0, 0.25, 0.1, 0.55)
+    q.pads(1, ["S G P", "S G P"], vel=0.17, attack=1.0, bright=1100, send=0.5)
+    q.breath(1, "-2 S1 G1 R2 | S5 -1", vel=0.26, send=0.6)
+    # 33.6 years later. The low end of the same tune, and it does not finish
+    q.cue(33.6, 0.4)
+    q.add(s.strings([SA - 24, SA - 17], 7.0, 0.20, 1.8, 600), 33.6, 0, 1, 0.7)
+    q.breath(0, "S,2 G,1 P,3 | -6 | -1 S,1 G,1 P,~3", vel=0.30, send=0.8)
+    # 41.0 the star is coming down
+    q.add(s.strings([SA - 24, SA - 12], 3.2, 0.16, 1.4, 700), 40.9, 0, 1, 0.6)
+    q.cue(41.0, 0.55, 4)
+    q.notes(0, "S1 G1 P1 -1", glock, 0, 0.10, 0.4, 0.9)
+    # 43.2 it lands: the note that was missing
+    q.add(s.bar("glock", SA + 24, 0.24), 43.2, 0.25, 1, 0.9)
+    q.add(s.bell(74, 3.6, 0.16), 43.2, 0.15, 1, 0.8)
+    q.add(s.strings([SA - 24, SA - 12, SA - 5], 3.9, 0.34, 3.0, 1500), 43.3, 0, 1, 0.4)
+    q.add(s.strings([SA, SA + 4, SA + 7], 3.0, 0.34, 2.6, 2300), 44.2, 0, 1, 0.4)
+    q.cue(44.4, 0.4, 8)
+    q.breath(0, "S1 G1 P4 -2", vel=0.46, send=0.5)
+    q.beat([0], "O..O.OOO", dhol, 0.42, 0, 0.25)
+    # one breath in, and black
+    n = int(1.7 * SR)
+    air = s.band(s.noise(n), 400, 3600) * np.linspace(0, 1, n) ** 2
+    q.add(air * 0.30, 45.3, 0, 1, 0.2)
+    return q.play(3.4, 3200, [(46.96, 47.04, 99)]), -18.5
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -1009,7 +1071,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
-           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3, film4, film5,
+           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3, film4, film5, film6,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 

@@ -25,10 +25,17 @@ FILMS = {
         ("shot-6", 0.6, 4.8), ("shot-7", 0.6, 4.8), ("shot-8", 0.6, 4.8), ("shot-9", 1.0, 7.2)],
     5: [("shot-1", 0.8, 4.8), ("shot-2", 0.6, 4.8), ("shot-3", 0.9, 7.2), ("shot-4", 0.6, 4.8), ("shot-5", 0.6, 4.8),
         ("shot-6", 1.6, 7.2), ("shot-7", 1.0, 4.8), ("shot-8", 0.15, 9.6)],
+    # shot-4 has jungle behind him in the middle of a talk on the clouds; in shot-4-sky he is
+    # cut out and set in front of the sky from shot-2
+    6: [("shot-1", 0.6, 4.8), ("shot-2", 0.6, 4.8), ("shot-3", 0.8, 4.8), ("shot-4-sky", 0.6, 4.8), ("shot-5", 0.6, 7.2),
+        ("shot-6", 1.0, 7.2), ("shot-7", 1.6, 7.2), ("shot-8", 1.2, 7.2)],
 }
 # Leave out part of a clip: (from, to, seconds of dissolve, how much slower the rest runs).
 # In film 5 they float up off the path for a second before they are out of the picture.
 SKIP = {(5, "shot-8"): (8.15, 9.6, 0.8, 1.75)}
+# Extra filters. Jambavan is gone in the last shot, so time passes in a dip to black; it
+# ends on a cut to black, a second before the end.
+EXTRA = {(6, "shot-7"): ",fade=t=out:st=6.7:d=0.45", (6, "shot-8"): ",fade=t=in:d=0.7,fade=t=out:st=6.2:d=0.04"}
 WORLD = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 CUT = FILMS[WORLD]
 CLIPS = ROOT / "docs" / f"cutscene-{WORLD}" / "clips"
@@ -47,7 +54,7 @@ for i, (name, start, length, *white) in enumerate(CUT):
                      f"[r{i}][s{i}]xfade=duration={mix}:offset={a - start - mix:.3f}[t{i}]")
         src, start = f"[t{i}]", 0
     parts.append(f"{src}trim=start={start},setpts=PTS-STARTPTS,fps=24,trim=end_frame={n},setpts=PTS-STARTPTS,scale=1280:720,setsar=1"
-                 + (f",fade=t=in:d={white[0]}:color=white" if white else "") + f"[v{i}]")
+                 + (f",fade=t=in:d={white[0]}:color=white" if white else "") + EXTRA.get((WORLD, name), "") + f"[v{i}]")
 graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(CUT))) + \
     f"concat=n={len(CUT)}:v=1,fade=t=in:d=0.5,fade=t=out:st={clock - 0.6}:d=0.6,format=yuv420p[v]"
 has = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
