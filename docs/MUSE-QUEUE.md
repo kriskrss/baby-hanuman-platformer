@@ -19,11 +19,10 @@ the game, edit the clips together, commit, or push.
 
 | Order | Film | Brief | Shots | Plays after |
 |---|---|---|---|---|
-| 3 | 4. A name | [cutscene-4/PROMPTS.md](cutscene-4/PROMPTS.md) | 9 | World 4 |
 | 4 | 5. Until someone reminds you | [cutscene-5/PROMPTS.md](cutscene-5/PROMPTS.md) | 8 | World 5 |
 | 5 | 6. The fee | [cutscene-6/PROMPTS.md](cutscene-6/PROMPTS.md) | 8 | World 6 |
 
-Films 1, "Not that one", 2, "The thunderbolt", and 3, "Breathe", are finished and in the game. Film 1 is the standard to match.
+Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", and 4, "A name", are finished and in the game. Film 1 is the standard to match.
 
 ## What to hand back
 

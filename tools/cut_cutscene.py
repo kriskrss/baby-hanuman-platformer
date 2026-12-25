@@ -21,6 +21,8 @@ FILMS = {
     # shot-2b is a spare: Brahma loses three of his faces in it
     3: [("shot-1", 0.6, 7.2), ("shot-2", 0.6, 4.8), ("shot-3", 0.8, 4.8), ("shot-4", 1.6, 7.2), ("shot-5", 1.2, 4.8),
         ("shot-6", 1.0, 4.8), ("shot-7", 1.0, 4.8), ("shot-8", 0.6, 4.8), ("shot-9", 0.5, 4.8)],
+    4: [("shot-1", 0.8, 4.8), ("shot-2", 0.6, 4.8), ("shot-3", 0.8, 4.8), ("shot-4", 1.0, 4.8), ("shot-5", 1.0, 7.2),
+        ("shot-6", 0.6, 4.8), ("shot-7", 0.6, 4.8), ("shot-8", 0.6, 4.8), ("shot-9", 1.0, 7.2)],
 }
 WORLD = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 CUT = FILMS[WORLD]

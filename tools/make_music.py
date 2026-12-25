@@ -765,6 +765,86 @@ def film3():
     return q.play(3.4, 3300, [(23.7, 24.1, 25.4), (47.3, 48.0, 99)]), -18.5
 
 
+def film4():
+    """A name. The gods are enormous and he is not. Ha-nu-man is three strokes of a drum, and
+    his mother's last note is a question."""
+    q = Score(48, 62)
+    # 0.0 a hall built for giants, and very small feet
+    q.cue(0, 0.4)
+    q.add(s.bell(62, 5, 0.20), 0.1, 0, 1, 0.6)
+    q.pads(0, ["S P S'", "P, R P"], vel=0.34, attack=0.4, bright=1700)
+    q.beat([0, 1], "O..O..", dhol, 0.26, 0, 0.4)
+    q.breath(0, "S'3 P1 S'2 | R'3 P3", s.shehnai, 0, 0.20, -0.2, 0.45)
+    q.notes(0, "-1 S'0.5 G'0.5 P'1 -1 G'0.5 P'0.5 S'1 | -1 R'0.5 P'0.5 N'1 -1 P'0.5 R'0.5 P'1", kalimba, 0, 0.17, 0.35, 0.3)
+    # 4.8 Brahma's blessing, with petals
+    q.cue(4.8, 0.4)
+    q.pads(0, ["S G P", "D, S G"], vel=0.26, attack=0.7, bright=1300, send=0.5)
+    q.breath(0, "G~3 P3 | D2 P1 G3", vel=0.36, send=0.55)
+    q.notes(0, "-1 S''1 -1 P'1 -1 G'1 | -1 D'1 -1 S''1 -1 P'1", glock, 0, 0.055, 0.35, 0.7)
+    # 9.6 a spark of the sun; then he hears the word lessons
+    q.cue(9.6, 0.2)
+    q.notes(0, "S1 G1 P1 S'1 G'1 P'1 | P1 S'1 G'1 P'1 S''2", harp, 0, 0.21, 0.3, 0.45)
+    q.add(s.bell(74, 4, 0.10), 10.6, 0.2, 1, 0.7)
+    q.pads(0, ["S G P"], every=3, vel=0.24, attack=0.6, bright=1700)
+    q.breath(0, "S'5 N1 | P5 -1", vel=0.36, send=0.5)
+    q.notes(2, "-2 P,1 P,1 P,1 P,1 | m,1 -1 m,1 -1 g,1 -1", pizz, 0, 0.34, -0.15, 0.2)
+    # 14.4 a king takes off his crown. It touches the step at 17.1
+    q.cue(14.4, 0.45)
+    q.pads(0, ["S, P, g"], octave=0, vel=0.22, attack=1.0, bright=900, send=0.5)
+    q.breath(0, "P2 m~1 g2 R~1", vel=0.28, send=0.6)
+    q.add(s.frame(0.30), 17.1, 0, 1, 0.5)
+    q.add(s.bell(50, 4.5, 0.12), 17.1, 0, 1, 0.7)
+    q.add(s.strings([SA - 12, SA - 5, SA], 2.6, 0.18, 0.9, 900), 17.2, 0, 1, 0.5)
+    # 19.2 the name: his motif, slowly, in the hands of a king
+    q.cue(19.2, 0.6)
+    q.pads(0, ["S P G'", "D, S G"], vel=0.27, attack=1.0, bright=1500, send=0.45)
+    q.notes(0, "S1 G1 P1 G1 P1 G1 | D,1 S1 G1 S1 G1 P1", harp, 0, 0.16, 0.3, 0.5)
+    q.breath(0, "S2 G1 P3 | N2 D1 S'~3", vel=0.38, send=0.5)
+    q.add(s.strings([SA + 12, SA + 16, SA + 19], 3.4, 0.24, 2.6, 2500), 22.9, 0, 1, 0.45)
+    # 26.8 Ha, nu, man; 28.5 the grin
+    for t, m, c in ((26.75, 0, "O"), (27.25, 4, "O"), (27.75, 7, "O")):
+        q.add(s.dhol(c, 0.34), t, 0, 1, 0.2)
+        q.add(pizz(SA + m, 0.5, 0.42), t, 0.1, 1, 0.25)
+        q.add(marimba(SA + m, 0.5, 0.30), t, -0.1, 1, 0.25)
+    q.cue(28.5, 0.225)
+    GRIN = "S1 G1 P1 S'3 | N1 S'1 R'1 S'2 -1"
+    q.breath(0, GRIN, vel=0.44)
+    q.notes(0, GRIN, glock, 0, 0.07, 0.35, 0.4)
+    q.pads(0, ["S G P", "P, R N"], vel=0.30, attack=0.2, bright=2000)
+    q.beat([0, 1], "D.nkn.", tab, 0.30, 0.1, 0.2)
+    q.notes(0, "S3 S3 | P,3 P,2 -1", bass, -1, 0.36, 0, 0.1)
+    # 31.2 his mother, running
+    q.cue(31.2, 0.2)
+    for i, c in enumerate(["S G P", "D, S G", "R M D", "P, R N"]):
+        a, b, d = c.split()
+        q.notes(i, f"{a}1 {b}1 {d}1 {b}1 {d}1 {b}1", harp, 0, 0.23, 0.3, 0.3)
+        q.notes(i, f"{ROOT[a[0]]}3 {ROOT[a[0]]}3", bass, -1, 0.36, 0, 0.1)
+    q.pads(0, ["S G P", "D, S G", "R M D", "P, R N"], vel=0.24, attack=0.25, bright=1800)
+    q.breath(0, "G'2 R'1 S'3 | G'2 P'1 G'3 | R'1 G'1 R'1 S'1 N1 D1 | N1 S'1 R'3 -1", vel=0.44)
+    q.beat(range(4), "D.ng.n", tab, 0.32, 0.1, 0.2)
+    q.beat(range(4), ".xx.xx", shake, 0.12, -0.45, 0.08)
+    # 36.0 everything! 38.6 the flowerpot
+    q.cue(36.0, 0.3)
+    q.breath(0, "S1 G1 P1 S'4", s.shehnai, 0, 0.28, -0.1, 0.3)
+    q.notes(0, "S1 G1 P1 S'4", marimba, 0, 0.28, 0.2, 0.2)
+    q.pads(0, ["S G P"], vel=0.38, attack=0.15, bright=2200)
+    q.beat([0], "O.OOx.", dhol, 0.42, 0, 0.2)
+    q.beat([0], "o..o..", cym, 0.12, 0.4, 0.4)
+    q.cue(37.9, 0.1)
+    q.notes(0, "P'1 G'1 R'1 S'1 N1 P1", pizz, 0, 0.32, 0.35, 0.15)
+    q.add(s.dhol("O", 0.34), 38.6, 0.3, 1, 0.15)
+    q.cue(39.3, 0.25)
+    q.notes(0, "P1 -1 S1 -3", pizz, 0, 0.34, 0.1, 0.25)
+    # 40.8 the hug; at 44.4 she sees the size of it
+    q.cue(40.8, 0.4)
+    q.notes(0, "S1 G1 P1 G'1 P1 G1 | D,1 S1 G1 -3", harp, 0, 0.19, 0.2, 0.5)
+    q.pads(0, ["S G P"], vel=0.20, attack=0.7, bright=1200, send=0.5)
+    q.breath(0, "G2 R1 G2 P1 | G2 -4", vel=0.35, send=0.55)
+    q.add(s.strings([SA - 17, SA - 9, SA - 2], 3.4, 0.24, 1.3, 1000), 44.2, 0, 1, 0.6)
+    q.breath(1, "-4 m~2 | R~4 -2", vel=0.24, send=0.8)
+    return q.play(3.2, 3200, [(47.2, 48.0, 99)]), -18.5
+
+
 # ---------------------------------------------------------------- ambience
 def chirp(kind):
     r = s.rng
@@ -873,7 +953,7 @@ def amb_rain():
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (title, leap, lake, banyan, temple, court, boss, story, sky, storm, stars, still, hush,
-           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3,
+           river, lamps, forge, sumo, ashram, walk, school, exam, film2, film3, film4,
            amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
 
 

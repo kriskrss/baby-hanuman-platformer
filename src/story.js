@@ -118,6 +118,17 @@ const FILMS = {
     ["Maruti", "Father? My face hurts."],
     ["", "And every tree in Kishkindha bowed at once."],
   ] },
+  world4: { src: "assets/story/world4.mp4", music: "film4", cuts: [0, 4.8, 9.6, 14.4, 19.2, 26.4, 31.2, 36, 40.8], end: 48, lines: [
+    ["", "They gave him the best seat in heaven. His feet did not reach the edge."],
+    ["Brahma", "No weapon of mine will end you."],
+    ["Surya", "A hundredth part of my light. And when you are ready, lessons."],
+    ["Indra", "I broke your jaw. I cannot unbreak it."],
+    ["Indra", "But nobody will forget who took my thunderbolt on the chin. Hanuman."],
+    ["Hanuman", "Ha-nu-man."],
+    ["Anjana", "What did they give you?"],
+    ["Hanuman", "Everything!"],
+    ["", "She laughed. Then she looked at the size of the gada, and at the size of the world."],
+  ] },
 };
 
 const Story = {

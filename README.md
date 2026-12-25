@@ -148,7 +148,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the music tracks and ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
-| `tools/cut_cutscene.py` | Cuts the films for Worlds 1 to 3 from their clips |
+| `tools/cut_cutscene.py` | Cuts the films for Worlds 1 to 4 from their clips |
 | `tools/make_voice.py` | Hanuman's voice |
 
 After changing a level or a movement number, run:
@@ -203,6 +203,7 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `exam` | Surya's examination | The Maruti motif, in full at last |
 | `film2` | The thunderbolt | Written to the film. The motif in full, silence at the bolt, then the motif one note short |
 | `film3` | Breathe | Written to the film. Almost nothing until his first breath, which is the missing note |
+| `film4` | A name | Written to the film. His new name is three drum strokes, and the last note is a question |
 | `story` | The first film and the painted cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the scale.
