@@ -18,19 +18,19 @@ function loadGame() {
     apply: () => el(),
   });
   const node = () => ({ classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-    addEventListener() {}, setAttribute() {}, querySelectorAll: () => [], style: {}, blur() {}, dataset: {} });
+    addEventListener() {}, setAttribute() {}, append() {}, querySelector: () => ({}), querySelectorAll: () => [], style: {}, blur() {}, dataset: {} });
   const ids = {};
   const sandbox = {
     console, URLSearchParams, structuredClone, Math, performance: { now: () => 0 },
     document: { getElementById: id => ids[id] || (ids[id] = node()), addEventListener() {},
       createElement: () => el(), body: node(), querySelectorAll: () => [], hidden: false },
     location: { search: "" }, navigator: {}, requestAnimationFrame() {},
-    localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
+    Image: class {}, localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
     ambient() {}, drawWorld() {},
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);
@@ -65,10 +65,11 @@ function play(level, seconds = 50) {
     const boss = g.level.enemies.find(e => e.boss || e.kind === "elder");
     const carry = g.player.carrying ? 120 : 0;
     const broken = g.level.platforms.filter(p => p.type === "wall" && p.broken).length;
-    const dy = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.2 : 0;
-    return g.player.x + dy + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
+    const progress = g.level.vertical ? (g.level.spawn.y - g.player.y) * 1.5 : g.player.x;
+    return progress + broken * 500 + carry + (boss ? (boss.maxHp - boss.hp) * 160 + (boss.bowed ? 600 : 0) : 0)
       - g.petalsLost * 130 - g.time * 4 + (seed = (seed * 16807) % 2147483647) / 2147483647 * 30;
   };
+  const seen = new Set();                          // mangoes any attempt reached
   let beam = [{ s: snap(), v: 0 }], best = beam[0], start = Date.now();
   while (Date.now() - start < seconds * 1000) {
     const bins = new Map();
@@ -76,8 +77,10 @@ function play(level, seconds = 50) {
       for (const [held, press, n] of MOVES) {
         Object.assign(game, structuredClone(node.s));
         step(held, press, n);
-        if (game.state === "win" || game.state === "cleared") {
-          return { level, ok: true, time: game.time, lost: game.petalsLost, mangoes: game.mangoes };
+        game.level.mangoes.forEach((m, i) => { if (m.taken) seen.add(i); });
+        if (game.state === "cleared" || game.state === "story") {
+          return { level, ok: true, time: game.time, lost: game.petalsLost, mangoes: game.mangoes,
+            missed: game.level.mangoes.map((m, i) => seen.has(i) ? 0 : `${m.x},${m.y}`).filter(Boolean) };
         }
         if (game.state !== "playing") continue;
         const v = score(game), p = game.player, e = game.level.enemies.find(q => q.kind === "elder" || q.boss);
@@ -86,7 +89,7 @@ function play(level, seconds = 50) {
       }
     }
     if (!bins.size) return { level, ok: false, why: "every attempt died", x: best.s.player.x | 0, y: best.s.player.y | 0 };
-    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, 26);
+    beam = [...bins.values()].sort((a, b) => b.v - a.v).slice(0, 40);
     if (beam[0].v > best.v) best = beam[0];
   }
   return { level, ok: false, why: "ran out of time", x: best.s.player.x | 0, y: best.s.player.y | 0,
@@ -103,7 +106,8 @@ if (process.send) {
     const child = fork(__filename, [n]);
     child.on("message", r => {
       if (!r.ok) bad++;
-      console.log(r.ok ? `level ${n}: finished in ${r.time.toFixed(1)}s, ${r.lost} petals lost, ${r.mangoes} mangoes`
+      console.log(r.ok ? `level ${n}: finished in ${r.time.toFixed(1)}s, ${r.lost} petals lost, ${r.mangoes} mangoes` +
+          (r.missed.length ? ` (no attempt passed: ${r.missed.join(" ")})` : "")
         : `level ${n}: NOT finished (${r.why}) best x=${r.x} y=${r.y} t=${r.t} lost=${r.lost}`);
     });
     child.on("exit", done);

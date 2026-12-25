@@ -1,33 +1,36 @@
 # Baby Hanuman: Jungle of Kishkindha
 
-A hand-drawn 2D platformer for the browser. Baby Hanuman has spotted a mango
-glowing like the sun, deep past the thorn hollow, the lotus pond and the old
-temple door. Leap, swing, bonk — and bring it home.
+A painted 2D platformer for the browser. Little Hanuman has spotted a mango that
+glows like the sun, and nobody has told him how far away it is.
 
-One level, about 3–5 minutes: dawn clearing → thorn hollow → lotus pond →
-banyan canopy → the cracked shrine wall → temple steps.
+**Play: https://kriskrss.github.io/baby-hanuman-platformer/**
 
 ![The langur elder guards the temple door](docs/preview.jpg)
 
-## Play
+World 1 is complete: five levels and a closing cutscene. The story for all six
+worlds is in [docs/STORY.md](docs/STORY.md); wanted work is in [BACKLOG.md](BACKLOG.md).
 
-No build step, no dependencies. Serve the folder and open it:
+## Run it
+
+No build step, no dependencies:
 
 ```bash
 python3 -m http.server 8000
-# then visit http://localhost:8000
 ```
 
-(Opening `index.html` directly from disk mostly works too, but some browsers
-block audio loading over `file://`, so the little server is the safe route.
-The same folder drops straight onto GitHub Pages as-is.)
+Then open http://localhost:8000. Pushing to `main` deploys to GitHub Pages.
 
-## Art direction
+## World 1: Kishkindha
 
-Original painterly style (Sai's call, Dec 11, 2026): Hanuman as a human cartoon
-child, golden skin, topknot, red tilak, saffron dhoti, slim curling tail, warm
-gold against the dim teal jungle. Contrast
-rule still holds: he is always the warmest, brightest thing on screen.
+| Level | New idea |
+|---|---|
+| 1. The First Leap | Run, leap, gada, dash, vines, and a boulder for the cracked wall |
+| 2. Lotus Lake | Closed lotus buds are springs; pads and slabs drift |
+| 3. The Great Banyan | A climb. Vayu's updrafts lift you; a slip returns you to the last safe branch |
+| 4. The Sunken Temple | Dark. Little diyas light as you pass |
+| 5. The Elder's Court | All of it, then the langur elder |
+
+Finishing a level unlocks the next. Best time and mango count are saved in the browser.
 
 ## Controls
 
@@ -40,8 +43,8 @@ rule still holds: he is always the warmest, brightest thing on screen.
 | Pick up boulder | `E` | LB or LT | Lift button |
 | Heal (40 prana) | `F` | Y / Triangle | Heal button |
 | Pause | `P` | Start | Pause button |
-| Restart | `R` | — | — |
-| Mute | `M` | — | — |
+| Restart level | `R` | - | Pause menu |
+| Mute | `M` | - | - |
 
 Extras worth discovering: swing the gada downward mid-air onto an enemy to
 pogo-bounce; grab a hanging vine mid-leap and pump `A`/`D` to swing higher,
@@ -57,42 +60,53 @@ touch-capable devices (multi-touch: run + jump + gada at once), respect
 iPhone safe-area insets, and hide while a gamepad is in use. Landscape plays
 best; portrait shows a gentle rotate hint and still plays.
 
-## The level
+## Worth knowing
 
-- **Enemies:** jungle bees that patrol then chase, hooded cobras that spit
-  venom, and grey langurs who throw mangoes from the branches.
-- **Obstacles:** thorn-vine beds, a lotus pond with moving lotus pads,
-  crumbling temple stone, swinging banyan vines.
-- **Boulders:** little Hanuman is strong. Lift a boulder overhead (`E`),
-  carry it (a touch slower), and throw it in an arc (`J` or `E`). It
-  flattens enemies with a small shockwave and is the only way through the
-  cracked shrine wall. Boulders respawn where you found them.
-- **Health & prana:** five lotus petals. Landing gada hits builds prana;
-  spend 40 to heal a petal back. Diya shrines are checkpoints — their light
-  remembers you.
-- **Goal:** reach the temple door and claim the Sun-Mango. Twenty mangoes
-  are hidden along the way for the thorough.
+- **Bat it back.** Swing the gada at venom or a thrown mango to return it.
+- **Dash through.** Nothing but thorns and water can touch you mid-dash.
+- **Pogo.** Hold down and swing in mid-air to bounce off an enemy.
+- **Prana.** Landing hits fills it; 40 heals one petal.
+- **The elder** only hurts when he lands. Leap the ground wave, return his mangoes.
 
-## Art direction: the contrast rule
+## Code
 
-What makes Hollow Knight read so well is character/environment contrast —
-the Knight's pale blue over grey, Hornet's red over green — so the hero is
-never lost. The same rule is enforced here in rendering:
+| File | Holds |
+|---|---|
+| `src/level.js` | The five levels, as data |
+| `src/main.js` | Game rules, input, audio, saving, level flow |
+| `src/render.js` | Everything drawn on the canvas |
+| `src/story.js` | Cutscene panels and player |
+| `tools/playtest.js` | Plays every level and proves it can be finished |
+| `tools/process_assets.py` | Cuts the painted sheets into sprites |
 
-- The jungle stays **cool, dark and slightly desaturated**: the background
-  parallax is dimmed under a teal wash, silhouettes and platforms are
-  darker and cooler than the character.
-- Baby Hanuman is **warm and fully saturated**, drawn with a soft golden
-  aura/rim glow and a clear drop shadow, so he pops instantly against tree
-  trunks.
-- Hazards and enemies are **hue-distinct**: pale thorn tips, a teal cobra
-  with a red tongue, yellow bees, glowing golden mangoes.
+After changing a level or a movement number, run:
 
-## Assets & credits
+```bash
+node tools/playtest.js
+```
 
-- **Concept art & sprites:** AI-generated character/world/prop sheets
-  (`assets/concept/`), cut into transparent sprites by
-  `tools/process_assets.py`.
+It loads the real game code, searches for a winning run of each level (about 10
+seconds in all), and lists any mango that no attempt came near.
+
+To jump straight to a spot: `?level=3&x=800&y=-1010`.
+
+## Art direction
+
+Painterly storybook, in daylight. Hanuman is a human cartoon child with golden skin,
+topknot, red tilak, saffron dhoti and a slim curling tail (Sai's call, Dec 11, 2026).
+
+- **Depth is haze.** Far things are pale and soft; near things are saturated and
+  outlined. That is what keeps him readable, so there is no dark wash over the scene.
+- **Each place has its own sky**: dawn hills, lotus lake, banyan shade, dusk canopy,
+  sunken hall, golden temples.
+- **His run** is the painted body over two drawn legs, so the feet really plant.
+- Keep `imageSmoothingQuality` at `medium`. `high` cut the frame rate from 60 to 20.
+
+## Assets and credits
+
+- **Paintings:** AI-generated sheets in `assets/concept/`, skies in
+  `assets/backgrounds/`, story panels in `assets/story/`. To recut the sprites:
+  `pip install pillow numpy scipy`, then `python3 tools/process_assets.py`.
 - **Music:** an original looping theme composed and synthesized in code
   (`tools/make_music.py`) — sparse piano and strings with a tanpura drone,
   bansuri-style flute in a Hamsadhwani-flavoured pentatonic, sitar-like
@@ -101,22 +115,4 @@ never lost. The same rule is enforced here in rendering:
 - **Sound effects:** all synthesized (`tools/make_sfx.py`) — jump, gada
   swing and bonk, bee buzz, cobra hiss, langur chatter, boulder pickup /
   throw / smash, splash, checkpoint bell, and friends.
-- **Code:** vanilla JavaScript + canvas (`src/main.js`), no engine, no
-  build step.
-
-Regenerate audio any time:
-
-```bash
-python3 tools/make_music.py   # -> assets/audio/theme.ogg + theme.m4a (~49 s loop)
-python3 tools/make_sfx.py     # -> assets/audio/sfx/*.wav
-python3 tools/process_assets.py  # concept sheets -> assets/sprites/*.png
-```
-
-## Roadmap
-
-- [ ] Push to GitHub + GitHub Pages once the repo is created
-- [ ] Sprite animation frames (run cycle, attack follow-through)
-- [ ] A second level: the river crossing to Lanka's shore
-- [ ] A gentle boss: the great langur elder guarding the mango grove
-- [ ] Hindi title-card toggle, speedrun timer splits
-- [ ] Save best time / mango count between visits
+- **Code:** vanilla JavaScript and canvas, no engine.

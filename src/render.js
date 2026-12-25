@@ -11,16 +11,25 @@ const ctx = canvas.getContext("2d");
 const TAU = Math.PI * 2;
 
 /* Draw at the screen's real resolution; the game itself stays 960 x 540. */
-let viewScale = 1;
+let viewScale = 1, maxPixels = 1920;
 function fitCanvas() {
   const css = canvas.clientWidth || VIEW_W;
-  const want = Math.min(css * (window.devicePixelRatio || 1), 1920);
+  const want = Math.min(css * (window.devicePixelRatio || 1), maxPixels);
   viewScale = Math.max(1, want / VIEW_W);
   canvas.width = Math.round(VIEW_W * viewScale);
   canvas.height = Math.round(VIEW_H * viewScale);
 }
 window.addEventListener("resize", fitCanvas);
 fitCanvas();
+/* Slow device? Step the resolution down rather than drop frames. */
+let slowTime = 0, frames = 0;
+function adaptQuality(ms) {
+  if (ms > 200) return;                            // a hidden tab, not a slow one
+  slowTime += ms;
+  if (++frames < 120) return;
+  if (slowTime / frames > 24 && maxPixels > VIEW_W) { maxPixels = Math.max(VIEW_W, maxPixels * 0.75); fitCanvas(); }
+  slowTime = frames = 0;
+}
 
 /* ------------------------------------------------------------------ assets */
 const SPRITES = {};
@@ -30,14 +39,9 @@ const SPRITE_NAMES = [
   "ground", "slab", "slab-cracked", "branch", "banyan", "bamboo", "palm", "pillar",
   "banana", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
 ];
-/* Each zone: sky painting, haze colour, and how strongly the haze covers trees. */
-const ZONES = [
-  { to: 2240, sky: "dawn-hills", haze: "#b9d3bf", trees: ["banyan", "palm", "bamboo", "banana"] },
-  { to: 3780, sky: "lotus-lake", haze: "#bcd9d2", trees: ["palm", "pillar", "banana", "palm"] },
-  { to: 5560, sky: "jungle-dawn", haze: "#6f9c8c", trees: ["banyan", "bamboo", "banyan", "pillar"] },
-  { to: 1e9, sky: "golden-temples", haze: "#e3bd8c", trees: ["pillar", "palm", "pillar", "banyan"] },
-];
-const zoneAt = x => ZONES.findIndex(z => x < z.to);
+const SKIES = ["dawn-hills", "lotus-lake", "jungle-dawn", "golden-temples", "banyan-dusk", "sunken-hall"];
+/* The current level's zones: sky painting, haze colour, trees behind the path. */
+const zoneAt = x => game.level.zones.findIndex(z => x < z.to);
 (function loadAssets() {
   const load = (key, src) => {
     const img = new Image();
@@ -45,7 +49,7 @@ const zoneAt = x => ZONES.findIndex(z => x < z.to);
     SPRITES[key] = img;
   };
   for (const name of SPRITE_NAMES) load(name, `assets/sprites/${name}.webp`);
-  for (const z of ZONES) load(z.sky, `assets/backgrounds/${z.sky}.webp`);
+  for (const sky of SKIES) load(sky, `assets/backgrounds/${sky}.webp`);
 })();
 const ready = img => img && img.complete && img.naturalWidth > 0;
 
@@ -114,11 +118,12 @@ function ambient(dt) {
   }
 }
 function drawPetals(camX) {
-  const zone = zoneAt(camX + VIEW_W / 2);
+  const sky = game.level.zones[zoneAt(camX + VIEW_W / 2)].sky;
+  const glowing = ["jungle-dawn", "banyan-dusk", "sunken-hall"].includes(sky);
   petals.forEach((q, i) => {
     const x = ((q.x - camX * 0.8) % (VIEW_W + 20) + VIEW_W + 20) % (VIEW_W + 20) - 10;
     const y = q.y + Math.sin(ambientTime * 1.4 + q.p) * 8;
-    if (zone === 2) {                              // fireflies in the banyan shade
+    if (glowing) {                                 // fireflies in the shade
       const tw = 0.3 + 0.7 * Math.abs(Math.sin(ambientTime * 1.6 + q.p));
       glow(x, y, 9, "255, 226, 130", 0.8 * tw);
       return;
@@ -132,29 +137,31 @@ function drawPetals(camX) {
 }
 
 /* -------------------------------------------------------------- background */
-function drawSky(zone, camX, alpha) {
+function drawSky(zone, camX, camY, alpha) {
+  const ZONES = game.level.zones;
   const img = SPRITES[ZONES[zone].sky];
   if (!ready(img) || alpha <= 0) return;
-  const from = zone ? ZONES[zone - 1].to : 0, to = Math.min(ZONES[zone].to, WORLD_W);
+  const from = zone ? ZONES[zone - 1].to : 0, to = Math.min(ZONES[zone].to, game.level.width);
   const t = clamp((camX + VIEW_W / 2 - from + 200) / (to - from + 400), 0, 1);
   const w = VIEW_W * 1.3, h = w * img.naturalHeight / img.naturalWidth;
   ctx.globalAlpha = alpha;
-  ctx.drawImage(img, -(w - VIEW_W) * t, -(h - VIEW_H) * 0.42, w, h);
+  ctx.drawImage(img, -(w - VIEW_W) * t, -(h - VIEW_H) * (game.level.vertical ? camY / game.level.top * -0.8 + 0.9 : 0.42), w, h);
   ctx.globalAlpha = 1;
 }
 /* Haze colours to blend at this point of the journey: [[colour, share], ...] */
 function hazeMix(mid) {
-  const FADE = 260, z = zoneAt(mid), up = ZONES[z].to - mid, down = z ? mid - ZONES[z - 1].to : 1e9;
+  const ZONES = game.level.zones, FADE = 260, z = zoneAt(mid), up = ZONES[z].to - mid, down = z ? mid - ZONES[z - 1].to : 1e9;
   if (up < FADE) return [[ZONES[z].haze, 1], [ZONES[z + 1].haze, 0.5 - up / FADE / 2]];
   if (down < FADE) return [[ZONES[z].haze, 1], [ZONES[z - 1].haze, 0.5 - down / FADE / 2]];
   return [[ZONES[z].haze, 1]];
 }
 /* One row of trees: species from the zone where the tree is met, haze from the sky. */
 function drawTrees(camX, par, spacing, size, base, haze, seed, mix) {
-  const off = camX * par;
+  const off = camX * par, ZONES = game.level.zones;
   for (let i = Math.floor((off - 420) / spacing); i * spacing < off + VIEW_W + 420; i++) {
     const wx = i * spacing + hash(i + seed) * spacing * 0.5;
     const z = ZONES[Math.max(0, zoneAt((wx - VIEW_W / 2) / par + VIEW_W / 2))];
+    if (!z.trees.length) continue;
     const name = z.trees[Math.floor(hash(i * 3 + seed) * z.trees.length)];
     const c = wash(name, mix[0][0], haze);
     if (!c) continue;
@@ -171,16 +178,18 @@ function drawTrees(camX, par, spacing, size, base, haze, seed, mix) {
     ctx.restore();
   }
 }
-function drawBackground(camX) {
+function drawBackground(camX, camY) {
+  const ZONES = game.level.zones;
   const mid = camX + VIEW_W / 2, FADE = 260;
   const z = zoneAt(mid);
-  drawSky(z, camX, 1);
+  drawSky(z, camX, camY, 1);
   const mix = hazeMix(mid);
   const toNext = ZONES[z].to - mid;
-  if (toNext < FADE) drawSky(z + 1, camX, 0.5 - toNext / FADE / 2);
+  if (toNext < FADE) drawSky(z + 1, camX, camY, 0.5 - toNext / FADE / 2);
   if (z > 0 && mid - ZONES[z - 1].to < FADE) {
-    drawSky(z - 1, camX, 0.5 - (mid - ZONES[z - 1].to) / FADE / 2);
+    drawSky(z - 1, camX, camY, 0.5 - (mid - ZONES[z - 1].to) / FADE / 2);
   }
+  if (game.level.vertical) return drawBoughs(camX, camY);
   drawTrees(camX, 0.28, 330, 330, 520, 0.62, 3, mix);
   for (const [c, a] of mix) mist(c, 300, 0.55 * a);
   drawTrees(camX, 0.52, 520, 470, 560, 0.34, 11, mix);
@@ -198,6 +207,31 @@ function drawBackground(camX) {
     ctx.lineTo(x + 70, 470); ctx.lineTo(x - 80, 470); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
+}
+/* Climbing: great hazy boughs slide past at two depths. */
+function drawBoughs(camX, camY) {
+  const haze = game.level.zones[0].haze;
+  for (const [par, gap, w, wash_] of [[0.3, 260, 620, 0.62], [0.55, 360, 900, 0.36]]) {
+    const c = wash("branch", haze, wash_);
+    if (!c) return;
+    if (!c.faded) {                                // let the inner end melt into the mist
+      const g = c.getContext("2d"), f = g.createLinearGradient(c.width * 0.35, 0, c.width * 0.92, 0);
+      f.addColorStop(0, "rgba(0, 0, 0, 0)"); f.addColorStop(1, "rgba(0, 0, 0, 1)");
+      g.globalCompositeOperation = "destination-out"; g.globalAlpha = 1;
+      g.fillStyle = f; g.fillRect(0, 0, c.width, c.height);
+      c.faded = true;
+    }
+    const off = camY * par, h = w * c.height / c.width;
+    for (let i = Math.floor((off - 400) / gap); i * gap < off + VIEW_H + 200; i++) {
+      const left = i % 2 === 0;
+      ctx.save();
+      ctx.translate((left ? 60 : VIEW_W - 60) - camX * par * 0.5 + (hash(i) - 0.5) * 120, i * gap - off);
+      ctx.rotate(left ? -0.16 : 0.16);
+      if (!left) ctx.scale(-1, 1);
+      ctx.drawImage(c, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+  }
 }
 function mist(hex, top, a) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -250,12 +284,12 @@ function drawDecor(camX) {
       const k = hash(wx * 1.7);
       if (k < 0.42) drawSprite("flowers", x, plat.y + 6, 40 + k * 40, k < 0.2);
       else if (k < 0.74) drawSprite("fern", x, plat.y + 14, 52 + k * 20, k < 0.6);
-      else if (k < 0.86) drawSprite("banana", x, plat.y + 6, 150, k < 0.8);
-      else if (wx > 2200) drawSprite("pillar", x, plat.y + 8, 170, k < 0.93);
+      else if (k < 0.86 && !game.level.dark) drawSprite("banana", x, plat.y + 6, 150, k < 0.8);
+      else if (game.level.zones[zoneAt(wx)].trees.includes("pillar")) drawSprite("pillar", x, plat.y + 8, 170, k < 0.93);
     }
   }
 }
-const SLABS = { stone: ["slab", 14], crumble: ["slab-cracked", 10], branch: ["branch", 24] };
+const SLABS = { stone: ["slab", 14], crumble: ["slab-cracked", 10], branch: ["branch", 24], mover: ["slab", 14] };
 function drawPlatform(plat, camX) {
   const x = plat.x - camX, y = plat.y;
   if (x + plat.w < -80 || x > VIEW_W + 80) return;
@@ -272,6 +306,7 @@ function drawPlatform(plat, camX) {
     for (let by = y + plat.h + 8; by > y; by -= step) drawSprite("wall-block", x + plat.w / 2, by, bh);
     return;
   }
+  if (plat.type === "bud") return drawBud(x + plat.w / 2, y, plat);
   if (plat.type === "lotus") {
     drawSprite("lotus", x + plat.w / 2, y + 44, 100);
     return;
@@ -279,6 +314,7 @@ function drawPlatform(plat, camX) {
   if (plat.state === "gone") return;
   const [name, top] = SLABS[plat.type], img = SPRITES[name];
   if (!ready(img)) return;
+  if (plat.type === "mover") glow(x + plat.w / 2, y + 30, 80, "255, 214, 120", 0.45);
   const w = plat.w + 18, s = w / img.naturalWidth;
   const jx = plat.state === "shaking" ? (Math.random() - 0.5) * 4 : 0;
   const h = img.naturalHeight * s;
@@ -292,6 +328,83 @@ function drawPlatform(plat, camX) {
   if (plat.type === "branch") {
     drawSprite("fern", x - 2, y + 30, 34); drawSprite("fern", x + plat.w + 2, y + 30, 34, true);
   }
+}
+
+/* A closed lotus bud on its pad: the spring. */
+function drawBud(x, y, plat) {
+  const q = Math.sin(plat.squash * 9) * plat.squash * 0.35, breathe = Math.sin(ambientTime * 3 + plat.x) * 0.03;
+  ctx.lineWidth = 2; ctx.lineJoin = "round";
+  ctx.fillStyle = "#2f8a5c"; ctx.strokeStyle = "#143d2c";
+  ctx.beginPath(); ctx.ellipse(x, y + 40, 56, 11, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#57b27a";
+  ctx.beginPath(); ctx.ellipse(x - 6, y + 37, 40, 6, 0, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y + 40); ctx.scale(1 - q + breathe, 1 + q - breathe);
+  for (const [a, c] of [[-0.62, "#d9688f"], [0.62, "#d9688f"], [-0.32, "#ee8bab"], [0.32, "#ee8bab"], [0, "#ffb3c8"]]) {
+    ctx.save(); ctx.rotate(a);
+    ctx.fillStyle = c; ctx.strokeStyle = "#7a2448";
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-24, -24, 0, -44); ctx.quadraticCurveTo(24, -24, 0, 0);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* Vayu's updraft: rising streaks and leaves. */
+function drawDraft(d, camX) {
+  const x = d.x - camX;
+  if (x + d.w < -20 || x > VIEW_W + 20) return;
+  const g = ctx.createLinearGradient(x, 0, x + d.w, 0);
+  g.addColorStop(0, "rgba(225, 250, 255, 0)"); g.addColorStop(0.5, "rgba(225, 250, 255, 0.22)"); g.addColorStop(1, "rgba(225, 250, 255, 0)");
+  ctx.fillStyle = g; ctx.fillRect(x, d.y, d.w, d.h);
+  ctx.lineCap = "round"; ctx.lineWidth = 2.5;
+  for (let i = 0; i < d.h / 34; i++) {
+    const t = (hash(i) + ambientTime * (0.35 + hash(i + 9) * 0.3) * 420 / d.h) % 1;
+    const sx = x + 12 + hash(i + 31) * (d.w - 24), sy = d.y + d.h * (1 - t), a = Math.sin(t * Math.PI);
+    ctx.strokeStyle = `rgba(240, 253, 255, ${0.75 * a})`;
+    ctx.beginPath(); ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + 7 * Math.sin(ambientTime * 3 + i), sy - 20, sx, sy - 42); ctx.stroke();
+    if (i % 3 === 0) {
+      ctx.save(); ctx.translate(sx + 12 * Math.sin(ambientTime * 2 + i), sy); ctx.rotate(ambientTime * 3 + i);
+      ctx.fillStyle = `rgba(150, 205, 90, ${a})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 3, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+  }
+}
+function drawLamp(m, camX) {
+  const x = m.x - camX;
+  ctx.fillStyle = "#b8642c"; ctx.strokeStyle = "#3d1a0a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 15, m.y - 12); ctx.quadraticCurveTo(x, m.y + 6, x + 15, m.y - 12); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  if (m.lit) { glow(x, m.y - 20, 70, "255, 190, 80", 0.7); drawFlame(x, m.y - 11, 0.9); }
+}
+/* Darkness with holes of light cut into it. */
+const nightCanvas = document.createElement("canvas");
+function drawDark(camX, camY) {
+  const L = game.level, p = game.player, k = 0.5, g = nightCanvas.getContext("2d");
+  nightCanvas.width = VIEW_W * k; nightCanvas.height = VIEW_H * k;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = "rgba(6, 14, 24, 0.84)"; g.fillRect(0, 0, VIEW_W, VIEW_H);
+  g.globalCompositeOperation = "destination-out";
+  const hole = (wx, wy, r, a = 1) => {
+    const x = wx - camX, y = wy - camY;
+    if (x < -r || x > VIEW_W + r) return;
+    const q = g.createRadialGradient(x, y, r * 0.15, x, y, r);
+    q.addColorStop(0, `rgba(0, 0, 0, ${a})`); q.addColorStop(0.55, `rgba(0, 0, 0, ${a * 0.6})`); q.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  const flick = 1 + Math.sin(ambientTime * 9) * 0.02;
+  hole(p.x + p.w / 2, p.y + 10, 230);
+  for (const m of L.lamps) hole(m.x, m.y - 24, (m.lit ? 210 : 46) * flick, m.lit ? 1 : 0.5);
+  for (const c of L.checkpoints) hole(c.x, c.y - 60, (c.lit ? 260 : 90) * flick, c.lit ? 1 : 0.6);
+  for (const m of L.mangoes) if (!m.taken) hole(m.x, m.y, 64, 0.8);
+  for (const w of L.walls) if (!w.broken) hole(w.x + w.w / 2, w.y + w.h - 110, 170, 0.75);
+  for (const pr of game.projectiles) hole(pr.x, pr.y, 80, 0.9);
+  for (const f of L.platforms) if (f.type === "mover" || f.type === "bud") hole(f.x + f.w / 2, f.y + 10, 100, 0.7);
+  for (const e of L.enemies) if (!e.dead && e.kind !== "bee") hole(e.x + e.w / 2 + e.facing * 8, e.y + 4, 46, 0.7);
+  hole(L.goal.x, L.goal.y - 110, 240, 0.95);
+  g.globalCompositeOperation = "source-over";
+  ctx.drawImage(nightCanvas, 0, 0, VIEW_W, VIEW_H);
 }
 
 function drawHazard(hz, camX) {
@@ -339,7 +452,7 @@ function drawVine(v, camX) {
   if (ax < -420 || ax > VIEW_W + 420) return;
   const ex = ax + Math.sin(v.angle) * v.len, ey = v.ay + Math.cos(v.angle) * v.len;
   const path = () => {
-    ctx.beginPath(); ctx.moveTo(ax, -20); ctx.lineTo(ax, v.ay);
+    ctx.beginPath(); ctx.moveTo(ax, v.ay - 70); ctx.lineTo(ax, v.ay);
     ctx.quadraticCurveTo(ax + Math.sin(v.angle) * v.len * 0.45, v.ay + Math.cos(v.angle) * v.len * 0.5, ex, ey);
   };
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -545,7 +658,7 @@ function drawFlame(x, y, s) {
 function drawDoor(L, camX) {
   const x = L.goal.x - camX, y = L.goal.y;
   if (x < -240 || x > VIEW_W + 240) return;
-  const open = L.elder.bowed;
+  const open = !L.elder || L.elder.bowed, prize = !!L.elder;
   if (open) glow(x, y - 110, 230, "255, 206, 110", 0.75);
   drawSprite("temple-door", x, y + 6, 262);
   if (!open) return;
@@ -554,7 +667,7 @@ function drawDoor(L, camX) {
   ctx.fillStyle = g;                               // doorway full of light
   ctx.fillRect(x - 38, y - 172, 80, 140);
   glow(x, y - 100, 120, "255, 246, 200", 0.8);
-  drawSprite("mango", x, y - 72 + Math.sin(ambientTime * 2) * 5, 66);
+  if (prize) drawSprite("mango", x, y - 72 + Math.sin(ambientTime * 2) * 5, 66);
 }
 
 function drawWorld() {
@@ -562,11 +675,12 @@ function drawWorld() {
   const camX = game.camera.x + (shake ? (Math.random() - 0.5) * shake : 0);
   const L = game.level, p = game.player;
   ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0);
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = "medium";  // "high" costs two thirds of the frame rate
   ctx.fillStyle = "#cfe0cf"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  drawBackground(camX);
+  const camY = game.camera.y;
+  drawBackground(camX, camY);
   ctx.save();
-  if (shake) ctx.translate(0, (Math.random() - 0.5) * shake * 0.6);
+  ctx.translate(0, -camY + (shake ? (Math.random() - 0.5) * shake * 0.6 : 0));
 
   drawDecor(camX);
   drawDoor(L, camX);
@@ -586,6 +700,8 @@ function drawWorld() {
   for (const plat of L.platforms) if (plat.type === "ground") drawPlatform(plat, camX);
   for (const hz of L.hazards) if (hz.kind !== "water") drawHazard(hz, camX);
   for (const v of L.vines) drawVine(v, camX);
+  for (const d of L.drafts) drawDraft(d, camX);
+  for (const m of L.lamps) drawLamp(m, camX);
 
   for (const m of L.mangoes) {
     const x = m.x - camX;
@@ -637,10 +753,11 @@ function drawWorld() {
   ctx.globalAlpha = 1;
   ctx.restore();
 
+  if (L.dark) drawDark(camX, camY);
   drawPetals(camX);
   // dark leaves sliding past the lens
   const leaf = wash("fern", "#12261f", 0.82);
-  if (leaf) {
+  if (leaf && !L.vertical) {
     const off = camX * 1.35;
     for (let i = Math.floor((off - 300) / 760); i * 760 < off + VIEW_W + 300; i++) {
       const x = i * 760 + hash(i) * 300 - off, h = 120 + hash(i + 4) * 40;
@@ -673,8 +790,8 @@ const touchOn = () => document.body.classList.contains("touch-on") &&
 
 function drawSignBubble(camX) {
   const p = game.player;
-  if (game.state !== "playing") return;
-  const s = game.level.signs.find(q => Math.abs(q.x - (p.x + p.w / 2)) < 110);
+  if (game.state !== "playing" || game.banner > 0.4) return;
+  const s = game.level.signs.find(q => Math.abs(q.x - (p.x + p.w / 2)) < 110 && Math.abs(q.y - p.y) < 200);
   if (!s) return;
   ctx.font = `16px ${FONT}`; ctx.textAlign = "center";
   const lines = []; let line = "";
@@ -734,6 +851,13 @@ function drawHUD() {
     ctx.fillText("The Langur Elder", VIEW_W / 2, by + 17);
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)"; roundRect(bx, by + 24, bw, 9, 4.5); ctx.fill();
     ctx.fillStyle = "#f0772b"; roundRect(bx, by + 24, Math.max(9, bw * e.hp / e.maxHp), 9, 4.5); ctx.fill();
+  }
+  if (game.banner > 0 && !game.fight) {
+    ctx.globalAlpha = clamp(game.banner, 0, 1);
+    ctx.textAlign = "center";
+    ctx.font = `italic 18px ${FONT}`; inkText(`Kishkindha, level ${game.index + 1}`, VIEW_W / 2, 122, "#ffd591");
+    ctx.font = `700 46px ${FONT}`; ctx.lineWidth = 8; inkText(LEVELS[game.index].name, VIEW_W / 2, 166, "#fff6e2");
+    ctx.globalAlpha = 1;
   }
   if (game.hintTimer > 0 && game.hint) {
     ctx.font = `600 17px ${FONT}`; ctx.textAlign = "center";

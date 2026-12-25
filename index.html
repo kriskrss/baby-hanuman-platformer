@@ -19,10 +19,13 @@
           <p class="kicker">Jungle of Kishkindha</p>
           <h1>Baby Hanuman</h1>
           <p class="story">Little Hanuman has spotted a mango glowing like the sun, far
-            beyond the thorn hollow and the lotus pond. Only the langur elder and
-            an old temple door stand in his way.</p>
-          <button id="startBtn" class="go" type="button">Begin the leap</button>
-          <p class="best" id="titleBest"></p>
+            beyond the thorn hollow, the lake and the oldest tree in the world.
+            Only the langur elder stands in his way.</p>
+          <div class="row">
+            <button id="startBtn" class="go" type="button">Begin the leap</button>
+            <button id="endingBtn" class="plain" type="button" hidden>Watch the story</button>
+          </div>
+          <div id="levels" aria-label="Levels"></div>
           <dl class="keys">
             <div><dt>A D</dt><dd>run</dd></div>
             <div><dt>Space</dt><dd>leap</dd></div>
@@ -42,11 +45,15 @@
     <div id="win" class="overlay hidden">
       <div class="panel">
         <img class="prize" src="assets/sprites/mango.webp" alt="">
-        <p class="kicker">The Sun-Mango is yours</p>
-        <h1>Well leapt, little one</h1>
+        <p class="kicker" id="winKicker"></p>
+        <h1 id="winTitle"></h1>
         <p class="story" id="winStats"></p>
         <p class="best" id="bestStats"></p>
-        <button id="againBtn" class="go" type="button">Leap again</button>
+        <button id="nextBtn" class="go" type="button"></button>
+        <div class="row center">
+          <button id="againBtn" class="plain" type="button">Play this again</button>
+          <button id="mapBtn2" class="plain" type="button">All levels</button>
+        </div>
       </div>
     </div>
 
@@ -54,8 +61,17 @@
       <div class="panel small">
         <h1>Paused</h1>
         <button id="resumeBtn" class="go" type="button">Keep leaping</button>
-        <button id="restartBtn" class="plain" type="button">Start over</button>
+        <div class="row center">
+          <button id="restartBtn" class="plain" type="button">Restart level</button>
+          <button id="mapBtn" class="plain" type="button">All levels</button>
+        </div>
       </div>
+    </div>
+
+    <div id="story" class="overlay hidden">
+      <img id="storyArt" alt="">
+      <div id="storyText"><b id="storyWho"></b><p id="storyLine" aria-live="polite"></p></div>
+      <button id="skipBtn" class="plain" type="button">Skip</button>
     </div>
 
     <div id="rotateHint">Rotate your phone sideways for the full jungle</div>
@@ -77,6 +93,7 @@
 </main>
 <script src="src/level.js"></script>
 <script src="src/render.js"></script>
+<script src="src/story.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

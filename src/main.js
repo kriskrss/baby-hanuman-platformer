@@ -132,11 +132,12 @@ document.addEventListener("visibilitychange", () => {
 
 /* -------------------------------------------------------------------- game */
 const game = {
-  state: "title",           // title | playing | paused | dead | win
+  state: "title",           // title | playing | paused | dead | cleared | story
+  index: 0,                 // which level
   level: null, player: null, camera: { x: 0, y: 0 },
   time: 0, mangoes: 0, checkpoint: { x: 120, y: 468 },
   projectiles: [], particles: [], floaters: [], shake: 0, fade: 0,
-  hint: "", hintTimer: 0,
+  hint: "", hintTimer: 0, banner: 0,
   freeze: 0,                // hit-stop, seconds
   fight: false,             // the langur elder is awake
   petalsLost: 0,
@@ -155,24 +156,81 @@ function newPlayer(x, y) {
 }
 
 function resetGame() {
-  game.level = buildLevel();
-  game.checkpoint = { x: 120, y: 468 };
-  game.player = newPlayer(120, 468);
-  game.camera.x = 0;
+  game.level = LEVELS[game.index].build();
+  game.checkpoint = { ...game.level.spawn };
+  game.player = newPlayer(game.checkpoint.x, game.checkpoint.y);
+  game.camera.x = 0; game.camera.y = 0;
+  game.banner = 3;
   game.time = 0; game.mangoes = 0;
   game.projectiles = []; game.particles = []; game.floaters = [];
   game.shake = 0; game.fade = 0; game.freeze = 0; game.fight = false; game.petalsLost = 0;
 }
 
-function startGame() {
+function startLevel(index) {
   AudioSys.init();
+  game.index = index;
   resetGame();
   game.state = "playing";
-  document.getElementById("title").classList.add("hidden");
-  document.getElementById("win").classList.add("hidden");
-  document.getElementById("paused").classList.add("hidden");
+  for (const id of ["title", "win", "paused", "story"]) {
+    document.getElementById(id).classList.add("hidden");
+  }
   AudioSys.suspend(false);
   if (document.activeElement) document.activeElement.blur();
+}
+const restartLevel = () => startLevel(game.index);
+
+function showTitle() {
+  game.index = Math.min(save.unlocked, LEVELS.length - 1);
+  resetGame();
+  game.state = "title";
+  AudioSys.suspend(false);
+  AudioSys.setBuzz(0);
+  for (const id of ["win", "paused", "story"]) document.getElementById(id).classList.add("hidden");
+  document.getElementById("title").classList.remove("hidden");
+  fillLevelList();
+}
+/* One button per level; locked until the one before is finished. */
+function fillLevelList() {
+  const list = document.getElementById("levels");
+  list.textContent = "";
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement("button"), best = save.best[i];
+    b.type = "button";
+    b.disabled = i > save.unlocked;
+    b.innerHTML = `<b>${i + 1}</b><span>${lv.name}</span><small></small>`;
+    b.querySelector("small").textContent = best ? `${clock(best.time)}, ${best.mangoes} mangoes`
+      : b.disabled ? "Locked" : "Not finished yet";
+    b.addEventListener("click", () => startLevel(i));
+    list.append(b);
+  });
+  const next = Math.min(save.unlocked, LEVELS.length - 1);
+  document.getElementById("startBtn").textContent =
+    save.unlocked === 0 ? "Begin the leap" : save.unlocked >= LEVELS.length ? "Play the finale again" : `Go on to level ${next + 1}`;
+  document.getElementById("endingBtn").hidden = save.unlocked < LEVELS.length;
+}
+
+function finishLevel() {
+  const L = game.level, last = game.index === LEVELS.length - 1;
+  game.state = "cleared";
+  AudioSys.play("win", 0.95);
+  AudioSys.setBuzz(0);
+  const note = recordRun(game.index, game.time, game.mangoes);
+  const get = id => document.getElementById(id);
+  get("winKicker").textContent = last ? "World 1 complete: Kishkindha" : `Level ${game.index + 1} complete`;
+  get("winTitle").textContent = last ? "Next, the sky" : LEVELS[game.index].name;
+  get("winStats").textContent = `${clock(game.time)}, with ${game.mangoes} of ${L.mangoes.length} mangoes` +
+    (game.petalsLost ? "." : " and not one petal lost.");
+  get("bestStats").textContent = note;
+  get("nextBtn").textContent = last ? "Back to the jungle" : `On to ${LEVELS[game.index + 1].name}`;
+  if (last) playEnding(() => get("win").classList.remove("hidden"));
+  else get("win").classList.remove("hidden");
+}
+function playEnding(after) {
+  game.state = "story";
+  Story.play("world1", () => { game.state = "cleared"; after(); });
+}
+function nextLevel() {
+  if (game.index === LEVELS.length - 1) showTitle(); else startLevel(game.index + 1);
 }
 
 function setPaused(on) {
@@ -188,16 +246,27 @@ function handleGlobalKey(action) {
     const muted = AudioSys.toggleMute();
     showHint(muted ? "Sound off" : "Sound on");
   }
-  if (game.state === "title" && (action === "jump" || action === "attack")) startGame();
-  else if (game.state === "win" && action === "jump") startGame();
+  const go = action === "jump" || action === "attack";
+  if (game.state === "story" && go) Story.next();
+  else if (game.state === "title" && go) startLevel(Math.min(save.unlocked, LEVELS.length - 1));
+  else if (game.state === "cleared" && action === "jump") nextLevel();
   else if (action === "pause" && (game.state === "playing" || game.state === "paused")) {
     setPaused(game.state === "playing");
-  } else if (action === "restart" && game.state !== "title") startGame();
+  } else if (action === "restart" && (game.state === "playing" || game.state === "paused")) restartLevel();
 }
-document.getElementById("startBtn").addEventListener("click", startGame);
-document.getElementById("againBtn").addEventListener("click", startGame);
-document.getElementById("resumeBtn").addEventListener("click", () => setPaused(false));
-document.getElementById("restartBtn").addEventListener("click", startGame);
+for (const [id, act] of Object.entries({
+  startBtn: () => startLevel(Math.min(save.unlocked, LEVELS.length - 1)),
+  endingBtn: () => {
+    AudioSys.init();
+    document.getElementById("title").classList.add("hidden");
+    playEnding(showTitle);
+  },
+  nextBtn: nextLevel, againBtn: restartLevel, resumeBtn: () => setPaused(false),
+  restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.end(),
+})) document.getElementById(id).addEventListener("click", act);
+document.getElementById("story").addEventListener("click", e => {
+  if (e.target.id !== "skipBtn") Story.next();
+});
 
 function showHint(text, secs = 2.2) { game.hint = text; game.hintTimer = secs; }
 function floater(x, y, text, color = "#ffd9a0") {
@@ -251,10 +320,10 @@ function respawn() {
   game.player.hp = hp;
   game.projectiles = [];
   game.fight = false;
-  game.camera.x = cameraTarget();
+  game.camera.x = cameraTarget(); game.camera.y = cameraTargetY();
   for (const e of game.level.enemies) {
     if (e.kind === "elder") { if (!e.bowed) resetElder(e); continue; }
-    if (Math.abs(e.homeX - game.checkpoint.x) < 900) {
+    if (Math.hypot(e.homeX - game.checkpoint.x, e.homeY - game.checkpoint.y) < 900) {
       e.dead = false; e.hp = e.maxHp; e.x = e.homeX; e.y = e.homeY;
     }
   }
@@ -330,8 +399,7 @@ function updateBoulder(b, dt) {
       }
     }
     // break the cracked wall
-    const wall = game.level.wall;
-    if (!wall.broken && b.x + b.r > wall.x && b.x - b.r < wall.x + wall.w &&
+    for (const wall of game.level.walls) if (!wall.broken && b.x + b.r > wall.x && b.x - b.r < wall.x + wall.w &&
         b.y + b.r > wall.y && b.y - b.r < wall.y + wall.h) {
       wall.broken = true;
       game.shake = 14;
@@ -375,9 +443,11 @@ function solidPlatforms() {
 function updatePlatforms(dt) {
   const p = game.player;
   for (const plat of game.level.platforms) {
-    if (plat.type === "lotus") {
-      const nx = plat.ox + Math.sin(game.time * plat.speed + plat.phase) * plat.range;
-      const ny = plat.oy + Math.sin(game.time * plat.speed * 1.7 + plat.phase) * 8;
+    if (plat.type === "bud") {
+      plat.squash = Math.max(0, plat.squash - dt * 3);
+    } else if (plat.type === "lotus" || plat.type === "mover") {
+      const nx = plat.ox + Math.sin(game.time * plat.speed + plat.phase) * plat.rx;
+      const ny = plat.oy + Math.sin(game.time * plat.speed * (plat.type === "lotus" ? 1.7 : 1) + plat.phase) * plat.ry;
       plat.dx = nx - plat.x; plat.dy = ny - plat.y;
       plat.x = nx; plat.y = ny;
       if (p && p.groundPlat === plat) { p.x += plat.dx; p.y += plat.dy; }
@@ -554,12 +624,17 @@ function updatePlayer(dt) {
   if (p.vy >= 0) p.jumpHeld = false;
 
   p.vy = Math.min(p.vy + GRAV * dt, 980);
+  p.lifted = L.drafts.some(d => overlap(p, d));
+  if (p.lifted && p.dashTimer <= 0) {            // Vayu's breath
+    if (p.vy > -430) p.vy = Math.max(-430, p.vy - 4400 * dt);
+    p.jumpHeld = false;
+  }
 
   /* --- integrate + collide --- */
   const wasGrounded = p.grounded;
   const prevBottom = p.y + p.h;
   p.x += p.vx * dt;
-  p.x = clamp(p.x, game.fight ? L.arena.x0 : 8, (game.fight ? L.arena.x1 : WORLD_W - 8) - p.w);
+  p.x = clamp(p.x, game.fight ? L.arena.x0 : 8, (game.fight ? L.arena.x1 : L.width - 8) - p.w);
   for (const plat of solidPlatforms()) {
     if ((plat.type === "ground" || plat.type === "wall") && overlap(p, plat)) {
       if (p.vx > 0) p.x = plat.x - p.w;
@@ -573,7 +648,14 @@ function updatePlayer(dt) {
     if (!overlap(p, plat)) continue;
     const oneWay = plat.type !== "ground" && plat.type !== "wall";
     if (p.vy >= 0 && prevBottom <= plat.y + 14) {
-      p.y = plat.y - p.h; p.vy = 0; p.grounded = true; p.groundPlat = plat;
+      p.y = plat.y - p.h;
+      if (plat.type === "bud") {                 // sprung! hold nothing, just fly
+        p.vy = -plat.power; p.jumpHeld = false; p.coyote = 0; plat.squash = 1;
+        AudioSys.play("jump", 0.9, 0.7);
+        burst(p.x + p.w / 2, plat.y, 14, "#ffc2d4", 200, 4, 260);
+        break;
+      }
+      p.vy = 0; p.grounded = true; p.groundPlat = plat;
       if (plat.type === "crumble" && plat.state === "idle") {
         plat.state = "shaking"; plat.timer = 0.55;
       }
@@ -586,7 +668,7 @@ function updatePlayer(dt) {
     p.landTimer = 0.14;
     burst(p.x + p.w / 2, p.y + p.h, 6, "#cfe8c8", 100, 3, 300);
   }
-  if (p.grounded && p.groundPlat && p.groundPlat.type === "ground") {
+  if (p.grounded && p.groundPlat && ["ground", "stone", "branch"].includes(p.groundPlat.type)) {
     // remember firm ground only: never a ledge lip, never inside a hazard
     const g = p.groundPlat, room = { x: p.x - 34, y: p.y, w: p.w + 68, h: p.h + 8 };
     if (p.x > g.x + 20 && p.x + p.w < g.x + g.w - 20 && !L.hazards.some(hz => overlap(room, hz))) {
@@ -626,10 +708,12 @@ function updatePlayer(dt) {
       return;
     }
   }
-  if (p.y > VIEW_H + 90) {
+  // off the bottom, or in a climb, a long way below the last safe branch
+  if (p.y > VIEW_H + 90 || (L.vertical && !p.lifted && p.y > p.safeY + 460)) {
     hurtPlayer(1, p.x);
     if (game.state === "playing") {
       p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0;
+      game.fade = 0.7;
     }
     return;
   }
@@ -645,6 +729,13 @@ function updatePlayer(dt) {
       floater(m.x, m.y - 24, "Mango!", "#ffc46e");
     }
   }
+  for (const m of L.lamps) {
+    if (!m.lit && Math.abs(m.x - (p.x + p.w / 2)) < 90 && Math.abs(m.y - (p.y + p.h)) < 90) {
+      m.lit = true;
+      AudioSys.play("checkpoint-bell", 0.25, 1.8);
+      burst(m.x, m.y - 22, 8, "#ffd27a", 90, 3, -80);
+    }
+  }
   for (const c of L.checkpoints) {
     if (!c.lit && Math.abs(c.x - (p.x + p.w / 2)) < 56 && Math.abs(c.y - (p.y + p.h)) < 70) {
       c.lit = true;
@@ -654,18 +745,8 @@ function updatePlayer(dt) {
       showHint("The diya remembers you. Checkpoint lit.");
     }
   }
-  if (L.elder.bowed && Math.abs(L.goal.x - (p.x + p.w / 2)) < 40 && p.y + p.h > L.goal.y - 90) {
-    game.state = "win";
-    AudioSys.play("win", 0.95);
-    AudioSys.setBuzz(0);
-    const best = saveBest(game.time, game.mangoes);
-    document.getElementById("winStats").textContent =
-      `Through thorn, pond and temple in ${clock(game.time)}, ` +
-      `with ${game.mangoes} of ${L.mangoes.length} mangoes gathered. ` +
-      `Mother Anjana will be so proud, and so full.`;
-    document.getElementById("bestStats").textContent = best;
-    document.getElementById("win").classList.remove("hidden");
-  }
+  if ((!L.elder || L.elder.bowed) && p.grounded && Math.abs(L.goal.x - (p.x + p.w / 2)) < 40 &&
+      Math.abs(p.y + p.h - L.goal.y) < 20) finishLevel();
 }
 
 function updateEnemies(dt) {
@@ -837,30 +918,37 @@ function updateElder(e, dt) {
   }
 }
 
-/* ---------------------------------------------------------------- best run */
-const BEST_KEY = "baby-hanuman-best";
+/* -------------------------------------------------------------------- save */
+const SAVE_KEY = "baby-hanuman-save";
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-function loadBest() {
-  try { return JSON.parse(localStorage.getItem(BEST_KEY)) || null; } catch (e) { return null; }
-}
-function saveBest(time, mangoes) {
-  const old = loadBest();
-  const best = { time: old ? Math.min(old.time, time) : time,
-    mangoes: old ? Math.max(old.mangoes, mangoes) : mangoes };
-  try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* private mode */ }
-  if (!old) return "Your first time home. That is the one to beat.";
+const save = (() => {
+  const fresh = { unlocked: 0, best: [] };        // unlocked = levels finished in a row
+  try {
+    const old = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return old && Array.isArray(old.best) && Number.isInteger(old.unlocked) ? old : fresh;
+  } catch (e) { return fresh; }
+})();
+function recordRun(i, time, mangoes) {
+  const old = save.best[i];
+  save.best[i] = old ? { time: Math.min(old.time, time), mangoes: Math.max(old.mangoes, mangoes) }
+    : { time, mangoes };
+  save.unlocked = Math.max(save.unlocked, i + 1);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ }
+  if (!old) return "First time through. That is the one to beat.";
   if (time < old.time) return `A new best time! The old one was ${clock(old.time)}.`;
-  return `Best so far: ${clock(best.time)}, ${best.mangoes} mangoes.`;
+  return `Best so far: ${clock(old.time)}, ${save.best[i].mangoes} mangoes.`;
 }
 
 function cameraTarget() {
   const p = game.player;
   if (game.fight) return game.level.arena.x0 - 30;
-  return clamp(p.x + p.w / 2 - VIEW_W / 2 + p.facing * 70, 0, WORLD_W - VIEW_W);
+  return clamp(p.x + p.w / 2 - VIEW_W / 2 + p.facing * 70, 0, game.level.width - VIEW_W);
 }
+const cameraTargetY = () => clamp(game.player.y - 290, game.level.top, 0);
 
 function update(dt) {
   game.hintTimer = Math.max(0, game.hintTimer - dt);
+  game.banner = Math.max(0, game.banner - dt);
   game.shake = Math.max(0, game.shake - dt * 26);
   game.fade = Math.max(0, game.fade - dt * 1.4);
   for (const pt of game.particles) {
@@ -894,6 +982,7 @@ function update(dt) {
   }
   // camera: follow with a little look-ahead
   game.camera.x += (cameraTarget() - game.camera.x) * Math.min(1, dt * 4.2);
+  game.camera.y += (cameraTargetY() - game.camera.y) * Math.min(1, dt * 5);
 }
 
 /* ----------------------------------------------------------------- gamepad */
@@ -1066,33 +1155,35 @@ function pollGamepad() {
 })();
 
 /* -------------------------------------------------------------------- loop */
-resetGame();
+/* Debug entry points: ?level=3 opens a level, &x=900&y=-400 drops you there. */
 const params = new URLSearchParams(location.search);
-if (params.get("start") === "1") {          // screenshot / debug entry point
-  startGame();
-  const sx = parseFloat(params.get("x") || "120");
-  if (!Number.isNaN(sx) && sx > 120) {
-    const floor = game.level.platforms.filter(f => f.type === "ground" && sx >= f.x && sx < f.x + f.w)[0];
-    game.player.x = sx;
-    game.player.y = (floor ? floor.y : 200) - game.player.h;
-    if (floor) game.player.safeX = sx, game.player.safeY = floor.y;
-    game.camera.x = cameraTarget();
+if (params.has("level") || params.get("start") === "1") {
+  startLevel(clamp((parseInt(params.get("level"), 10) || 1) - 1, 0, LEVELS.length - 1));
+  const sx = parseFloat(params.get("x")), sy = parseFloat(params.get("y"));
+  if (!Number.isNaN(sx)) {
+    const p = game.player;
+    const floor = game.level.platforms.find(f => f.type === "ground" && sx >= f.x && sx < f.x + f.w);
+    p.x = sx;
+    p.y = (!Number.isNaN(sy) ? sy : floor ? floor.y : 200) - p.h;
+    p.safeX = p.x; p.safeY = p.y + p.h;
+    game.camera.x = cameraTarget(); game.camera.y = cameraTargetY();
   }
-}
+} else showTitle();
 let lastTime = performance.now();
 let titlePan = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min((now - lastTime) / 1000, 0.05);
+  adaptQuality(now - lastTime);
   lastTime = now;
   pollGamepad();
   if (game.state === "title") {
     game.time += dt;
     titlePan += dt * 26;
-    game.camera.x = 440 - Math.cos(titlePan * 0.004) * 420;
+    game.camera.x = Math.min(860, game.level.width - VIEW_W) * (0.5 - 0.5 * Math.cos(titlePan * 0.004));
     updatePlatforms(dt);
     ambient(dt);
-  } else if (game.state !== "paused") {
+  } else if (game.state !== "paused" && game.state !== "story") {
     ambient(dt);
     if (game.freeze > 0) {          // hit-stop: hold the frame, keep the input
       game.freeze -= dt;
@@ -1112,9 +1203,3 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 window.GAME = game;   // handy for debugging in the console
-
-const best = loadBest();
-if (best) {
-  document.getElementById("titleBest").textContent =
-    `Best run ${clock(best.time)}, ${best.mangoes} of 20 mangoes`;
-}
