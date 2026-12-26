@@ -19,7 +19,7 @@ the game, edit the clips together, commit, or push.
 
 | Order | Film | Brief | Shots | Plays after |
 |---|---|---|---|---|
-| 1 | **Narration, not a film** | [narration/README.md](narration/README.md) | 172 lines again, at speed 110 | every story page |
+| 1 | **Narration, not a film** | [narration/README.md](narration/README.md) | 172 lines again, at speed 135 | every story page |
 
 Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 
