@@ -22,6 +22,7 @@
       </div>
       <div class="row">
         <button id="startBtn" class="go" type="button"><i class="play"></i>Play</button>
+        <button id="bookBtn" type="button" aria-label="Read the story of this world"><img src="assets/sprites/book.webp" alt=""></button>
         <button id="endingBtn" type="button" aria-label="Watch the film of this world" hidden><i class="play"></i></button>
       </div>
       <img class="hero" src="assets/sprites/hanuman-jump.webp" alt="">
@@ -70,7 +71,8 @@
     <div id="story" class="overlay hidden">
       <img id="storyArt" alt="">
       <video id="storyFilm" muted playsinline preload="none"></video>
-      <div id="storyText"><b id="storyWho"></b><p id="storyLine" aria-live="polite"></p></div>
+      <div id="storyText"><b id="storyWho"></b><p id="storyLine" aria-live="polite"></p><i class="play turnPage" aria-hidden="true"></i></div>
+      <button id="backBtn" class="plain" type="button" aria-label="Back one page"><i class="play"></i></button>
       <button id="skipBtn" class="plain" type="button">Skip</button>
     </div>
 
@@ -102,6 +104,7 @@
 <script src="src/powers.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/story.js"></script>
+<script src="src/tales.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

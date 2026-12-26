@@ -174,6 +174,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
 | `src/story.js` | Cutscene film, captions, panels and player |
+| `src/tales.js` | The words of the opening, the scene before each level, and the ending |
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
 | `tools/synth.py` | The instruments |

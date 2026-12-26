@@ -38,6 +38,27 @@ Two rules follow from this being a story people hold sacred:
   (*hanu*). Until then he is **Maruti**, the wind's son, or "little one". Only
   the title and the narrator know better.
 
+## How the game tells it to a child
+
+Nobody playing is expected to know the story. `src/tales.js` holds 31 painted scenes:
+
+- **An opening** before level 1: who he is, his mother and two fathers, and why he looks at the sun.
+- **An intro to each world**, before its first level. It also says plainly what the film before it showed.
+- **One page before every other level**: where he is, who he is about to meet, and why.
+- **An ending** after the last film: Rama, Sita, Jambavan's reminder, and the leap over the sea.
+
+A scene plays the first time its level is opened. The book on the title screen reads a
+world's story again, as far as the player has come, films included.
+
+Rules for the words: short sentences, one idea to a page, every name explained and said
+aloud ("Vayu (VAH-yoo), the god of the wind") the first time. Sad things are told gently and
+never left unanswered: Indra says sorry, and the hermits' spell is to keep people safe.
+
+The gifts in World 4 follow Uttara Kanda 36: Varuna's waters, Yama's freedom from illness,
+Vishvakarma's weapons, Kubera's mace, Indra's thunderbolt. That chapter also has the
+hermits' curse, which ends when he is reminded, and the lessons with the sun. Jambavan's
+reminder is in Kishkindha Kanda 66. The fee, to look after Sugriva, comes from later tellings.
+
 ## The people
 
 - **Maruti / Hanuman.** About five. Kind, hungry, honest, and never still. He

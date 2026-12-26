@@ -132,6 +132,10 @@ h1 {
   display: grid; place-items: center; font-size: max(12px, 4cqh); color: #fff6e2;
   border: solid #2a120a; border-width: 1.7cqh 0; border-radius: 1cqh; background: #8a4216;
 }
+#bookBtn { height: 10.5cqh; min-height: 40px; padding: 0 0.6cqh; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 0.6cqh 0.6cqh rgba(40, 18, 10, 0.5)); }
+#bookBtn img { display: block; height: 100%; }
+#bookBtn:hover { transform: scale(1.06); }
+#bookBtn:focus-visible { outline: 3px solid #fff6e2; outline-offset: 3px; border-radius: 1cqh; }
 #endingBtn[hidden] { display: none; }
 #endingBtn::before, #endingBtn::after {        /* film perforations */
   content: ""; position: absolute; left: 0.8cqh; right: 0.8cqh; height: 0.8cqh;
@@ -185,6 +189,7 @@ h1 {
 #story.waiting #storyFilm, #story.waiting #storyText { opacity: 0 !important; }
 #storyText { transition: opacity 0.3s; }
 #storyText.faded { opacity: 0; }
+#storyArt { transform-origin: 50% 20%; }
 .move-in { animation: move-in 22s ease-out both; }
 .move-right { animation: move-right 22s ease-out both; }
 .move-up { animation: move-up 14s ease-out both; }
@@ -207,6 +212,11 @@ h1 {
 #storyText p { margin: 0; line-height: 1.35; }
 #storyText.narrator { text-align: center; font-style: italic; }
 #storyText.narrator b { display: none; }
+#storyText .turnPage { position: absolute; right: 2.2cqh; bottom: 1.6cqh; font-size: max(10px, 2.6cqh); color: #ffcf7e; animation: turn-page 1.4s ease-in-out infinite; }
+#story.film .turnPage, #story.film #backBtn, #backBtn[hidden] { display: none; }
+@keyframes turn-page { 50% { transform: translateX(0.8cqh); opacity: 0.45; } }
+#backBtn { position: absolute; top: 2cqh; left: 2cqh; background: rgba(44, 22, 14, 0.7); }
+#backBtn .play { transform: scaleX(-1); }
 #skipBtn { position: absolute; top: 2cqh; right: 2cqh; background: rgba(44, 22, 14, 0.7); }
 
 .keys { display: grid; grid-template-columns: repeat(3, max-content); justify-content: center; gap: 1.4cqh 3cqh; margin: 3.4cqh 0 0; font-size: max(11px, 2.6cqh); }

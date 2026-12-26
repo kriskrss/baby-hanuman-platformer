@@ -1,6 +1,6 @@
 "use strict";
-/* Cutscenes: a film if there is one, else painted panels, both with captions. The full script for all six worlds is
-   in docs/STORY.md; add a world's scene here when its levels are built. */
+/* Cutscenes: a film if there is one, else painted panels, both with captions. These six
+   end the worlds; the scenes before each level and the ending are in tales.js. */
 const CUTSCENES = {
   world1: [
     { art: "story-door", move: "in", lines: [
@@ -160,12 +160,26 @@ const Story = {
     if (v.getAttribute("src") !== film.src) { v.src = film.src; v.load(); }
     return v;
   },
+  /* Get a scene's pictures before they are needed. */
+  fetch(name) { for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`; },
+  /* Several scenes, one after the other. Skip leaves the lot. */
+  playAll(names, done, wait = 0) {
+    const [first, ...rest] = names;
+    if (rest[0] && !FILMS[rest[0]]) this.fetch(rest[0]);
+    this.play(first, () => { if (rest.length) this.playAll(rest, done); else done(); }, wait);
+    this.all = done;
+  },
+  skip() {
+    if (!this.scene) return;
+    if (this.all) this.done = this.all;
+    this.end();
+  },
   /* wait: seconds of dark first, so the victory tune can finish. */
   play(name, done, wait = 0) {
-    this.scene = CUTSCENES[name]; this.panel = 0; this.line = 0; this.done = done;
+    this.scene = CUTSCENES[name]; this.panel = 0; this.line = 0; this.done = done; this.all = null;
     this.lines = (FILMS[name] && FILMS[name].lines) || this.scene.flatMap(p => p.lines);
     this.shot = -1;
-    for (const p of this.scene) new Image().src = `assets/story/${p.art}.webp`;
+    this.fetch(name);
     const box = document.getElementById("story");
     box.classList.remove("hidden");
     const v = this.preload(name);
@@ -234,6 +248,7 @@ const Story = {
     }
     document.getElementById("storyText").classList.remove("faded");
     this.caption(p.lines[this.line]);
+    document.getElementById("backBtn").hidden = this.panel === 0 && this.line === 0;
   },
   next() {
     if (!this.scene) return;
@@ -250,6 +265,24 @@ const Story = {
     AudioSys.play("page");
     if (++this.panel < this.scene.length) return this.show(true);
     this.end();
+  },
+  /* One page back. In a film, one shot back. */
+  back() {
+    if (!this.scene) return;
+    if (this.film) {
+      const f = this.film;
+      if (!f.rolling) return;
+      const to = f.cuts[Math.max(0, this.shot - 1)];
+      f.v.currentTime = to;
+      AudioSys.restartMusic(f.music, to);
+      return;
+    }
+    if (this.panel === 0 && this.line === 0) return;
+    AudioSys.play("ui-move");
+    if (--this.line >= 0) return this.show(false);
+    this.panel--;
+    this.line = this.scene[this.panel].lines.length - 1;
+    this.show(true);
   },
   end() {
     if (!this.scene) return;

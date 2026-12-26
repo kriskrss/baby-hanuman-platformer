@@ -19,13 +19,14 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: The whole story told for children who have never heard it: an opening, an intro to every world, a scene before every level, an ending about Rama and Sita, and a storybook on the title screen
+- [x] Dec 25, 2026: Batted-back shots hit any enemy in their way again
 - [x] Dec 25, 2026: Six powers, one learned in each world: great leap, glide, air step, growing giant, stillness, thrown light. Lotus buds are gone after the leap is learned
 - [x] Dec 25, 2026: Each world has its own enemies, and snakes coil and leap at close range
 - [x] Dec 25, 2026: Boulders to throw in every world, each with its own stone
 - [x] Dec 25, 2026: Airavata redrawn in parts, with a real walk, a bending trunk and moving ears
 - [x] Dec 25, 2026: The chasing waves roll, rear up and lunge, and sweep enemies away
 - [x] Dec 25, 2026: Painted gateways for Worlds 2 to 6; the hut no longer hides the one in Carrying Water
-- [x] Dec 25, 2026: A mango batted back hits only the langur that threw it, not bees on the way
 - [x] Dec 25, 2026: He meditates to heal, and when he sits still at the ends of Worlds 5 and 6
 - [x] Dec 25, 2026: Title screen in pictures: a trail of levels, worlds that turn with arrows or a swipe, one Play button
 - [x] Dec 25, 2026: Controllers work in every menu, and the on-screen buttons hide as soon as one connects

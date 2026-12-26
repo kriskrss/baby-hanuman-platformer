@@ -166,7 +166,7 @@ function fillLevelList() {
     b.title = lv.name;
     b.setAttribute("aria-label", `Level ${n + 1}, ${lv.name}` + (locked ? ", locked"
       : best ? `, best ${clock(best.time)} with ${best.mangoes} mangoes` : ""));
-    b.addEventListener("click", () => startLevel(i));
+    b.addEventListener("click", () => openLevel(i));
     list.append(b);
   });
   document.getElementById("startBtn").setAttribute("aria-label", `Play level ${LEVELS[up].n}, ${LEVELS[up].name}`);
@@ -181,6 +181,7 @@ function finishLevel() {
   AudioSys.voice("v-win", 1, 0.5);
   AudioSys.duck(3.2);
   AudioSys.setBuzz(0);
+  Story.fetch(`level${game.index + 2}`);           // the next scene's pictures, ready early
   const note = recordRun(game.index, game.time, game.mangoes);
   const get = id => document.getElementById(id);
   get("winKicker").textContent = last ? `World ${w} complete: ${lv.world.place}` : `Level ${lv.n} complete`;
@@ -194,10 +195,34 @@ function finishLevel() {
 }
 function playEnding(world, after, wait = 0) {
   game.state = "story";
-  Story.play(world.story, () => { game.state = "cleared"; after(); }, wait);
+  const names = world === WORLDS[WORLDS.length - 1] ? [world.story, "ending"] : [world.story];
+  Story.playAll(names, () => { game.state = "cleared"; after(); }, wait);
 }
 function nextLevel() {
-  if (game.index === LEVELS.length - 1) showTitle(); else startLevel(game.index + 1);
+  if (game.index === LEVELS.length - 1) showTitle(); else openLevel(game.index + 1);
+}
+/* Every level begins with its piece of the story, the first time it is opened. After
+   that the storybook on the title screen has it. */
+function openLevel(i) {
+  const name = `level${i + 1}`;
+  if (save.told.includes(name)) return startLevel(i);
+  AudioSys.init();
+  AudioSys.suspend(false);
+  AudioSys.setBuzz(0);
+  for (const id of ["title", "win", "paused"]) document.getElementById(id).classList.add("hidden");
+  game.state = "story";
+  Story.play(name, () => { save.told.push(name); keepSave(); startLevel(i); });
+}
+/* The storybook: this world's story so far, from the beginning, film and all. */
+function readWorld(w) {
+  const world = WORLDS[w], upTo = Math.min(save.unlocked, world.first + world.levels.length - 1), names = [];
+  for (let i = world.first; i <= upTo; i++) names.push(`level${i + 1}`);
+  if (save.unlocked >= world.first + world.levels.length) names.push(world.story);
+  if (save.unlocked >= LEVELS.length && w === WORLDS.length - 1) names.push("ending");
+  AudioSys.init();
+  document.getElementById("title").classList.add("hidden");
+  game.state = "story";
+  Story.playAll(names, () => { showTitle(); showWorld(w); });
 }
 
 function setPaused(on) {
@@ -214,15 +239,17 @@ function handleGlobalKey(action) {
     showHint(muted ? "Sound off" : "Sound on");
   }
   const go = action === "jump" || action === "attack";
-  if (game.state === "story" && go) Story.next();
-  else if (game.state === "title" && go) startLevel(nextUp());
+  if (game.state === "story" && (go || action === "right")) Story.next();
+  else if (game.state === "story" && action === "left") Story.back();
+  else if (game.state === "story" && action === "pause") Story.skip();
+  else if (game.state === "title" && go) openLevel(nextUp());
   else if (game.state === "cleared" && action === "jump") nextLevel();
   else if (action === "pause" && (game.state === "playing" || game.state === "paused")) {
     setPaused(game.state === "playing");
   } else if (action === "restart" && (game.state === "playing" || game.state === "paused")) restartLevel();
 }
 for (const [id, act] of Object.entries({
-  startBtn: () => startLevel(nextUp()), prevWorld: () => turnWorld(-1), nextWorld: () => turnWorld(1),
+  startBtn: () => openLevel(nextUp()), bookBtn: () => readWorld(game.world), prevWorld: () => turnWorld(-1), nextWorld: () => turnWorld(1),
   endingBtn: () => {
     AudioSys.init();
     document.getElementById("title").classList.add("hidden");
@@ -230,7 +257,7 @@ for (const [id, act] of Object.entries({
     playEnding(WORLDS[w], () => { showTitle(); showWorld(w); game.state = "title"; });
   },
   nextBtn: nextLevel, againBtn: restartLevel, resumeBtn: () => setPaused(false),
-  restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.end(),
+  restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.skip(), backBtn: () => Story.back(),
 })) document.getElementById(id).addEventListener("click", act);
 /* Swipe the title screen to turn to another world. */
 let swipeX = null;
@@ -250,7 +277,7 @@ fitScreen();
 window.addEventListener("resize", fitScreen);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", fitScreen);
 document.getElementById("story").addEventListener("click", e => {
-  if (e.target.id !== "skipBtn") Story.next();
+  if (!e.target.closest("button")) Story.next();
 });
 
 function showHint(text, secs = 2.2) { game.hint = text; game.hintTimer = secs; }
@@ -883,8 +910,7 @@ function updateProjectiles(dt) {
     if (pr.spin !== undefined) pr.spin += dt * 7;
     const box = { x: pr.x - pr.r, y: pr.y - pr.r, w: pr.r * 2, h: pr.r * 2 };
     if (pr.reflected) {
-      const hit = game.level.enemies.find(e => !e.dead && !e.bowed && overlap(box, e) &&
-        (e === pr.owner || e.boss || !pr.owner || pr.owner.dead));       // it goes home to whoever threw it
+      const hit = game.level.enemies.find(e => !e.dead && !e.bowed && overlap(box, e));
       if (hit) { damageEnemy(hit, pr.kind === "sunbolt" ? 1 : 2, pr.x - pr.vx); pr.life = 0; continue; }
     } else if (p.dashSafe <= 0 && overlap(box, p)) { hurtPlayer(1, pr.x); pr.life = 0; continue; }
     for (const plat of solidPlatforms()) {
@@ -999,18 +1025,19 @@ function updateElder(e, dt) {
 const SAVE_KEY = "baby-hanuman-save";
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const save = (() => {
-  const fresh = { unlocked: 0, best: [] };        // unlocked = levels finished in a row
+  const fresh = { unlocked: 0, best: [], told: [] };   // unlocked = levels finished in a row, told = scenes seen
   try {
     const old = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return old && Array.isArray(old.best) && Number.isInteger(old.unlocked) ? old : fresh;
+    return old && Array.isArray(old.best) && Number.isInteger(old.unlocked) ? { ...old, told: Array.isArray(old.told) ? old.told : [] } : fresh;
   } catch (e) { return fresh; }
 })();
+function keepSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
 function recordRun(i, time, mangoes) {
   const old = save.best[i];
   save.best[i] = old ? { time: Math.min(old.time, time), mangoes: Math.max(old.mangoes, mangoes) }
     : { time, mangoes };
   save.unlocked = Math.max(save.unlocked, i + 1);
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ }
+  keepSave();
   if (!old) return "First time through. That is the one to beat.";
   if (time < old.time) return `A new best time! The old one was ${clock(old.time)}.`;
   return `Best so far: ${clock(old.time)}, ${save.best[i].mangoes} mangoes.`;
@@ -1139,7 +1166,7 @@ function padMenu(action) {
   const menu = openMenu();
   if (!menu) return false;
   if (menu.id === "story") {
-    if (action === "pause") Story.end(); else if (action === "jump") Story.next();
+    if (action === "pause") Story.skip(); else if (action === "jump" || action === "goRight") Story.next(); else if (action === "goLeft") Story.back();
     return true;
   }
   const step = { goLeft: [-1, 0], goRight: [1, 0], goUp: [0, -1], goDown: [0, 1] }[action];
