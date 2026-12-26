@@ -4,7 +4,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
-- [ ] Narrator: record the lines with names again in the plain spelling ([docs/narration/redo.json](docs/narration/redo.json)), then `python3 tools/cut_narration.py`
+- [ ] Narrator: record all 172 lines again at speed 110 with the names said right ([brief](docs/narration/README.md)), then `python3 tools/cut_narration.py`
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)

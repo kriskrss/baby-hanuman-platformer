@@ -3,12 +3,12 @@
 
     python3 tools/cut_narration.py [clips folder]
 
-Takes docs/narration/clips/<id>.(wav|mp3|m4a), or clips/redo/<id> if there is one, trims the silence round each line, sets them
+Takes docs/narration/clips/slow/<id>.(wav|mp3|m4a), trims the silence round each line, sets them
 all to one loudness, writes assets/audio/voice/<id>.m4a and src/voiced.js, and says what is
 missing or too long for its film. Needs ffmpeg."""
 import concurrent.futures as cf, json, pathlib, re, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CLIPS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs/narration/clips"
+CLIPS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs/narration/clips/slow"
 OUT = ROOT / "assets/audio/voice"
 LOUD, FASTEST = -17.0, 1.12                      # LUFS; how much a film line may be hurried
 TRIM = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03"
@@ -25,7 +25,7 @@ def seconds(f):
 
 
 def cut(line):
-    src = next((f for d in (CLIPS / "redo", CLIPS) for e in ("wav", "mp3", "m4a") if (f := d / f"{line['id']}.{e}").exists()), None)
+    src = next((f for e in ("wav", "mp3", "m4a") if (f := CLIPS / f"{line['id']}.{e}").exists()), None)
     if not src:
         return line["id"], None, "missing"
     tmp, out = OUT / f"{line['id']}.tmp.wav", OUT / f"{line['id']}.m4a"
