@@ -3,7 +3,7 @@
 
     python3 tools/cut_narration.py [clips folder]
 
-Takes docs/narration/clips/<id>.(wav|mp3|m4a), trims the silence round each line, sets them
+Takes docs/narration/clips/<id>.(wav|mp3|m4a), or clips/redo/<id> if there is one, trims the silence round each line, sets them
 all to one loudness, writes assets/audio/voice/<id>.m4a and src/voiced.js, and says what is
 missing or too long for its film. Needs ffmpeg."""
 import concurrent.futures as cf, json, pathlib, re, subprocess, sys
@@ -25,7 +25,7 @@ def seconds(f):
 
 
 def cut(line):
-    src = next((f for e in ("wav", "mp3", "m4a") if (f := CLIPS / f"{line['id']}.{e}").exists()), None)
+    src = next((f for d in (CLIPS / "redo", CLIPS) for e in ("wav", "mp3", "m4a") if (f := d / f"{line['id']}.{e}").exists()), None)
     if not src:
         return line["id"], None, "missing"
     tmp, out = OUT / f"{line['id']}.tmp.wav", OUT / f"{line['id']}.m4a"

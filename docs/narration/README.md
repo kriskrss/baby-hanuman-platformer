@@ -24,31 +24,17 @@ recordings and puts them in the game.
    job can be picked up again after a limit.
 7. At the end, count the files against `script.json` and list anything missing in `clips/NOTES.md`.
 
-## Say the names like this
+## Names: use the plain spelling
 
-| Name | Say |
-|---|---|
-| Hanuman | HUH-noo-mahn |
-| Maruti | MAA-roo-tee |
-| Anjana | UN-juh-naa |
-| Kesari | KAY-suh-ree |
-| Vayu | VAA-yoo |
-| Surya | SOOR-yuh |
-| Rahu | RAA-hoo |
-| Indra | IN-druh |
-| Brahma | BRUH-maa |
-| Varuna | VUH-roo-nuh |
-| Yama | YUH-muh |
-| Kubera | koo-BAY-ruh |
-| Vishvakarma | VISH-vuh-kar-maa |
-| Airavata | eye-RAA-vuh-tuh |
-| Jambavan | JAAM-buh-vaan |
-| Sugriva | soo-GREE-vuh |
-| Rama, Sita, Ravana | RAA-muh, SEE-taa, RAA-vuh-nuh |
-| vanara | VAA-nuh-ruh |
-| gada | guh-DAA |
-| diya | DEE-yaa |
+Give the voice each name exactly as `say` spells it: Hanuman, Maruti, Anjana, Surya. **Do not
+respell a name by its sound.** The first recording did ("HUH-noo-mahn"), as this brief then
+asked, and a transcriber heard "huh nooman" and "so you".
 
-If the voice gets a name wrong, spell it for the voice the way it sounds and record the line again.
+## Second round
+
+[redo.json](redo.json) lists the lines that have a name in them. Record those again, same voice
+and speed, plain spelling, and save them as `docs/narration/clips/redo/<id>.wav`. Leave the first
+recordings where they are. Listen to `level1-3`, `level1-4` and `level6-4` before doing the rest:
+if a name is still wrong, stop and say which.
 
 Only add files inside `docs/narration/clips/`. Do not change the game, commit or push.
