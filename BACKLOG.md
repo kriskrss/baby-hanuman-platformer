@@ -7,7 +7,6 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
-- [ ] Check a mango the playtester never reaches: level 17 at 3480,130
 
 ## Later
 
@@ -19,6 +18,9 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 26, 2026: Bug pass. The second shrine in The House of Lamps no longer drops him in the pit; he is safe after waking until he moves; shots stop at walls; mangoes can be taken from a vine; growing runs out on a vine; thorns end a dash; no leap or skipped page from the press that opened a card; title music stops in a hidden tab; sounds that fail to load are tried again; a misplaced mango and sign
+- [x] Dec 26, 2026: Sound button that remembers, Escape, Enter and arrow keys in the menus, the right button name over things to wake, add to home screen in full screen, a picture when the link is shared
+- [x] Dec 26, 2026: The mango at 3480,130 in level 17 takes one plain leap; the playtester just never goes there
 - [x] Dec 25, 2026: Narrator recorded again at speed 135 with the names in plain spelling
 - [x] Dec 25, 2026: A narrator, Plucky Trombone at speed 150, reads every story page and film aloud
 - [x] Dec 25, 2026: The whole story told for children who have never heard it: an opening, an intro to every world, a scene before every level, an ending about Rama and Sita, and a storybook on the title screen

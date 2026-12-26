@@ -125,7 +125,7 @@ A `!` over an enemy means it is about to spring. After a charge it is dizzy and 
 | Tail dash | `Shift` or `K` | B / Circle, RB or RT | Dash button |
 | Pick up boulder, give breath | `E` | LB or LT | Lift button |
 | Heal: he sits and meditates (40 prana) | `F` | Y / Triangle | Heal button |
-| Pause | `P` | Start | Pause button |
+| Pause | `P` or `Esc` | Start | Pause button |
 | Restart level | `R` | - | Pause menu |
 | Mute | `M` | - | - |
 
@@ -177,6 +177,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/tales.js` | The words of the opening, the scene before each level, and the ending |
 | `src/narrator.js`, `src/voiced.js` | Reads the story aloud, and the list of lines recorded so far |
 | `tools/playtest.js` | Plays every level and proves it can be finished |
+| `tools/check_levels.js` | Finds shrines, signs, enemies and mangoes put in the wrong place |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the music tracks and ambience loops |
@@ -188,6 +189,7 @@ After changing a level or a movement number, run:
 
 ```bash
 node tools/playtest.js
+node tools/check_levels.js
 ```
 
 It loads the real game code, searches for a winning run of each level (about 10

@@ -48,7 +48,7 @@ function quietAshram() {
     enemies: [["crow", 1700, 260], ["crow", 3300, 330], ["boar", 2380, 468], ["crow", 4400, 200]],
     signs: [
       { x: 250, y: 468, text: "The hermits' grove. Silence, please. (He has every power there is, and he is five.)" },
-      { x: 1160 - 50, y: 468, text: "That pot made a very good noise. There are more. Nobody SAID not to." },
+      { x: 1070, y: 468, text: "That pot made a very good noise. There are more. Nobody SAID not to." },
       { x: 1560, y: 468, text: "This goat would like to see the world. E unties the knot.", touch: "This goat would like to see the world. Lift unties the knot." },
     ],
     goal: { x: 5440, y: 440 },

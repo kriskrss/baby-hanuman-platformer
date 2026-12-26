@@ -62,8 +62,8 @@ const AudioSys = {
     this.echo = gain(0, cave);
     this.sfxBus.connect(this.echo);
 
-    const load = (name, ext) => this.fetchBuffer(`sfx/${name}.${ext}`).then(b => {
-      if (!b) return;
+    const load = (name, ext, again = true) => this.fetchBuffer(`sfx/${name}.${ext}`).then(b => {
+      if (!b) { if (again) setTimeout(() => load(name, ext, false), 5000); return; }
       this.buffers[name] = b;
       if (name === "bee-buzz" || name === "draft") this.startLoop(name);
     });
@@ -147,7 +147,7 @@ const AudioSys = {
   /* Decoded music is large, so only the last few tracks are kept. */
   track(name) {
     let t = this.tracks.get(name);
-    if (!t) t = this.fetchBuffer(`${name}.m4a`);
+    if (!t) t = this.fetchBuffer(`${name}.m4a`).then(b => { if (!b) this.tracks.delete(name); return b; });
     this.tracks.delete(name);
     this.tracks.set(name, t);
     while (this.tracks.size > 5) this.tracks.delete(this.tracks.keys().next().value);
@@ -172,7 +172,11 @@ const AudioSys = {
     if (!name) { this[slot] = null; return; }
     const cur = this[slot] = { name, src: null, gain: null };
     this.track(name).then(buf => {
-      if (!buf || this[slot] !== cur) return;       // the moment has passed
+      if (this[slot] !== cur) return;               // the moment has passed
+      if (!buf) {                                   // the network dropped: tick() asks again in a while
+        setTimeout(() => { if (this[slot] === cur) this[slot] = null; }, 5000);
+        return;
+      }
       const src = cur.src = this.ctx.createBufferSource(), g = cur.gain = this.ctx.createGain();
       const t = this.ctx.currentTime, late = t - now;    // it may have had to load first
       src.buffer = buf;

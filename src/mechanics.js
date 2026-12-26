@@ -450,12 +450,12 @@ function drawFog(w, x) {
 }
 /* A little key prompt over something he can wake. */
 function drawAsk(x, y, able = true) {
-  const b = Math.sin(ambientTime * 4) * 3;
+  const b = Math.sin(ambientTime * 4) * 3, key = padActive && padLabels ? padLabels.lift : touchOn() ? "Lift" : "E", w = 15 + (key.length - 1) * 5;
   ctx.globalAlpha = able ? 1 : 0.45;
   ctx.fillStyle = "#fff6e2"; ctx.strokeStyle = "#3a1a05"; ctx.lineWidth = 2;
-  roundRect(x - 15, y - 15 + b, 30, 28, 7); ctx.fill(); ctx.stroke();
+  roundRect(x - w, y - 15 + b, w * 2, 28, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#3a1a05"; ctx.font = `700 17px ${FONT}`; ctx.textAlign = "center";
-  ctx.fillText(touchOn() ? "\u2191" : "E", x, y + 5 + b);
+  ctx.fillText(key, x, y + 5 + b);
   ctx.globalAlpha = 1;
 }
 function drawSleeper(s, camX) {

@@ -32,7 +32,7 @@ function loadGame() {
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
   const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "audio.js", "story.js", "voiced.js", "narrator.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
-    "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
+    "\n;globalThis.T = { game, keys, pressed, update, resetGame, respawn, FLIERS, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);
   return sandbox.T;
@@ -107,7 +107,8 @@ function play(level, seed = 7, seconds = 90) {
     t: best.s.time | 0, lost: best.s.petalsLost + (best.s.level.boss ? " boss " + best.s.level.boss.state + " " + best.s.level.boss.hp : "") + " asleep: " + best.s.level.sleepers.filter(s => !s.awake).map(s => s.x + "," + s.y).join(" ") };
 }
 
-if (process.send) {
+if (require.main !== module) module.exports = { loadGame };      // for check_levels.js
+else if (process.send) {
   // seeds make runs repeatable; one unlucky search is not an unwinnable level
   let r;
   for (const seed of [7, 29]) if ((r = play(+process.argv[2], seed)).ok) break;

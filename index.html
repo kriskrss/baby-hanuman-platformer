@@ -6,6 +6,16 @@
 <title>Baby Hanuman: Jungle of Kishkindha</title>
 <meta name="description" content="A hand-drawn 2D platformer. Baby Hanuman leaps through the jungles of Kishkindha with his gada, chasing the Sun-Mango.">
 <link rel="icon" href="assets/sprites/mango.webp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<meta name="theme-color" content="#24140f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Baby Hanuman">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Baby Hanuman">
+<meta property="og:description" content="Leap, swing and glide through the story of little Hanuman, read aloud as you play.">
+<meta property="og:image" content="https://kriskrss.github.io/baby-hanuman-platformer/assets/icons/share.jpg">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
@@ -27,6 +37,7 @@
       </div>
       <img class="hero" src="assets/sprites/hanuman-jump.webp" alt="">
       <div id="levels" aria-label="Levels"></div>
+      <button class="soundBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
     </div>
 
     <div id="win" class="overlay hidden">
@@ -51,6 +62,7 @@
         <div class="row center">
           <button id="restartBtn" class="plain" type="button">Restart level</button>
           <button id="mapBtn" class="plain" type="button">All levels</button>
+          <button class="soundBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
         </div>
         <dl class="keys">
           <div><dt>A D</dt><dd>run</dd></div>

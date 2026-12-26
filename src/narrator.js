@@ -12,9 +12,10 @@ const Narrator = {
   src: null, turn: 0, takes: new Map(),
   has(id) { return id !== null && VOICED[id] !== undefined; },
   take(id) {
-    if (!this.takes.has(id)) this.takes.set(id, AudioSys.fetchBuffer(`voice/${id}.m4a`));
+    if (!this.takes.has(id)) this.takes.set(id, AudioSys.fetchBuffer(`voice/${id}.m4a`).then(b => { if (!b) this.takes.delete(id); return b; }));
+    const take = this.takes.get(id);
     while (this.takes.size > 40) this.takes.delete(this.takes.keys().next().value);
-    return this.takes.get(id);
+    return take;
   },
   /* Have a scene's lines ready before it opens. */
   fetch(name) {
@@ -39,7 +40,11 @@ const Narrator = {
       src.onended = () => {
         if (turn !== this.turn) return;
         this.src = null;
-        if (after) setTimeout(() => { if (turn === this.turn && !AudioSys.muted && !document.hidden) after(); }, 900);
+        const go = () => {
+          if (turn !== this.turn || AudioSys.muted) return;
+          if (document.hidden) setTimeout(go, 900); else after();
+        };
+        if (after) setTimeout(go, 900);
       };
       src.start(AudioSys.ctx.currentTime + 0.15);
     });

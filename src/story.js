@@ -282,6 +282,8 @@ const Story = {
       const f = this.film;
       if (!f.rolling) return;
       const to = f.cuts[Math.max(0, this.shot - 1)];
+      Narrator.hush();
+      this.shot = -1;                             // so that its line is read again
       f.v.currentTime = to;
       AudioSys.restartMusic(f.music, to);
       return;

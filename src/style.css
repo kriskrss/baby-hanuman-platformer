@@ -145,6 +145,17 @@ h1 {
 #endingBtn::after { bottom: -1.25cqh; }
 #endingBtn:hover { background: #b8600f; }
 
+.soundBtn {
+  flex: none; width: max(38px, 10cqh); height: max(38px, 10cqh); padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; background: rgba(40, 18, 10, 0.55); color: #ffcf7e;
+}
+.soundBtn:hover { background: rgba(140, 66, 18, 0.85); }
+.soundBtn:focus-visible { outline: 3px solid #fff6e2; outline-offset: 3px; }
+.soundBtn svg { width: 62%; height: 62%; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.soundBtn svg .on, .soundBtn svg .no { fill: none; }
+.soundBtn:not(.off) .no, .soundBtn.off .on { display: none; }
+#title .soundBtn { top: max(3cqh, env(safe-area-inset-top, 0px)); right: max(2cqw, env(safe-area-inset-right, 0px)); }
+
 /* the trail of levels */
 #levels { left: 6cqw; right: 6cqw; bottom: 3cqh; display: grid; grid-template-columns: repeat(5, 1fr); }
 #levels button {

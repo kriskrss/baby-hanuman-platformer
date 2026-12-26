@@ -30,7 +30,8 @@ function riverCourt() {
     enemies: [["wasp", 900, 150], ["wasp", 1560, 110], ["wasp", 2440, 110], ["wasp", 3330, 200], ["wasp", 4800, 100], ["wasp", 5250, 100]],
     signs: [
       { x: 260, y: 320, text: "Varuna, lord of the waters: \"No river will ever hurt you, small one. Run on mine, if you are quick!\"" },
-      { x: 560, y: 320, text: "Keep running and the water holds you. Slow down and you sink: then Space swims you up." },
+      { x: 560, y: 320, text: "Keep running and the water holds you. Slow down and you sink: then Space swims you up.",
+        touch: "Keep running and the water holds you. Slow down and you sink: then Jump swims you up." },
     ],
     goal: { x: 6060, y: 320 },
   });
@@ -40,7 +41,7 @@ function riverCourt() {
 function houseOfLamps() {
   const { P, ground, stone, crumble, mover } = pieces();
   const door = (x, floor) => P.push({ x, y: -300, w: 50, h: floor + 300, type: "wall", broken: false, door: true });
-  ground(-80, 468, 1500); stone(700, 336, 160); stone(980, 216, 160); door(1330, 468);
+  ground(-80, 468, 1570); stone(700, 336, 160); stone(980, 216, 160); door(1330, 468);
   stone(1520, 390, 160); stone(1770, 300, 160); crumble(2010, 350, 130);
   ground(2220, 468, 1140); P.push({ x: 2665, y: 90, w: 58, h: 378, type: "wall", broken: false }); stone(2500, 340, 150); stone(2740, 220, 160); door(3220, 468);
   mover(3440, 390, 150, 60, 0, 0.9); stone(3700, 300, 160); stone(3480, 190, 150); crumble(3930, 360, 130);

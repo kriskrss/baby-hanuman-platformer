@@ -29,10 +29,15 @@ const KEYMAP = {
   ArrowUp: "jump", KeyW: "jump", Space: "jump",
   KeyJ: "attack", KeyX: "attack",
   ShiftLeft: "dash", ShiftRight: "dash", KeyK: "dash",
-  KeyE: "pickup", KeyF: "heal", KeyP: "pause", KeyR: "restart", KeyM: "mute",
+  KeyE: "pickup", KeyF: "heal", KeyP: "pause", Escape: "pause", KeyR: "restart", KeyM: "mute",
 };
 const LOOK_UP = new Set(["ArrowUp", "KeyW"]);       // these leap, and also aim the gada up
 window.addEventListener("keydown", e => {
+  // Enter presses the main button of whatever card is open, unless another one has the focus
+  if (e.code === "Enter" && !e.repeat && openMenu() && !(e.target instanceof HTMLButtonElement)) {
+    e.preventDefault();
+    return game.state === "paused" ? setPaused(false) : handleGlobalKey("jump");
+  }
   const action = KEYMAP[e.code];
   if (!action || e.ctrlKey || e.metaKey || e.altKey) return;
   // let Space / Enter work a focused button in the menus
@@ -57,7 +62,8 @@ function releaseAll() {
 window.addEventListener("blur", () => { releaseAll(); setPaused(true); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { releaseAll(); setPaused(true); }
-  if (game.state === "story") { Story.hold(document.hidden); AudioSys.suspend(document.hidden); }
+  if (game.state === "story") Story.hold(document.hidden);
+  AudioSys.suspend(document.hidden || game.state === "paused");
 });
 
 /* -------------------------------------------------------------------- game */
@@ -78,14 +84,14 @@ const game = {
 
 function newPlayer(x, y) {
   return {
-    x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: 1,
+    x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: game.level && game.level.dir < 0 ? -1 : 1,
     hp: 5, maxHp: 5, prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
     wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false, attackUp: false,
     iframes: 0, healTimer: 0, afterglow: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
     hurtTimer: 0, landTimer: 0, attackPose: 0, sit: false,
-    giant: 0, big: 0, gliding: false, stepped: false, airPress: false, leapTrail: 0, throwPose: 0,
+    giant: 0, big: 0, gliding: false, stepped: false, airPress: false, leapTrail: 0, throwPose: 0, waking: false,
   };
 }
 
@@ -93,7 +99,6 @@ function resetGame() {
   game.level = LEVELS[game.index].build();
   game.checkpoint = { ...game.level.spawn };
   game.player = newPlayer(game.checkpoint.x, game.checkpoint.y);
-  if (game.level.dir < 0) game.player.facing = -1;
   game.camera.x = game.level.dir < 0 ? cameraTarget() : 0; game.camera.y = 0;
   game.banner = 3;
   game.time = 0; game.mangoes = 0;
@@ -106,6 +111,8 @@ function startLevel(index) {
   AudioSys.init();
   game.index = index;
   resetGame();
+  game.hint = ""; game.hintTimer = 0;
+  pressed.clear();                 // the press that closed the menu is not a leap
   game.state = "playing";
   for (const id of ["title", "win", "paused", "story"]) {
     document.getElementById(id).classList.add("hidden");
@@ -173,10 +180,15 @@ function fillLevelList() {
   document.getElementById("endingBtn").hidden = save.unlocked < world.first + world.levels.length;
 }
 
+/* A card that has only just opened ignores leaps and taps meant for what was there before. */
+let cardAt = -1e9;
+const newCard = () => { cardAt = performance.now(); };
+const settled = () => performance.now() - cardAt > 450;
 function finishLevel() {
   const L = game.level, lv = LEVELS[game.index], next = LEVELS[game.index + 1];
   const last = lv.n === lv.world.levels.length, w = WORLDS.indexOf(lv.world) + 1;
   game.state = "cleared";
+  newCard();
   AudioSys.play("win");
   AudioSys.voice("v-win", 1, 0.5);
   AudioSys.duck(3.2);
@@ -196,7 +208,7 @@ function finishLevel() {
 function playEnding(world, after, wait = 0) {
   game.state = "story";
   const names = world === WORLDS[WORLDS.length - 1] ? [world.story, "ending"] : [world.story];
-  Story.playAll(names, () => { game.state = "cleared"; after(); }, wait);
+  Story.playAll(names, () => { game.state = "cleared"; newCard(); after(); }, wait);
 }
 function nextLevel() {
   if (game.index === LEVELS.length - 1) showTitle(); else openLevel(game.index + 1);
@@ -211,6 +223,7 @@ function openLevel(i) {
   AudioSys.setBuzz(0);
   for (const id of ["title", "win", "paused"]) document.getElementById(id).classList.add("hidden");
   game.state = "story";
+  newCard();
   Story.play(name, () => { save.told.push(name); keepSave(); startLevel(i); });
 }
 /* The storybook: this world's story so far, from the beginning, film and all. */
@@ -235,19 +248,32 @@ function setPaused(on) {
 
 function handleGlobalKey(action) {
   if (action === "mute") {
-    const muted = AudioSys.toggleMute();
-    showHint(muted ? "Sound off" : "Sound on");
+    toggleSound();
+    showHint(AudioSys.muted ? "Sound off" : "Sound on");
   }
   const go = action === "jump" || action === "attack";
-  if (game.state === "story" && (go || action === "right")) Story.next();
+  if (game.state === "story" && (go || action === "right")) { if (settled()) Story.next(); }
   else if (game.state === "story" && action === "left") Story.back();
   else if (game.state === "story" && action === "pause") Story.skip();
   else if (game.state === "title" && go) openLevel(nextUp());
-  else if (game.state === "cleared" && action === "jump") nextLevel();
+  else if (game.state === "title" && (action === "left" || action === "right")) turnWorld(action === "left" ? -1 : 1);
+  else if (game.state === "cleared" && action === "jump") { if (settled()) nextLevel(); }
   else if (action === "pause" && (game.state === "playing" || game.state === "paused")) {
     setPaused(game.state === "playing");
   } else if (action === "restart" && (game.state === "playing" || game.state === "paused")) restartLevel();
 }
+function toggleSound() {
+  save.muted = AudioSys.toggleMute();
+  keepSave();
+  showSound();
+}
+function showSound() {
+  for (const b of document.querySelectorAll(".soundBtn")) {
+    b.classList.toggle("off", AudioSys.muted);
+    b.setAttribute("aria-label", AudioSys.muted ? "Turn the sound on" : "Turn the sound off");
+  }
+}
+for (const b of document.querySelectorAll(".soundBtn")) b.addEventListener("click", toggleSound);
 for (const [id, act] of Object.entries({
   startBtn: () => openLevel(nextUp()), bookBtn: () => readWorld(game.world), prevWorld: () => turnWorld(-1), nextWorld: () => turnWorld(1),
   endingBtn: () => {
@@ -277,7 +303,9 @@ fitScreen();
 window.addEventListener("resize", fitScreen);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", fitScreen);
 document.getElementById("story").addEventListener("click", e => {
-  if (!e.target.closest("button")) Story.next();
+  const b = e.target.closest("button");
+  if (b) b.blur();                                // or the next Space would press it again
+  else if (settled()) Story.next();
 });
 
 function showHint(text, secs = 2.2) { game.hint = text; game.hintTimer = secs; }
@@ -310,6 +338,7 @@ function hurtPlayer(dmg, fromX) {
   p.iframes = 1.1;
   p.healTimer = p.afterglow = 0;
   p.swinging = null;
+  p.dashTimer = 0;
   if (p.carrying) dropBoulder(p.carrying, 0, 0);
   p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 300;
   p.vy = -320;
@@ -341,6 +370,7 @@ function respawn() {
   game.player = newPlayer(game.checkpoint.x, game.checkpoint.y);
   game.player.hp = hp;
   game.player.iframes = 2;      // blinking and safe, as after a hit; longer because the screen is fading in
+  game.player.waking = true;    // and safe for as long as he has not moved yet
   game.projectiles = [];
   game.fight = false;
   if (game.level.chase) Object.assign(game.level.chase, { x: game.checkpoint.x - 900, on: false });
@@ -524,6 +554,10 @@ function updatePlayer(dt) {
   p.landTimer = Math.max(0, p.landTimer - dt);
   p.attackPose = Math.max(0, p.attackPose - dt);
   p.iframes = Math.max(0, p.iframes - dt);
+  if (p.waking) {
+    if (pressed.size || Object.values(keys).some(Boolean)) p.waking = false;
+    else p.iframes = Math.max(p.iframes, 0.8);
+  }
   p.dashCd = Math.max(0, p.dashCd - dt);
   p.attackCd = Math.max(0, p.attackCd - dt);
   p.grabCd = Math.max(0, p.grabCd - dt);
@@ -544,6 +578,8 @@ function updatePlayer(dt) {
     p.vx = Math.cos(v.angle) * v.angVel * v.len;
     p.vy = -Math.sin(v.angle) * v.angVel * v.len;
     p.facing = p.vx >= 0 ? 1 : -1;
+    updateGiant(p, dt);
+    collect(p, L);
     if (pressed.has("jump") || pressed.has("dash")) {
       p.swinging = null;
       p.grabCd = 0.45;
@@ -772,6 +808,7 @@ function updatePlayer(dt) {
         const dx = p.x + p.w / 2 - rx, dy = p.y + 16 - ry;
         if (dx * dx + dy * dy < 48 * 48) {
           p.swinging = v;
+          p.dashTimer = p.attackTimer = p.attackPose = p.coyote = 0; p.gliding = false;
           v.angVel = clamp(p.vx / v.len, -1.6, 1.6) +
                      (p.vx >= 0 ? 0.35 : -0.35);
           AudioSys.play("vine");
@@ -788,7 +825,7 @@ function updatePlayer(dt) {
       if (hz.kind === "water") AudioSys.play("splash");
       hurtPlayer(1, p.x + p.w / 2 + (p.vx > 0 ? 60 : -60));
       if (game.state === "playing") {
-        p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0;
+        p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0; p.dashTimer = 0;
         p.iframes = Math.max(p.iframes, 1.2);
       }
       return;
@@ -798,23 +835,14 @@ function updatePlayer(dt) {
   if (p.y > VIEW_H + 90 || (L.vertical && !p.lifted && p.y > p.safeY + 460)) {
     hurtPlayer(1, p.x);
     if (game.state === "playing") {
-      p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0;
+      p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0; p.dashTimer = 0;
       game.fade = 0.7;
     }
     return;
   }
 
   /* --- pickups, checkpoints, goal --- */
-  for (const m of L.mangoes) {
-    if (!m.taken && Math.abs(m.x - (p.x + p.w / 2)) < 42 &&
-        Math.abs(m.y - (p.y + p.h / 2)) < 52) {
-      m.taken = true; game.mangoes++;
-      p.prana = clamp(p.prana + 8, 0, 100);
-      AudioSys.mango(m.x, game.mangoes === L.mangoes.length);
-      burst(m.x, m.y, 14, "#ffc46e", 170, 4, 200);
-      floater(m.x, m.y - 24, "Mango!", "#ffc46e");
-    }
-  }
+  collect(p, L);
   for (const m of L.lamps) {
     if (!m.lit && Math.abs(m.x - (p.x + p.w / 2)) < 90 && Math.abs(m.y - (p.y + p.h)) < 90) {
       m.lit = true;
@@ -836,6 +864,19 @@ function updatePlayer(dt) {
       Math.abs(p.y + p.h - L.goal.y) < 20) {
     if (!L.tortoise || p.carrying || Math.abs(L.boulders[0].x - L.goal.x) < 180) finishLevel();
     else showHint("Where is your friend?");
+  }
+}
+
+function collect(p, L) {
+  for (const m of L.mangoes) {
+    if (!m.taken && Math.abs(m.x - (p.x + p.w / 2)) < 42 &&
+        Math.abs(m.y - (p.y + p.h / 2)) < 52) {
+      m.taken = true; game.mangoes++;
+      p.prana = clamp(p.prana + 8, 0, 100);
+      AudioSys.mango(m.x, game.mangoes === L.mangoes.length);
+      burst(m.x, m.y, 14, "#ffc46e", 170, 4, 200);
+      floater(m.x, m.y - 24, "Mango!", "#ffc46e");
+    }
   }
 }
 
@@ -915,10 +956,10 @@ function updateProjectiles(dt) {
     } else if (p.dashSafe <= 0 && overlap(box, p)) { hurtPlayer(1, pr.x); pr.life = 0; continue; }
     for (const plat of solidPlatforms()) {
       if (pr.x > plat.x && pr.x < plat.x + plat.w &&
-          pr.y + pr.r >= plat.y && pr.y < plat.y + 30 && (pr.vy > 0 || plat.type === "wall")) {
+          pr.y + pr.r >= plat.y && (plat.type === "wall" ? pr.y < plat.y + plat.h : pr.y < plat.y + 30 && pr.vy > 0)) {
         pr.life = 0;
         if (Math.abs(pr.x - p.x) < 620) AudioSys.play("splat", 0.8, pr.kind === "venom" ? 1.25 : 0.9, pr.x);
-        burst(pr.x, plat.y, 8, pr.kind === "venom" ? "#9fe870" : "#ffc46e", 130, 3.5);
+        burst(pr.x, plat.type === "wall" ? pr.y : plat.y, 8, pr.kind === "venom" ? "#9fe870" : "#ffc46e", 130, 3.5);
       }
     }
     if (pr.y > VIEW_H + 60) pr.life = 0;
@@ -1031,6 +1072,8 @@ const save = (() => {
     return old && Array.isArray(old.best) && Number.isInteger(old.unlocked) ? { ...old, told: Array.isArray(old.told) ? old.told : [] } : fresh;
   } catch (e) { return fresh; }
 })();
+AudioSys.muted = !!save.muted;
+showSound();
 function keepSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
 function recordRun(i, time, mangoes) {
   const old = save.best[i];
@@ -1166,9 +1209,10 @@ function padMenu(action) {
   const menu = openMenu();
   if (!menu) return false;
   if (menu.id === "story") {
-    if (action === "pause") Story.skip(); else if (action === "jump" || action === "goRight") Story.next(); else if (action === "goLeft") Story.back();
+    if (action === "pause") Story.skip(); else if (!settled()) return true; else if (action === "jump" || action === "goRight") Story.next(); else if (action === "goLeft") Story.back();
     return true;
   }
+  if (menu.id === "win" && action === "jump" && !settled()) return true;
   const step = { goLeft: [-1, 0], goRight: [1, 0], goUp: [0, -1], goDown: [0, 1] }[action];
   if (step) movePick(menu, ...step);
   else if (menu.id === "title" && (action === "pickup" || action === "dash2")) turnWorld(action === "pickup" ? -1 : 1);
@@ -1363,6 +1407,7 @@ function frame(now) {
       drawWorld();
       return;
     }
+    if (dt <= 0) return drawWorld();              // two frames with one timestamp: nothing has moved
     // fixed-ish substeps keep collisions honest at low frame rates
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
     const sub = dt / steps;
