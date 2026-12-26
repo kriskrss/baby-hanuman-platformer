@@ -4,7 +4,6 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
-- [ ] Narrator: record all 172 lines again at speed 135 with the names said right ([brief](docs/narration/README.md)), then `python3 tools/cut_narration.py`
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
@@ -20,6 +19,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 25, 2026: Narrator recorded again at speed 135 with the names in plain spelling
 - [x] Dec 25, 2026: A narrator, Plucky Trombone at speed 150, reads every story page and film aloud
 - [x] Dec 25, 2026: The whole story told for children who have never heard it: an opening, an intro to every world, a scene before every level, an ending about Rama and Sita, and a storybook on the title screen
 - [x] Dec 25, 2026: Batted-back shots hit any enemy in their way again
