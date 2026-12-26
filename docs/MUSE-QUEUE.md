@@ -14,12 +14,12 @@ then stop.** Claude writes the briefs and puts the finished clips in the game.
    fails, keep the better take and say what is wrong in `clips/NOTES.md`.
 6. Stop after one film.
 
-Only add files inside `docs/cutscene-*/refs/` and `docs/cutscene-*/clips/`. Do not change
+Only add files inside `docs/cutscene-*/refs/`, `docs/cutscene-*/clips/` and `docs/narration/clips/`. Do not change
 the game, edit the clips together, commit, or push.
 
 | Order | Film | Brief | Shots | Plays after |
 |---|---|---|---|---|
-| | Nothing is waiting | | | |
+| 1 | **Narration, not a film** | [narration/README.md](narration/README.md) | 172 spoken lines | every story page |
 
 Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 

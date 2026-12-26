@@ -31,7 +31,7 @@ function loadGame() {
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "audio.js", "story.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "audio.js", "story.js", "voiced.js", "narrator.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);

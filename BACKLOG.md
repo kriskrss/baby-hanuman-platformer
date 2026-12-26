@@ -4,6 +4,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
+- [ ] Narrator reads every story page and film aloud: Plucky Trombone at speed 150. The game is ready; waiting for Muse to record [docs/narration](docs/narration/README.md), then `python3 tools/cut_narration.py`
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)

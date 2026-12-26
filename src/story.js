@@ -152,7 +152,7 @@ const FILMS = {
 };
 
 const Story = {
-  scene: null, panel: 0, line: 0, done: null, film: null, lines: [], shot: -1, timer: 0,
+  scene: null, name: "", more: false, panel: 0, line: 0, done: null, film: null, lines: [], shot: -1, timer: 0,
   /* Start the download early so the film is ready when the level ends. */
   preload(name) {
     const v = document.getElementById("storyFilm"), film = FILMS[name];
@@ -161,13 +161,14 @@ const Story = {
     return v;
   },
   /* Get a scene's pictures before they are needed. */
-  fetch(name) { for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`; },
+  fetch(name) { for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`; Narrator.fetch(name); },
   /* Several scenes, one after the other. Skip leaves the lot. */
   playAll(names, done, wait = 0) {
     const [first, ...rest] = names;
     if (rest[0] && !FILMS[rest[0]]) this.fetch(rest[0]);
     this.play(first, () => { if (rest.length) this.playAll(rest, done); else done(); }, wait);
     this.all = done;
+    this.more = rest.length > 0;
   },
   skip() {
     if (!this.scene) return;
@@ -176,7 +177,7 @@ const Story = {
   },
   /* wait: seconds of dark first, so the victory tune can finish. */
   play(name, done, wait = 0) {
-    this.scene = CUTSCENES[name]; this.panel = 0; this.line = 0; this.done = done; this.all = null;
+    this.scene = CUTSCENES[name]; this.panel = 0; this.line = 0; this.done = done; this.all = null; this.name = name; this.more = false;
     this.lines = (FILMS[name] && FILMS[name].lines) || this.scene.flatMap(p => p.lines);
     this.shot = -1;
     this.fetch(name);
@@ -223,7 +224,11 @@ const Story = {
     const t = f.v.currentTime;
     let i = f.cuts.length - 1;
     while (i > 0 && t < f.cuts[i] - 0.02) i--;
-    if (i !== this.shot) { this.shot = i; this.caption(this.lines[i]); }
+    if (i !== this.shot) {
+      this.shot = i;
+      this.caption(this.lines[i]);
+      if (this.lines[i][1]) Narrator.say(this.name, this.lines[i][1]);   // a silent shot lets the last line finish
+    }
     const out = (f.cuts[i + 1] || f.end) - 0.35;
     document.getElementById("storyText").classList.toggle("faded", !this.lines[i][1] || t < f.cuts[i] + 0.35 || t > out);
   },
@@ -248,6 +253,9 @@ const Story = {
     }
     document.getElementById("storyText").classList.remove("faded");
     this.caption(p.lines[this.line]);
+    // the page turns by itself once it has been read, but the player starts the level
+    const last = this.panel === this.scene.length - 1 && this.line === p.lines.length - 1;
+    Narrator.say(this.name, p.lines[this.line][1], last && !this.more ? null : () => this.next());
     document.getElementById("backBtn").hidden = this.panel === 0 && this.line === 0;
   },
   next() {
@@ -255,6 +263,7 @@ const Story = {
     if (this.film) {                              // skip to the next shot
       const f = this.film, to = f.cuts[this.shot + 1];
       if (!f.rolling) return;
+      Narrator.hush();
       if (to === undefined) return this.end();
       f.v.currentTime = to;
       AudioSys.restartMusic(f.music, to);
@@ -287,6 +296,7 @@ const Story = {
   end() {
     if (!this.scene) return;
     this.stopFilm();
+    Narrator.hush();
     this.scene = null;
     document.getElementById("story").classList.add("hidden");
     this.done();

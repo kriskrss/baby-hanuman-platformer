@@ -175,6 +175,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/render.js` | Everything drawn on the canvas |
 | `src/story.js` | Cutscene film, captions, panels and player |
 | `src/tales.js` | The words of the opening, the scene before each level, and the ending |
+| `src/narrator.js`, `src/voiced.js` | Reads the story aloud, and the list of lines recorded so far |
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
 | `tools/synth.py` | The instruments |
@@ -242,6 +243,7 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 
 - Mangoes picked in quick succession climb the scale.
 - Footsteps change with grass, stone and wood; the temple echoes.
+- After changing story text: `node tools/make_narration.js`, record the changed lines, `python3 tools/cut_narration.py`.
 - To rebuild: `python3 tools/make_music.py [track]`, `python3 tools/make_sfx.py [effect]`.
   They need numpy, scipy, pyfluidsynth, FluidSynth, ffmpeg and the soundfont in the credits.
 - If a track's length changes, update `LOOPS` in `src/audio.js` to match.

@@ -1,0 +1,734 @@
+[
+ {
+  "id": "level1-1",
+  "say": "Long, long ago, in the green forests of India, there lived a little boy with a tail."
+ },
+ {
+  "id": "level1-2",
+  "say": "He was a vanara. The vanaras were forest people, quick and strong, with tails like monkeys."
+ },
+ {
+  "id": "level1-3",
+  "say": "One day the whole world would know him as Hanuman. But that name comes later. This is how he got it."
+ },
+ {
+  "id": "level1-4",
+  "say": "His mother was Anjana. His father was Kesari, a chief as strong as a lion."
+ },
+ {
+  "id": "level1-5",
+  "say": "He had another father too: Vayu, the god of the wind."
+ },
+ {
+  "id": "level1-6",
+  "say": "Before the boy was born, Anjana prayed for a child, and Vayu sent her his blessing. So the boy was called Maruti: son of the wind."
+ },
+ {
+  "id": "level1-7",
+  "say": "Maruti was kind. Maruti was brave. And Maruti was always hungry."
+ },
+ {
+  "id": "level1-8",
+  "say": "One morning his mother went to pick fruit. He looked up, and saw something round and orange in the sky."
+ },
+ {
+  "id": "level1-9",
+  "say": "Maruti said: That is the biggest mango in the world!"
+ },
+ {
+  "id": "level1-10",
+  "say": "It was not a mango. It was the sun. But nobody had told him that."
+ },
+ {
+  "id": "level1-11",
+  "say": "The sky was much too far for a small boy. But an old langur monkey kept a temple nearby, and behind its door something glowed."
+ },
+ {
+  "id": "level1-12",
+  "say": "Maruti said: Maybe that is where mangoes like that come from. I will go and ask."
+ },
+ {
+  "id": "level2-1",
+  "say": "The way to the temple goes over Lotus Lake."
+ },
+ {
+  "id": "level2-2",
+  "say": "A lotus grows out of the mud, and still it opens clean and bright. That is why people in India love it so much."
+ },
+ {
+  "id": "level2-3",
+  "say": "Maruti said: It is bouncy, too!"
+ },
+ {
+  "id": "level3-1",
+  "say": "This is a banyan tree. Its branches grow new roots, so one tree can become as big as a forest."
+ },
+ {
+  "id": "level3-2",
+  "say": "At the bottom, Maruti felt a breeze push gently at his back. It was his father, Vayu."
+ },
+ {
+  "id": "level3-3",
+  "say": "Maruti said: All right, Father. I will jump, and you lift."
+ },
+ {
+  "id": "level4-1",
+  "say": "Under the roots sleeps a temple so old that everyone has forgotten it."
+ },
+ {
+  "id": "level4-2",
+  "say": "The little clay lamp in his hand is called a diya. People light one to say: the dark does not win."
+ },
+ {
+  "id": "level4-3",
+  "say": "Maruti said: I am not scared. My tummy is a bit scared."
+ },
+ {
+  "id": "level5-1",
+  "say": "At last, the golden door! And in front of it sits the langur elder, who has guarded it for ninety years."
+ },
+ {
+  "id": "level5-2",
+  "say": "The elder asked: Many strong ones came here, little one. Strong is easy. Are you patient? Are you polite?"
+ },
+ {
+  "id": "level5-3",
+  "say": "Maruti said: I am hungry. Please."
+ },
+ {
+  "id": "level5-4",
+  "say": "The elder said: Hm. That is a start. Show me."
+ },
+ {
+  "id": "world1-1",
+  "say": "Behind the elder's door there was no treasure. There was a mango, and it glowed.",
+  "max": 4.5
+ },
+ {
+  "id": "world1-2",
+  "say": "Maruti said: It is very good. But it is not the one.",
+  "max": 4.5
+ },
+ {
+  "id": "world1-3",
+  "say": "The elder asked: Which one, little one?",
+  "max": 4.5
+ },
+ {
+  "id": "world1-4",
+  "say": "Maruti said: The big one. It was in the sky this morning.",
+  "max": 4.5
+ },
+ {
+  "id": "world1-5",
+  "say": "The elder said: I have watched that fruit for ninety years. Nobody has ever picked it.",
+  "max": 6.9
+ },
+ {
+  "id": "world1-6",
+  "say": "Maruti asked: Did anybody jump?",
+  "max": 4.5
+ },
+ {
+  "id": "world1-7",
+  "say": "The elder said: No. I do not believe anybody jumped.",
+  "max": 4.5
+ },
+ {
+  "id": "world1-8",
+  "say": "His mother had told him the wind was his father.",
+  "max": 4.5
+ },
+ {
+  "id": "world1-9",
+  "say": "That morning, for the first time, he leaned on it.",
+  "max": 6.9
+ },
+ {
+  "id": "level6-1",
+  "say": "Behind the door Maruti found a sweet, glowing mango. But it was not the one in the sky."
+ },
+ {
+  "id": "level6-2",
+  "say": "So he did something nobody had ever done. He bent his knees, and he jumped at the sun."
+ },
+ {
+  "id": "level6-3",
+  "say": "The sun is very, very hot. His father Vayu saw him go, and flew behind him, blowing cool air so he would not burn."
+ },
+ {
+  "id": "level6-4",
+  "say": "Surya, the god of the sun, saw a tiny boy coming up with his arms wide open."
+ },
+ {
+  "id": "level6-5",
+  "say": "Surya said: He thinks I am a fruit! He is only a child. I will not burn him."
+ },
+ {
+  "id": "level7-1",
+  "say": "On the way up he met some geese. Bar-headed geese are real, and they can fly right over the Himalayas, the highest mountains on earth."
+ },
+ {
+  "id": "level7-2",
+  "say": "Maruti asked: Excuse me. Are you going to the sun?"
+ },
+ {
+  "id": "level7-3",
+  "say": "They were not. But they did not mind a passenger."
+ },
+ {
+  "id": "level8-1",
+  "say": "Then came the monsoon. Every summer it brings the rain that makes the rice and the mangoes grow."
+ },
+ {
+  "id": "level8-2",
+  "say": "Thunder and lightning belong to Indra, the king of the gods. Remember that name. You will meet him soon."
+ },
+ {
+  "id": "level8-3",
+  "say": "Maruti said: Hello, thunder! I am just passing through!"
+ },
+ {
+  "id": "level9-1",
+  "say": "Above the storm it was quiet. The earth was as small as a ball, and the stars were close enough to touch."
+ },
+ {
+  "id": "level9-2",
+  "say": "Maruti said: Mother will never believe this."
+ },
+ {
+  "id": "level10-1",
+  "say": "Somebody else wanted the sun that day. It was Rahu, a shadow with a head and no body."
+ },
+ {
+  "id": "level10-2",
+  "say": "In the old stories, when the sky goes dark in the daytime, that is Rahu, swallowing the sun. We call it an eclipse."
+ },
+ {
+  "id": "level10-3",
+  "say": "Rahu asked: The sun is my dinner! Who are you?"
+ },
+ {
+  "id": "level10-4",
+  "say": "Maruti said: I was here first."
+ },
+ {
+  "id": "world2-1",
+  "say": "Maruti said: You are bigger than you looked.",
+  "max": 4.5
+ },
+ {
+  "id": "world2-2",
+  "say": "Surya said: So are you.",
+  "max": 4.5
+ },
+ {
+  "id": "world2-3",
+  "say": "Rahu said: You promised me the sun! There is a monkey eating it!",
+  "max": 4.5
+ },
+ {
+  "id": "world2-4",
+  "say": "Indra said: If the sun goes out, everything ends. Forgive me, child.",
+  "max": 16.5
+ },
+ {
+  "id": "world2-7",
+  "say": "The wind had one son on that mountain.",
+  "max": 6.9
+ },
+ {
+  "id": "world2-8",
+  "say": "It lay down beside him, and would not get up.",
+  "max": 9.3
+ },
+ {
+  "id": "level11-1",
+  "say": "Rahu ran crying to Indra, the king of the gods. And Indra was afraid. Without the sun, everything on earth would die."
+ },
+ {
+  "id": "level11-2",
+  "say": "So he threw his thunderbolt. It hit the little boy on the chin, and he fell, all the way down to a mountain."
+ },
+ {
+  "id": "level11-3",
+  "say": "He did not wake up. Vayu found his son lying there, and his heart broke."
+ },
+ {
+  "id": "level11-4",
+  "say": "He picked him up, carried him into a cave, and stopped the wind."
+ },
+ {
+  "id": "level11-5",
+  "say": "But the wind is also the breath inside us. When Vayu stopped, nobody in the world could breathe properly."
+ },
+ {
+  "id": "level11-6",
+  "say": "Not the birds. Not the deer. Not even the gods."
+ },
+ {
+  "id": "level11-7",
+  "say": "In the cave, Maruti is sleeping. In his dream he walks through the silent world, looking for his father."
+ },
+ {
+  "id": "level11-8",
+  "say": "Help him carry a little breath to everyone he meets."
+ },
+ {
+  "id": "level12-1",
+  "say": "In the forest, the leaves have stopped halfway down. They are waiting for the wind."
+ },
+ {
+  "id": "level12-2",
+  "say": "Maruti asked: Father? Are you in here?"
+ },
+ {
+  "id": "level12-3",
+  "say": "No one answers. When you are very sad, sometimes you go quiet too."
+ },
+ {
+  "id": "level13-1",
+  "say": "This village was dancing when the wind stopped. The drummer's hands are still in the air."
+ },
+ {
+  "id": "level13-2",
+  "say": "Maruti said: I do not have much breath. But we can share."
+ },
+ {
+  "id": "level13-3",
+  "say": "Give a little of your breath to each of them, and the feast can go on."
+ },
+ {
+  "id": "level14-1",
+  "say": "Even the sea is holding its breath. This wave stopped just before it fell."
+ },
+ {
+  "id": "level14-2",
+  "say": "Maruti said: Please do not remember what you were doing. Not until I am past."
+ },
+ {
+  "id": "level15-1",
+  "say": "Outside the cave, the gods have come to say sorry. With them is Brahma, who made the world."
+ },
+ {
+  "id": "level15-2",
+  "say": "Indra said: I was afraid, and I hurt a child. I was wrong."
+ },
+ {
+  "id": "level15-3",
+  "say": "Inside, the dream is almost over. One thing is left: the Stillness. You cannot hit it. You can only give."
+ },
+ {
+  "id": "world3-1",
+  "say": "The wind had carried his son into a cave, and every breath in the world went with him.",
+  "max": 6.9
+ },
+ {
+  "id": "world3-2",
+  "say": "Brahma said: Vayu. They are dying out there.",
+  "max": 4.5
+ },
+ {
+  "id": "world3-3",
+  "say": "Vayu said: So was he.",
+  "max": 16.5
+ },
+ {
+  "id": "world3-6",
+  "say": "And the wind let go.",
+  "max": 9.3
+ },
+ {
+  "id": "world3-8",
+  "say": "Maruti said: Father? My face hurts.",
+  "max": 4.5
+ },
+ {
+  "id": "world3-9",
+  "say": "And every tree in Kishkindha bowed at once.",
+  "max": 4.5
+ },
+ {
+  "id": "level16-1",
+  "say": "Brahma touched the boy with one gentle hand. And Maruti opened his eyes!"
+ },
+ {
+  "id": "level16-2",
+  "say": "Vayu was so happy that he let the wind blow again. All over the world, everyone breathed in."
+ },
+ {
+  "id": "level16-3",
+  "say": "The gods wanted to make it right. So each of them gave Maruti a gift, called a boon. A boon is a promise that a god can never break."
+ },
+ {
+  "id": "level16-4",
+  "say": "Maruti asked: Presents? For me?"
+ },
+ {
+  "id": "level16-5",
+  "say": "First came Varuna, who looks after every river and every sea."
+ },
+ {
+  "id": "level16-6",
+  "say": "Varuna said: My gift: water will never hurt you. Come and try it!"
+ },
+ {
+  "id": "level17-1",
+  "say": "This is Yama. He meets everyone at the end of a long life. He looks serious, but he is always fair."
+ },
+ {
+  "id": "level17-2",
+  "say": "Yama said: My gift: you will never be ill, and I will not come for you."
+ },
+ {
+  "id": "level17-3",
+  "say": "Maruti said: Thank you. I like your buffalo."
+ },
+ {
+  "id": "level18-1",
+  "say": "Vishvakarma is the builder of the gods. He made their palaces, their chariots and their weapons."
+ },
+ {
+  "id": "level18-2",
+  "say": "Vishvakarma said: My gift: nothing I have made can ever hurt you."
+ },
+ {
+  "id": "level18-3",
+  "say": "Maruti asked: Can I jump on it?"
+ },
+ {
+  "id": "level18-4",
+  "say": "Vishvakarma said: I have never been asked that before."
+ },
+ {
+  "id": "level19-1",
+  "say": "Kubera guards all the treasure in the world. Gold, jewels, everything!"
+ },
+ {
+  "id": "level19-2",
+  "say": "Kubera said: Take anything you like."
+ },
+ {
+  "id": "level19-3",
+  "say": "Maruti did not want gold. Kubera's gift was a great gada, a mace that would keep him safe."
+ },
+ {
+  "id": "level20-1",
+  "say": "The last one to come was Indra, who had thrown the thunderbolt."
+ },
+ {
+  "id": "level20-2",
+  "say": "Indra said: I hurt you, and I am sorry. My gift: my thunder will never harm you again."
+ },
+ {
+  "id": "level20-3",
+  "say": "Maruti asked: It is all right. Is that your elephant? Can he play?"
+ },
+ {
+  "id": "level20-4",
+  "say": "His name is Airavata, and yes. He can."
+ },
+ {
+  "id": "world4-1",
+  "say": "They gave him the best seat in heaven. His feet did not reach the edge.",
+  "max": 4.5
+ },
+ {
+  "id": "world4-2",
+  "say": "Brahma said: No weapon of mine will end you.",
+  "max": 4.5
+ },
+ {
+  "id": "world4-3",
+  "say": "Surya said: A hundredth part of my light. And when you are ready, lessons.",
+  "max": 4.5
+ },
+ {
+  "id": "world4-4",
+  "say": "Indra said: I broke your jaw. I cannot unbreak it.",
+  "max": 4.5
+ },
+ {
+  "id": "world4-5",
+  "say": "But nobody will forget who took my thunderbolt on the chin. Hanuman.",
+  "max": 6.9
+ },
+ {
+  "id": "world4-6",
+  "say": "Hanuman said: Ha-nu-man.",
+  "max": 4.5
+ },
+ {
+  "id": "world4-7",
+  "say": "Anjana asked: What did they give you?",
+  "max": 4.5
+ },
+ {
+  "id": "world4-8",
+  "say": "Hanuman said: Everything!",
+  "max": 4.5
+ },
+ {
+  "id": "world4-9",
+  "say": "She laughed. Then she looked at the size of the gada, and at the size of the world.",
+  "max": 6.9
+ },
+ {
+  "id": "level21-1",
+  "say": "Maruti came home with a new name. In the old language, hanu means jaw. The boy whose jaw was hurt by the thunderbolt was now called Hanuman."
+ },
+ {
+  "id": "level21-2",
+  "say": "He had gifts from all the gods. He was the strongest boy in the world. And he was five."
+ },
+ {
+  "id": "level21-3",
+  "say": "Near his home lived the hermits: wise old people who sit in the forest to pray and to think. They need it quiet."
+ },
+ {
+  "id": "level21-4",
+  "say": "Hanuman did not mean to be naughty. He only wanted to see what would happen."
+ },
+ {
+  "id": "level21-5",
+  "say": "Hanuman asked: What happens if I pull this one?"
+ },
+ {
+  "id": "level22-1",
+  "say": "The hermits asked him nicely to stop. He said sorry, and he meant it. Then he saw a dam."
+ },
+ {
+  "id": "level22-2",
+  "say": "A dam is a wall that holds back a river."
+ },
+ {
+  "id": "level22-3",
+  "say": "Hanuman asked: What is it holding back?"
+ },
+ {
+  "id": "level23-1",
+  "say": "The water washed right through the hermits' home. Nobody shouted, and that felt worse."
+ },
+ {
+  "id": "level23-2",
+  "say": "The sage asked: You are strong, child. But look behind you. Is this what strong is for?"
+ },
+ {
+  "id": "level23-3",
+  "say": "Hanuman walked back to look. And with every step, he felt a little less strong."
+ },
+ {
+  "id": "level24-1",
+  "say": "Nobody told him to mend the pots. He just sat down and started."
+ },
+ {
+  "id": "level24-2",
+  "say": "Hanuman asked: I broke them quickly. Why does mending take so long?"
+ },
+ {
+  "id": "level24-3",
+  "say": "Saying sorry is good. Putting it right is even better."
+ },
+ {
+  "id": "level25-1",
+  "say": "That night he looked into a pool, and somebody looked back. It was himself, with all his powers, showing off."
+ },
+ {
+  "id": "level25-2",
+  "say": "Hanuman said: I do not want to fight you."
+ },
+ {
+  "id": "level25-3",
+  "say": "You cannot win by hitting your own reflection. What happens if you sit down and are still?"
+ },
+ {
+  "id": "world5-1",
+  "say": "The eldest sage said: Child, you do not know how strong you are.",
+  "max": 4.5
+ },
+ {
+  "id": "world5-2",
+  "say": "So: you shall not know how strong you are.",
+  "max": 11.7
+ },
+ {
+  "id": "world5-4",
+  "say": "Hanuman asked: I had something. Just now. What was it?",
+  "max": 4.5
+ },
+ {
+  "id": "world5-5",
+  "say": "Anjana asked: For ever?",
+  "max": 4.5
+ },
+ {
+  "id": "world5-6",
+  "say": "The eldest sage said: Until someone who loves him reminds him, on the day it is needed.",
+  "max": 6.9
+ },
+ {
+  "id": "world5-7",
+  "say": "Hanuman asked: Am I still me?",
+  "max": 4.5
+ },
+ {
+  "id": "world5-8",
+  "say": "Anjana said: You mended nineteen water pots today without being told. You are more you than you were yesterday.",
+  "max": 9.3
+ },
+ {
+  "id": "level26-1",
+  "say": "The hermits put a spell on Hanuman. He would forget how strong he was, until the day someone reminded him."
+ },
+ {
+  "id": "level26-2",
+  "say": "It was not to be mean. It was to keep everyone safe until he was wise enough."
+ },
+ {
+  "id": "level26-3",
+  "say": "Anjana said: You have been strong, my love. Now it is time to learn."
+ },
+ {
+  "id": "level26-4",
+  "say": "Hanuman asked: Who is the best teacher?"
+ },
+ {
+  "id": "level26-5",
+  "say": "Anjana said: The one who sees everything, every day."
+ },
+ {
+  "id": "level26-6",
+  "say": "She pointed up. It was the sun."
+ },
+ {
+  "id": "level26-7",
+  "say": "Surya, the sun god, remembered the boy who had taken him for a mango. But the sun can never stop moving, not even for a lesson."
+ },
+ {
+  "id": "level26-8",
+  "say": "Hanuman said: Then I will move too!"
+ },
+ {
+  "id": "level26-9",
+  "say": "So he flew in front of the chariot, backwards, all day long, so that he could always look at his teacher."
+ },
+ {
+  "id": "level27-1",
+  "say": "Surya taught him to read, to think, and to choose his words. The oldest books in India were not written down at first. People sang them by heart."
+ },
+ {
+  "id": "level27-2",
+  "say": "Surya said: Anyone can shout. Learn to say the right thing, at the right time, kindly."
+ },
+ {
+  "id": "level28-1",
+  "say": "At noon the sun is hottest, and learning is hardest."
+ },
+ {
+  "id": "level28-2",
+  "say": "Surya asked: Do you want to stop?"
+ },
+ {
+  "id": "level28-3",
+  "say": "Hanuman said: Yes. But I am not going to."
+ },
+ {
+  "id": "level29-1",
+  "say": "In the afternoon they met a very old, very slow tortoise."
+ },
+ {
+  "id": "level29-2",
+  "say": "Surya said: You could be fast without him."
+ },
+ {
+  "id": "level29-3",
+  "say": "Hanuman said: But then he would miss the sunset."
+ },
+ {
+  "id": "level29-4",
+  "say": "Surya smiled. That was the lesson."
+ },
+ {
+  "id": "level30-1",
+  "say": "It is evening. Hanuman has learned everything the sun could teach."
+ },
+ {
+  "id": "level30-2",
+  "say": "Surya said: Five questions, small one. One for every place you have been."
+ },
+ {
+  "id": "level30-3",
+  "say": "He fell from the sky. He lost his strength. He mended what he broke. He is ready."
+ },
+ {
+  "id": "world6-1",
+  "say": "Surya said: You have learned it all, and you did it backwards. Go home.",
+  "max": 4.5
+ },
+ {
+  "id": "world6-2",
+  "say": "Hanuman said: I have not paid you.",
+  "max": 4.5
+ },
+ {
+  "id": "world6-3",
+  "say": "Surya said: Watching you was the payment.",
+  "max": 4.5
+ },
+ {
+  "id": "world6-4",
+  "say": "Hanuman said: That is not how it works.",
+  "max": 4.5
+ },
+ {
+  "id": "world6-5",
+  "say": "Surya said: Then look after my son, Sugriva. He will need a friend more than he will need a crown.",
+  "max": 6.9
+ },
+ {
+  "id": "world6-6",
+  "say": "The elder was asleep by the door, with a mango in his lap. He had been keeping it for somebody.",
+  "max": 6.9
+ },
+ {
+  "id": "world6-7",
+  "say": "Jambavan asked: Why are you so quiet, son of the wind? Have you forgotten?",
+  "max": 14.1
+ },
+ {
+  "id": "ending-1",
+  "say": "Years later, there was a good prince named Rama. A king with ten heads, Ravana, had stolen away Rama's wife, Sita, and hidden her across the sea."
+ },
+ {
+  "id": "ending-2",
+  "say": "Hanuman and his friends wanted to help. But no one could jump over a whole ocean. Hanuman sat quietly. He had forgotten that he could."
+ },
+ {
+  "id": "ending-3",
+  "say": "Then his friend Jambavan, the wise old bear, told him the story of a little boy who jumped at the sun."
+ },
+ {
+  "id": "ending-4",
+  "say": "Jambavan said: That boy was you."
+ },
+ {
+  "id": "ending-5",
+  "say": "And Hanuman remembered! He grew as tall as a mountain, and he leapt over the sea."
+ },
+ {
+  "id": "ending-6",
+  "say": "This time he was not hungry, and he was not showing off. He was helping a friend."
+ },
+ {
+  "id": "ending-7",
+  "say": "He found Sita and gave her Rama's ring, so she knew that help was coming. And in the end, she and Rama were together again."
+ },
+ {
+  "id": "ending-8",
+  "say": "People still tell his story today. When they feel small or afraid, they think of Hanuman: the strongest one of all, who used his strength to help."
+ },
+ {
+  "id": "ending-9",
+  "say": "And if you ever forget how strong you are, find a friend who will remind you."
+ }
+]

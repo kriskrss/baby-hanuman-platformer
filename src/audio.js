@@ -199,7 +199,7 @@ const AudioSys = {
     this.fadeTo("amb", st === "title" ? "amb-jungle" : front ? null : place.amb, 2);
     if (st === "playing" && game.level.boss) { this.track(place.boss || "boss"); this.track(place.music); }
     if (game.fight) Story.preload(place.world.story);
-    this.musicBus.gain.setTargetAtTime(MIX.music * (now < this.duckedUntil ? 0.3 : 1), now, now < this.duckedUntil ? 0.05 : 0.5);
+    this.musicBus.gain.setTargetAtTime(MIX.music * (now < this.duckedUntil ? 0.3 : Narrator.src ? 0.42 : 1), now, now < this.duckedUntil ? 0.05 : 0.5);
     this.tone.frequency.setTargetAtTime(st === "dead" ? 480 : 18000, now, st === "dead" ? 0.12 : 0.35);
     this.echo.gain.setTargetAtTime(front ? 0 : place.echo, now, 0.2);
     this.setLoop("draft", st === "playing" && game.player.lifted ? 0.5 : 0, 0.18);
