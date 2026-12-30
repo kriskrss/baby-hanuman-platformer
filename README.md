@@ -173,12 +173,15 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/main.js` | Game rules, input, saving, level flow |
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
+| `src/anim.js`, `src/moves.js` | Frame-by-frame animation: which frame shows when, and the list of frames (made by `tools/cut_clips.py`) |
 | `src/story.js` | Cutscene film, captions, panels and player |
 | `src/tales.js` | The words of the opening, the scene before each level, and the ending |
 | `src/narrator.js`, `src/voiced.js` | Reads the story aloud, and the list of lines recorded so far |
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/check_levels.js` | Finds shrines, signs, enemies and mangoes put in the wrong place |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
+| `tools/cut_clips.py` | Cuts the clips in `docs/animation/` into frame sheets in `assets/moves/` |
+| `tools/cut_world.py` | Cuts the pictures in `docs/world-art/` into skies, scenery and things to stand on |
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the music tracks and ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
@@ -207,7 +210,10 @@ topknot, red tilak, saffron dhoti and a slim curling tail (Sai's call, Dec 11, 2
   outlined. That is what keeps him readable, so there is no dark wash over the scene.
 - **Each place has its own sky**: dawn hills, lotus lake, banyan shade, dusk canopy,
   sunken hall, golden temples.
-- **His run** is the painted body over two drawn legs, so the feet really plant.
+- **Scenery is soft and upright, things to stand on are crisp and flat.** Skies are calm in the middle, each
+  place has its own pieces of scenery (`assets/middle/`) veiled in its haze colour, and nothing tall stands on the path.
+- **Movement is frame by frame**, cut from clips. Hanuman stands 93.8 units high in every clip (`HERO_TALL`), and
+  the still paintings are only shown until a sheet has loaded. One run stride is 12 frames, starting at a footfall.
 - Keep `imageSmoothingQuality` at `medium`. `high` cut the frame rate from 60 to 20.
 
 ## Sound direction
@@ -255,7 +261,9 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 
 - **Paintings:** AI-generated sheets in `assets/concept/`, skies in
   `assets/backgrounds/`, story panels in `assets/story/`. To recut the sprites:
-  `pip install pillow numpy scipy`, then `python3 tools/process_assets.py`.
+  `pip install pillow numpy scipy`, then `python3 tools/process_assets.py`,
+  and after it `python3 tools/cut_world.py pieces`, which repaints the things to stand on.
+  The clips and full-size world pictures are not in git, only what is cut from them.
 - **Music and sound:** original. Effects layer public-domain recordings; some instruments use MIT-licensed
   samples; see [docs/CREDITS.md](docs/CREDITS.md).
 - **Code:** vanilla JavaScript and canvas, no engine.

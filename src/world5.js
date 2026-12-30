@@ -2,8 +2,8 @@
 /* World 5, The Hermits' Grove: he has every power there is and is five years old. The
    first level invites him to break things; what he breaks stays broken (save.broken).
    Then he loses one power a level, and mends all of it. Boss: his own reflection. */
-const GROVE = { sky: "ashram", haze: "#e9d3b0", trees: ["banyan", "banana", "bamboo", "palm"] };
-const MOON = { sky: "moon", haze: "#33486f", trees: ["banyan", "bamboo"] };
+const GROVE = { sky: "ashram", haze: "#cdbd98" };
+const MOON = { sky: "moon", haze: "#2f4a7c" };
 const WOOD = { stone: ["straw", 26], crumble: ["bridge", 28], mover: ["bridge", 28] };
 const groveLevel = o => level({ skin: WOOD, zones: zones([1e9, GROVE]), ...o });
 /* Water in every gap between grounds. */
@@ -214,16 +214,15 @@ BOSSES.reflection = {
     glow(x0 + w / 2, e.floor + 24, 110, "255, 250, 220", 0.35 + 0.4 * calm);
     const upside = e.bowed || !game.fight;         // at rest, only a reflection
     const sits = p.sit && !upside && e.state !== "bluff";
-    const pose = sits ? "hanuman-meditate" : !upside && e.y < e.homeY - 6 ? "hanuman-jump" : "hanuman-idle", img = wash(pose, "#a9d4ff", 0.62);
-    if (!img) return;
-    const h = img.height * HERO_SCALE, iw = img.width * HERO_SCALE, face = upside ? p.facing : e.facing;
+    const face = upside ? p.facing : e.facing, [clip, frame] = upside ? heroMove(p, face) : sits ? ["hero-meditate", sway(ambientTime * 8, 20)]
+      : e.y < e.homeY - 6 ? ["hero-jump-b", 4] : Math.abs(e.vx) > 40 ? ["hero-run", ambientTime * 24] : ["hero-idle", 28 + sway(ambientTime * 7, 12)];
     const at = upside ? (e.bowed ? p.x + 18 - game.camera.x : cx) : cx;
     glow(at, feet - 24, 76, "150, 200, 255", upside ? 0.15 : 0.6);
     ctx.save();
     ctx.globalAlpha = upside ? 0.42 : 0.86;
     ctx.translate(at, upside ? e.floor + 6 : feet + 4);
     ctx.scale(face, upside ? -0.8 : 1);
-    ctx.drawImage(img, -iw / 2, -h, iw, h);
+    drawMove(clip, frame, 0, 0, HERO_TALL, false, ["#a9d4ff", 0.62]);
     ctx.restore();
   },
 };

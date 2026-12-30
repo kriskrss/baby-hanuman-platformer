@@ -22,7 +22,7 @@ function can(name) {
 function updateLesson() {
   const s = game.level.lesson, p = game.player;
   if (!s || s.taken || Math.abs(s.x - p.x - p.w / 2) > 60 || Math.abs(s.y - p.y - p.h) > 190) return;
-  s.taken = true; game.lessonTime = 6.5;
+  s.taken = true; game.lessonTime = 6.5; p.cheerPose = CHEER;
   p.prana = Math.max(p.prana, 60);
   AudioSys.play("checkpoint"); AudioSys.voice("v-win", 0.8); AudioSys.duck(2);
   burst(p.x + p.w / 2, p.y + 20, 40, `rgb(${POWERS[s.power].rgb})`, 300, 5, -30);
@@ -38,7 +38,7 @@ function airPowers(p, dt) {
     AudioSys.play("bud", 0.8, 0.8); AudioSys.voice("v-bud", 0.8);
     game.shake = Math.max(game.shake, 5); rumble(0.5, 0.4, 120);
     burst(p.x + p.w / 2, p.y + p.h, 22, "#ffe0a0", 260, 5, 260);
-    p.leapTrail = 0.5;
+    p.leapTrail = 0.5; puff("ring", p.x + p.w / 2, p.y + p.h, 190);
     return;
   }
   p.leapTrail = Math.max(0, (p.leapTrail || 0) - dt);
@@ -50,7 +50,7 @@ function airPowers(p, dt) {
     if (!near) {
       p.airPress = true;
       if (!p.stepped && !p.carrying && can("step") && (!L.breath || p.prana > 12)) {
-        p.stepped = true; p.jumpBuffer = 0; p.jumpHeld = false; p.vy = -640 * slow;
+        p.stepped = true; p.flipPose = FLIP; p.jumpBuffer = 0; p.jumpHeld = false; p.vy = -640 * slow;
         if (L.breath) p.prana -= 6;
         AudioSys.play("jump", 1, 1.3); AudioSys.voice("v-jump", 0.3);
         game.airRing = { x: p.x + p.w / 2, y: p.y + p.h, life: 1 };
@@ -70,7 +70,7 @@ function tryGiant(p) {
   if (p.prana < GIANT_COST) { showHint("Not enough prana to grow. Land some hits first.", 1.6); return true; }
   p.prana -= GIANT_COST; p.giant = GIANT_TIME;
   AudioSys.play("elder-land", 1, 0.7); AudioSys.voice("v-lift", 1); AudioSys.duck(0.6);
-  game.shake = 12; rumble(0.9, 0.8, 400);
+  game.shake = 12; rumble(0.9, 0.8, 400); puff("ring", p.x + p.w / 2, p.y + p.h, 300);
   burst(p.x + p.w / 2, p.y + 20, 36, "#ffcf6a", 320, 6, 100);
   return true;
 }

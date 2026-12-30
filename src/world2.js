@@ -1,10 +1,10 @@
 "use strict";
 /* World 2, The Sky Road: no ground anywhere. Every floor is cloud, goose, kite or star,
    and the sun grows larger behind each level. Boss: Rahu. */
-const SKY_MORNING = { sky: "clouds", haze: "#f3dcc0", trees: [] };
-const SKY_STORM = { sky: "storm", haze: "#8fa3b5", trees: [] };
-const SKY_STARS = { sky: "stars", haze: "#4a5688", trees: [] };
-const SKY_SUN = { sky: "sun", haze: "#ffd9a0", trees: [] };
+const SKY_MORNING = { sky: "clouds", haze: "#e2d6d4" };
+const SKY_STORM = { sky: "storm", haze: "#8297a8" };
+const SKY_STARS = { sky: "stars", haze: "#4d5a98" };
+const SKY_SUN = { sky: "sun", haze: "#ebbfc6" };
 /* Painting, then how far down it (in its own pixels) Hanuman's feet go, then which part of its width is floor. */
 const CLOUDS = { stone: ["cloud", 40], crumble: ["wisp", 36], mover: ["kite", 8, 0.02, 0.8] };
 const STORMS = { ...CLOUDS, stone: ["stormcloud", 40] };
@@ -239,8 +239,10 @@ BOSSES.rahu = {
     glow(cx, feet - 60, 150, chew ? "255, 190, 90" : "80, 70, 190", chew ? 0.8 : 0.5);
     ctx.save();
     ctx.translate(cx - e.facing * 22, feet + 34); ctx.rotate(rot); ctx.scale(2 - sy, sy);
-    drawSprite("rahu", 0, 0, h, e.facing > 0);
-    if (e.flash > 0.02) {
+    const wide = e.state === "aim" ? 7 + clamp(1 - e.timer / 0.6, 0, 1) * 5 : e.state === "charge" || e.state === "rise" ? 13 + sway(ambientTime * 10, 5) : sway(ambientTime * 6, 6);
+    const moves = drawMove("rahu-loom", wide, 0, 0, h, e.facing > 0, e.flash > 0.02 ? ["#fff3d6", 0.7] : null);
+    if (!moves) drawSprite("rahu", 0, 0, h, e.facing > 0);
+    if (e.flash > 0.02 && !moves) {
       const c = wash("rahu", "#fff3d6", 0.7), w = c && h * c.width / c.height;
       if (c) { if (e.facing > 0) ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, -h, w, h); }
     }

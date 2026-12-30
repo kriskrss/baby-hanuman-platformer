@@ -91,7 +91,8 @@ function newPlayer(x, y) {
     iframes: 0, healTimer: 0, afterglow: 0, carrying: null, swinging: null, grabCd: 0,
     animTime: 0, runPhase: 0, safeX: x, safeY: y, deadTimer: 0,
     hurtTimer: 0, landTimer: 0, attackPose: 0, sit: false,
-    giant: 0, big: 0, gliding: false, stepped: false, airPress: false, leapTrail: 0, throwPose: 0, waking: false,
+    giant: 0, big: 0, gliding: false, stepped: false, airPress: false, leapTrail: 0, waking: false,
+    flipPose: 0, throwPose: 0, landPose: 0, cheerPose: 0, still: 0, crouch: 0, backhand: false, lastSwing: -9,
   };
 }
 
@@ -427,6 +428,7 @@ function dropBoulder(b, vx, vy) {
   b.state = "thrown"; b.vx = vx; b.vy = vy; b.thrownByPlayer = true;
   b.x = p.x + p.w / 2; b.y = p.y - b.r - 6;
   p.carrying = null;
+  if (vx) p.throwPose = THROW;
 }
 
 function updateBoulder(b, dt) {
@@ -544,9 +546,10 @@ function updatePlayer(dt) {
   const p = game.player;
   const L = game.level;
   p.animTime += dt;
+  poseClocks(p, dt);
   if (p.grounded) {
     const prevFrame = Math.floor(p.runPhase) % 12;
-    p.runPhase += Math.abs(p.vx) * dt / 8;   // 12 units = one full stride
+    p.runPhase += Math.abs(p.vx) * dt / 10;  // 12 units = one full stride
     const frame = Math.floor(p.runPhase) % 12;
     if (frame !== prevFrame && (frame === 0 || frame === 6) && Math.abs(p.vx) > 120) {
       AudioSys.play(footstep(p, L));
@@ -589,7 +592,7 @@ function updatePlayer(dt) {
       p.swinging = null;
       p.grabCd = 0.45;
       p.vx = clamp(p.vx * 1.15 + p.facing * 170, -640, 640);
-      p.vy = Math.min(p.vy, 0) - 560;
+      p.vy = Math.min(p.vy, 0) - 560; p.flipPose = FLIP;
       AudioSys.play("jump", 1, 1.12);
       AudioSys.voice("v-dash", 0.5);
       AudioSys.play("vine", 0.6, 1.1);
@@ -662,7 +665,8 @@ function updatePlayer(dt) {
       AudioSys.play("boulder-throw"); AudioSys.voice("v-swing");
       p.attackCd = 0.3;
     } else {
-      p.attackTimer = 0.2; p.attackPose = 0.26; p.attackCd = 0.34;
+      p.attackTimer = 0.2; p.attackPose = SWING; p.attackCd = 0.34;
+      p.backhand = !p.backhand && p.animTime - p.lastSwing < 0.7; p.lastSwing = p.animTime;      // forehand, then backhand
       p.attackHit.clear();
       p.attackDown = keys.down && !p.grounded;
       p.attackUp = keys.up && !p.attackDown;
@@ -793,7 +797,8 @@ function updatePlayer(dt) {
   if (p.grounded && !wasGrounded) {
     AudioSys.play(p.fallSpeed > 820 ? "land-hard" : "land", clamp(0.45 + p.fallSpeed / 900, 0.5, 1));
     AudioSys.play(footstep(p, L), 1.3, 0.9);
-    p.landTimer = 0.14;
+    p.landTimer = 0.14; p.landPose = LANDING;
+    if (p.fallSpeed > 820) puff("dust", p.x + p.w / 2, p.y + p.h + 4, 190);
     burst(p.x + p.w / 2, p.y + p.h, 6, "#cfe8c8", 100, 3, 300);
   }
   if (p.grounded && p.groundPlat && ["ground", "stone", "branch", "bank"].includes(p.groundPlat.type)) {
@@ -828,7 +833,7 @@ function updatePlayer(dt) {
   /* --- hazards --- */
   for (const hz of L.hazards) {
     if (overlap(p, hz)) {
-      if (hz.kind === "water") AudioSys.play("splash");
+      if (hz.kind === "water") { AudioSys.play("splash"); puff("splash", p.x + p.w / 2, hz.y + 10, 240); }
       hurtPlayer(1, p.x + p.w / 2 + (p.vx > 0 ? 60 : -60));
       if (game.state === "playing") {
         p.x = p.safeX; p.y = p.safeY - p.h; p.vx = 0; p.vy = 0; p.dashTimer = 0;
@@ -1011,7 +1016,7 @@ function elderBows(e) {
   game.projectiles = [];
   game.shake = 8;
   AudioSys.play("elder-bow");
-  AudioSys.duck(2.5);
+  AudioSys.duck(2.5); game.player.cheerPose = CHEER;
   burst(e.x + e.w / 2, e.y + 40, 40, "#ffd27a", 300, 5, 200);
   showHint("The elder bows. The temple door opens for you.", 4);
 }

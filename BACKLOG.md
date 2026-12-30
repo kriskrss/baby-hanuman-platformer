@@ -7,8 +7,7 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] New music in the mood of Hollow Knight and Silksong, still Hanuman's: four pieces are in `tools/score.py`, waiting for a yes before the rest
 - [ ] Listen to the new sound effects on a phone and adjust; recorded monkey, elephant, goose, goat and cobra voices are still missing
 - [ ] Release: Google Play first, see `docs/RELEASE-PLAN.md`
-- [ ] Better looking worlds with a clear path: calm layered scenery behind, crisp things to stand on, from what Muse paints in `docs/world-art/`
-- [ ] Real frame-by-frame animation for Hanuman, the enemies and friends, cut from the clips Muse makes in `docs/animation/`
+- [ ] Animation still missing: the bronze cobra's strike (the clip came apart), the mace whirl, and the elephant, tortoise shell and boss moves that have no clip
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
@@ -23,6 +22,8 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 29, 2026: New world art in all 24 places, from Muse's pictures: calm skies, soft scenery, crisp things to stand on
+- [x] Dec 29, 2026: Frame-by-frame animation for Hanuman, the enemies, Rahu, the geese, the goat, the tortoise and the hit, dust, ring and splash effects
 - [x] Dec 29, 2026: Sound effects rebuilt from public-domain recordings layered with the tuned parts: more takes, never the same one twice running, landings that match the ground, own sounds for snakes, birds, chargers and wasps, an even mix
 - [x] Dec 26, 2026: Bug pass. The second shrine in The House of Lamps no longer drops him in the pit; he is safe after waking until he moves; shots stop at walls; mangoes can be taken from a vine; growing runs out on a vine; thorns end a dash; no leap or skipped page from the press that opened a card; title music stops in a hidden tab; sounds that fail to load are tried again; a misplaced mango and sign
 - [x] Dec 26, 2026: Sound button that remembers, Escape, Enter and arrow keys in the menus, the right button name over things to wake, add to home screen in full screen, a picture when the link is shared

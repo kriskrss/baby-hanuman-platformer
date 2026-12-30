@@ -1,10 +1,10 @@
 "use strict";
 /* World 4, The Hall of Boons: every god gives him something, and he tries it on at full
    speed. Each level switches on one gift. Boss: Airavata, who only wants to play. */
-const RIVER = { sky: "river", haze: "#cfe9e2", trees: [] };
-const LAMPS = { sky: "lamps", haze: "#24424c", trees: [] };
-const FORGE = { sky: "forge", haze: "#f3d2a4", trees: [] };
-const RAINBOW = { sky: "rainbow", haze: "#dcebf0", trees: [] };
+const RIVER = { sky: "river", haze: "#a0d2c9" };
+const LAMPS = { sky: "lamps", haze: "#345b69" };
+const FORGE = { sky: "forge", haze: "#e0c29c" };
+const RAINBOW = { sky: "rainbow", haze: "#c6dee0" };
 const MARBLE = { stone: ["marble", 18], crumble: ["marble", 18], mover: ["marble", 18], pan: ["marble", 18],
   ground: ["marble-floor", 14, "#c9ab7c", "#7d5f42", 0.09, 0.91, 76] };
 const boonLevel = o => level({ open: true, step: "step-stone", skin: MARBLE, ...o });

@@ -12,13 +12,13 @@ function addWorld(w) {
 const VIEW_W = 960, VIEW_H = 540;
 const GRAV = 2050;
 
-/* Skies. trees are the species seen behind the path. */
-const DAWN = { sky: "dawn-hills", haze: "#b9d3bf", trees: ["banyan", "palm", "bamboo", "banana"] };
-const LAKE = { sky: "lotus-lake", haze: "#bcd9d2", trees: ["palm", "pillar", "banana", "palm"] };
-const SHADE = { sky: "jungle-dawn", haze: "#6f9c8c", trees: ["banyan", "bamboo", "banyan", "pillar"] };
-const GOLD = { sky: "golden-temples", haze: "#e3bd8c", trees: ["pillar", "palm", "pillar", "banyan"] };
-const DUSK = { sky: "banyan-dusk", haze: "#6f8fa8", trees: ["banyan"] };
-const HALL = { sky: "sunken-hall", haze: "#3f6a6c", trees: ["pillar"] };
+/* Places. Each has a sky in assets/backgrounds/ and three pieces of scenery in assets/middle/. */
+const DAWN = { sky: "dawn-hills", haze: "#a3c6c4" };
+const LAKE = { sky: "lotus-lake", haze: "#b9d0c7" };
+const SHADE = { sky: "jungle-dawn", haze: "#3f7576" };
+const GOLD = { sky: "golden-temples", haze: "#dcb98e" };
+const DUSK = { sky: "banyan-dusk", haze: "#4b599b" };
+const HALL = { sky: "sunken-hall", haze: "#315654" };
 const zones = (...list) => list.map(([to, z]) => ({ to, ...z }));
 
 /* Platform types: ground, wall and glaze (the great gada breaks it) are solid, everything else is one-way.

@@ -27,11 +27,12 @@ function loadGame() {
       createElement: () => el(), body: node(), documentElement: { style: { setProperty() {} } }, querySelector: () => null, querySelectorAll: () => [], hidden: false },
     location: { search: "" }, navigator: {}, requestAnimationFrame() {},
     Image: class {}, localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
-    ambient() {}, drawWorld() {}, touchOn: () => false, setTimeout() {}, clearTimeout() {},
+    ambient() {}, drawWorld() {}, touchOn: () => false, setTimeout() {}, clearTimeout() {}, ambientTime: 0, fetch: () => new Promise(() => {}),
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "audio.js", "story.js", "voiced.js", "narrator.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "moves.js", "anim.js", "audio.js", "story.js", "voiced.js", "narrator.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+    "\n;puff = () => {};" +                         // nothing is drawn here
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, respawn, FLIERS, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";
   vm.runInContext(code, sandbox);

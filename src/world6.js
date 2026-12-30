@@ -2,11 +2,11 @@
 /* World 6, The Sun's School: he keeps up with Surya's chariot by running backwards, so the
    screen scrolls right to left. Levels are written left to right as usual and turned round
    by backwards(). He has only what he started with. Boss: the examination. */
-const EAST_SEA = { sky: "eastsea", haze: "#efd9cf", trees: [] };
-const PLAINS = { sky: "plains", haze: "#d5e6ee", trees: [] };
-const NOON = { sky: "noon", haze: "#fbeccb", trees: [] };
-const GHATS = { sky: "ghats", haze: "#dccf9f", trees: ["banyan", "palm", "banana"] };
-const EVENING = { sky: "evening", haze: "#d9806a", trees: [] };
+const EAST_SEA = { sky: "eastsea", haze: "#6f80c6" };
+const PLAINS = { sky: "plains", haze: "#96bdc9" };
+const NOON = { sky: "noon", haze: "#dcc4c0" };
+const GHATS = { sky: "ghats", haze: "#98a686" };
+const EVENING = { sky: "evening", haze: "#5f4c9a" };
 const GOLDEN = { stone: ["goldcloud", 24, 0.08, 0.92], crumble: ["wisp", 36], mover: ["goldcloud", 24, 0.08, 0.92], beat: ["book", 34], bank: ["cloudbank", 62] };
 
 function backwards(o) {

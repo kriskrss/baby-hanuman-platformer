@@ -37,7 +37,7 @@ function swim(p, dt) {
   if (!L.pools.length) return;
   const was = p.wet, pool = L.pools.find(q => p.x + p.w / 2 > q.x && p.x + p.w / 2 < q.x + q.w && p.y + p.h > q.y + 16);
   p.wet = !!pool;
-  if (p.wet && !was) { AudioSys.play("splash", 0.7); p.vy = Math.min(p.vy, 240); burst(p.x + p.w / 2, pool.y, 14, "#e2fbff", 200, 4, 500); }
+  if (p.wet && !was) { AudioSys.play("splash", 0.7); p.vy = Math.min(p.vy, 240); puff("splash", p.x + p.w / 2, pool.y + 6, 210); burst(p.x + p.w / 2, pool.y, 14, "#e2fbff", 200, 4, 500); }
   if (p.grounded && p.groundPlat.type === "water" && Math.random() < 0.6) burst(p.x + p.w / 2 - p.facing * 12, p.y + p.h, 2, "#effeff", 170, 3.5, 700);
   if (!p.wet) return;
   p.vx *= 1 - 1.1 * dt;
@@ -471,7 +471,8 @@ function drawSleeper(s, camX) {
   if (s.kind === "goat") {                         // untied, it leaves at once
     const run = s.awake ? Math.max(0, since - 0.3) * 260 : 0, k = s.awake ? clamp(1.6 - run / 700, 0, 1) : 1;
     ctx.save(); ctx.globalAlpha = k; ctx.translate(x + run, s.y + 5 - (s.awake ? Math.abs(Math.sin(since * 11)) * 20 : 0));
-    drawSprite("goat", 0, 0, 92, s.awake); ctx.restore();
+    if (!drawMove("goat-walk", s.awake ? since * 20 : 3, 0, 0, 92, s.awake)) drawSprite("goat", 0, 0, 92, s.awake);
+    ctx.restore();
     ctx.strokeStyle = "#6b4a22"; ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x - 62, s.y + 3); ctx.lineTo(x - 62, s.y - 34); ctx.stroke();
     if (!s.awake) { ctx.lineWidth = 2.5; ctx.strokeStyle = "#d8b878"; ctx.beginPath(); ctx.moveTo(x - 62, s.y - 28); ctx.quadraticCurveTo(x - 46, s.y - 8, x - 26, s.y - 44); ctx.stroke(); }
@@ -621,6 +622,11 @@ function drawSpecial(plat, x, y) {
   if (plat.type === "goose") {
     const flap = Math.sin(ambientTime * 9 + plat.phase * 20), up = flap > 0;
     const edge = Math.min(plat.x - plat.ox, plat.ox + plat.span - plat.x), a = clamp(edge / 70, 0, 1);
+    if (CLIPS["goose-fly"]) {
+      ctx.save(); ctx.globalAlpha = a;
+      drawMove("goose-fly", ambientTime * 11 + plat.phase * 20, x + plat.w / 2, y + 47, 152, plat.speed < 0); ctx.restore();
+      return true;
+    }
     const name = up ? "goose-up" : "goose-down", img = SPRITES[name];
     if (!ready(img)) return true;
     // both paintings are lined up on the bird's back
@@ -770,7 +776,7 @@ function wakeBoss(e, line, secs = 1.5) {
 function bestBoss(e, line) {
   e.hp = 0; e.bowed = true; e.state = "bow"; e.timer = 0; e.vx = e.vy = 0; e.dims = false;
   game.fight = false; game.projectiles = []; game.shake = 8;
-  AudioSys.play("elder-bow"); AudioSys.duck(2.5);
+  AudioSys.play("elder-bow"); AudioSys.duck(2.5); game.player.cheerPose = CHEER;
   burst(e.x + e.w / 2, e.y + e.h / 2, 40, "#ffd27a", 300, 5, 200);
   showHint(line, 4);
 }

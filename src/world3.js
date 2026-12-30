@@ -2,11 +2,11 @@
 /* World 3, The Breathless World: Vayu has shut himself away and nothing moves. Prana
    becomes breath, which runs down. He spends it (E) to wake things. Nothing here is an
    enemy, and there are hardly any sounds. Boss: the Stillness, beaten by giving. */
-const STILL = { sky: "still", haze: "#cfdadb", trees: [] };
-const STILL_SEA = { sky: "sea", haze: "#dcdccf", trees: [] };
-const DEEP = { sky: "breath", haze: "#1c2c48", trees: [] };
+const STILL = { sky: "still", haze: "#4b5d8a" };
+const STILL_SEA = { sky: "sea", haze: "#b4b8a8" };
+const DEEP = { sky: "breath", haze: "#22365c" };
 const FROZEN = { stone: ["glass", 14], crumble: ["leaf", 26], bank: ["still-ground", 33],
-  ground: ["still-ground", 33, "#4b5d66", "#2b3942"] };
+  ground: ["still-ground", 33, "#3a4a62", "#1c2740"] };
 const stillLevel = o => level({ open: true, breath: true, step: "none", skin: FROZEN, ...o });
 /* A drum on its stand: a thing to climb on, and a spring once it wakes. */
 function village(P) {

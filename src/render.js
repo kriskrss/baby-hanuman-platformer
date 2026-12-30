@@ -34,12 +34,11 @@ function adaptQuality(ms) {
 /* ------------------------------------------------------------------ assets */
 const SPRITES = {};
 const SPRITE_NAMES = [
-  "hanuman-idle", "hanuman-run-body", "hanuman-jump", "hanuman-fall", "hanuman-attack", "hanuman-whirl", "gada", "hanuman-meditate",
-  "hanuman-hurt", "cobra", "bee", "langur", "lotus", "shrine", "mango", "temple-door",
-  "ground", "slab", "slab-cracked", "branch", "banyan", "bamboo", "palm", "pillar",
-  "banana", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
+  "hanuman-idle", "hanuman-jump", "hanuman-fall", "hanuman-whirl", "gada", "hanuman-meditate",
+  "cobra", "bee", "langur", "lotus", "shrine", "mango", "temple-door",
+  "ground", "slab", "slab-cracked", "branch", "boulder", "wall-block", "sign", "fern", "flowers", "thorns",
 ];
-/* The current level's zones: sky painting, haze colour, trees behind the path. */
+/* The current level's zones: sky painting and the colour of its air. */
 const zoneAt = x => game.level.zones.findIndex(z => x < z.to);
 function loadArt(name, folder = "sprites") {
   if (SPRITES[name]) return;
@@ -52,8 +51,13 @@ let artFor = null;
 function loadLevelArt() {
   if (artFor === game.level) return;
   artFor = game.level;
-  for (const z of game.level.zones) loadArt(z.sky, "backgrounds");
+  washed.clear();
+  for (const { sky } of game.level.zones) {
+    loadArt(sky, "backgrounds");
+    if (!game.level.vertical) for (const i of AIRY.get(sky) || THREE) loadArt(`${sky}-${i}`, "middle");
+  }
   for (const name of LEVELS[game.index].world.art || []) loadArt(name);
+  loadLevelClips(game.level);
 }
 const ready = img => img && img.complete && img.naturalWidth > 0;
 
@@ -159,22 +163,22 @@ function hazeMix(mid) {
   if (down < FADE) return [[ZONES[z].haze, 1], [ZONES[z - 1].haze, 0.5 - down / FADE / 2]];
   return [[ZONES[z].haze, 1]];
 }
-/* One row of trees: species from the zone where the tree is met, haze from the sky. */
-function drawTrees(camX, par, spacing, size, base, haze, seed, mix) {
+/* Up in the sky only far mountains are seen, and only these paintings of them. */
+const AIRY = new Map([["clouds", [1]], ["storm", [2]], ["stars", [1, 2, 3]], ["sun", [2]]]), THREE = [1, 2, 3];
+/* The middle distance: each place has three paintings of its own (assets/middle/). They stand in
+   two rows, veiled in the colour of the air, so nothing back there looks like something to stand on. */
+function drawMiddle(camX, camY, par, spacing, size, base, haze, seed, mix) {
   const off = camX * par, ZONES = game.level.zones;
+  base -= camY * par;
   for (let i = Math.floor((off - 420) / spacing); i * spacing < off + VIEW_W + 420; i++) {
     const wx = i * spacing + hash(i + seed) * spacing * 0.5;
-    const z = ZONES[Math.max(0, zoneAt((wx - VIEW_W / 2) / par + VIEW_W / 2))];
-    if (!z.trees.length) continue;
-    const name = z.trees[Math.floor(hash(i * 3 + seed) * z.trees.length)];
-    const c = wash(name, mix[0][0], haze);
+    const { sky } = ZONES[Math.max(0, zoneAt((wx - VIEW_W / 2) / par + VIEW_W / 2))];
+    const set = AIRY.get(sky) || THREE, name = `${sky}-${set[(((i + (i % 9 > 4 ? 1 : 0)) % set.length) + set.length) % set.length]}`, c = wash(name, mix[0][0], haze);
     if (!c) continue;
-    const h = size * (0.85 + hash(i + seed * 2) * 0.3) * (name === "banyan" ? 1.12 : name === "banana" ? 0.75 : 1);
-    const w = h * c.width / c.height;
+    const s = Math.min(size / 440, size * 1.25 / c.width) * (0.85 + hash(i + seed * 2) * 0.3), w = c.width * s, h = c.height * s;
     ctx.save();
     ctx.translate(wx - off, base);
     if (hash(i + 7 * seed) > 0.5) ctx.scale(-1, 1);
-    if (name !== "pillar") ctx.transform(1, 0, Math.sin(ambientTime * 0.7 + i) * 0.012, 1, 0, 0);
     for (const [color, share] of mix) {
       ctx.globalAlpha = share;
       ctx.drawImage(wash(name, color, haze), -w / 2, -h, w, h);
@@ -194,9 +198,9 @@ function drawBackground(camX, camY) {
     drawSky(z - 1, camX, camY, 0.5 - (mid - ZONES[z - 1].to) / FADE / 2);
   }
   if (game.level.vertical) return drawBoughs(camX, camY);
-  drawTrees(camX, 0.28, 330, 330, 520, 0.62, 3, mix);
+  drawMiddle(camX, camY, 0.24, 430, 330, 505, 0.62, 3, mix);
   for (const [c, a] of mix) mist(c, 300, 0.55 * a);
-  drawTrees(camX, 0.52, 520, 470, 560, 0.34, 11, mix);
+  if (!AIRY.has(ZONES[z].sky)) drawMiddle(camX, camY, 0.46, 700, 460, 560, 0.45, 11, mix);
   for (const [c, a] of mix) mist(c, 360, 0.7 * a);
   // slow shafts of morning light
   ctx.save();
@@ -277,7 +281,7 @@ function drawGround(plat, camX) {
   if (openL) drawSprite("fern", x + 12, y + 26, 46);
   if (openR) drawSprite("fern", x + plat.w - 12, y + 26, 46, true);
 }
-/* Flowers, ferns and broken pillars standing behind the path. */
+/* Flowers and ferns along the path: nothing taller, so nothing hides a ledge. */
 function drawDecor(camX) {
   if (game.level.open) return;
   for (const plat of game.level.platforms) {
@@ -289,8 +293,6 @@ function drawDecor(camX) {
       const k = hash(wx * 1.7);
       if (k < 0.42) drawSprite("flowers", x, plat.y + 6, 40 + k * 40, k < 0.2);
       else if (k < 0.74) drawSprite("fern", x, plat.y + 14, 52 + k * 20, k < 0.6);
-      else if (k < 0.86 && !game.level.dark) drawSprite("banana", x, plat.y + 6, 150, k < 0.8);
-      else if (game.level.zones[zoneAt(wx)].trees.includes("pillar")) drawSprite("pillar", x, plat.y + 8, 170, k < 0.93);
     }
   }
 }
@@ -515,13 +517,16 @@ function drawEnemy(e, camX) {
     else if (e.bowed) { sy = 0.86; rot = e.facing * 0.2; }
     sx = 2 - sy;
   }
+  const m = foeMove(e, { flip, sx, sy, rot, y });
+  ({ flip, sx, sy, rot, y } = m);
+  const body = (bottom, tint) => (m.clip && drawMove(m.clip, m.i, 0, bottom, h, flip, tint)) || drawSprite(name, 0, bottom, h, flip);
   if (e.flash > 0) { sx *= 1 + e.flash * 1.9; sy *= 1 - e.flash * 1.7; }   // squashed by the blow
   if (e.fling) {
     const f = e.fling, k = Math.max(0, 1 - f.t / 1.4);
     ctx.save();
     ctx.globalAlpha = Math.min(1, k * 3);
     ctx.translate(cx, e.y + e.h / 2); ctx.rotate(f.dir * f.t * 13); ctx.scale(sx, sy);
-    drawSprite(name, 0, h / 2, h, flip);
+    body(h / 2);
     ctx.restore();
     return;
   }
@@ -532,8 +537,8 @@ function drawEnemy(e, camX) {
   }
   ctx.save();
   ctx.translate(cx, y); ctx.rotate(rot); ctx.scale(sx, sy);
-  drawSprite(name, 0, 0, h, flip);
-  if (e.flash > 0) {
+  body(0, m.clip && e.flash > 0 ? ["#fff3d6", 0.8] : null);
+  if (e.flash > 0 && !m.clip) {
     const c = wash(name, "#fff3d6", 0.8);
     if (c) { if (flip) ctx.scale(-1, 1); const w = h * c.width / c.height; ctx.drawImage(c, -w / 2, -h, w, h); }
   }
@@ -558,6 +563,7 @@ function drawEnemy(e, camX) {
 
 /* A painted starburst where the gada lands. */
 function drawImpact(m, camX) {
+  if (drawMove("fx-hit", Math.floor(m.turn * 3) * 7 + clamp(1 - m.life, 0, 0.99) * 7, m.x - camX, m.y, m.big ? 330 : 230)) return;
   const grow = 1 - m.life ** 3, R = (m.big ? 74 : 50) * (0.72 + 0.5 * grow), points = m.big ? 11 : 8;
   ctx.save();
   ctx.translate(m.x - camX, m.y); ctx.rotate(m.turn * TAU);
@@ -578,45 +584,17 @@ function drawImpact(m, camX) {
 /* Painted poses: [feet-centre x, ground y] in sprite pixels. */
 const HERO_SCALE = 0.176;
 const POSES = {
-  "hanuman-idle": [264, 531], "hanuman-run-body": [226, 452], "hanuman-jump": [235, 470],
-  "hanuman-fall": [240, 452], "hanuman-attack": [196, 542], "hanuman-whirl": [196, 542], "hanuman-meditate": [225, 440], "hanuman-hurt": [200, 393],
+  "hanuman-idle": [264, 531], "hanuman-jump": [235, 470], "hanuman-fall": [240, 452], "hanuman-whirl": [196, 542], "hanuman-meditate": [225, 440],
 };
-/* The run is the painted body over two drawn legs with proper foot plants. */
-function drawLeg(hipX, hipY, phase, far) {
-  const f = ((phase % 1) + 1) % 1, STANCE = 0.42;
-  let fx, fy, toe;
-  if (f < STANCE) {
-    const t = f / STANCE;
-    fx = 66 - 138 * t; fy = 438 - Math.max(0, t - 0.7) * 50; toe = Math.max(0, t - 0.6) * 1.7 - (t < 0.15 ? 0.3 : 0);
-  } else {
-    const t = (f - STANCE) / (1 - STANCE), e = t * t * (3 - 2 * t);
-    fx = -72 + 138 * e; fy = 423 - Math.sin(t * Math.PI) * 44 + t * 12; toe = 0.7 * (1 - t) - 0.35 * t;
-  }
-  fx += hipX - 4;
-  const L = 47;
-  let dx = fx - hipX, dy = fy - hipY, d = Math.hypot(dx, dy);
-  if (d > L * 1.98) { dx *= L * 1.98 / d; dy *= L * 1.98 / d; d = L * 1.98; }
-  const a = Math.atan2(dy, dx) - Math.acos(clamp(d / (2 * L), -1, 1));
-  const kx = hipX + Math.cos(a) * L, ky = hipY + Math.sin(a) * L;
-  const ax = hipX + dx, ay = hipY + dy;
-  const skin = far ? "#c9781f" : "#eda03a", ink = "#3a1906";
-  const limb = (color, grow) => {
-    ctx.strokeStyle = color; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.lineWidth = 46 + grow; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kx, ky); ctx.stroke();
-    ctx.lineWidth = 34 + grow; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();
-    ctx.save();
-    ctx.translate(ax, ay); ctx.rotate(toe);
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.ellipse(13, 3, 30 + grow / 2, 13 + grow / 2, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-  };
-  limb(ink, 8); limb(skin, 0);
-  if (!far) {                                      // rim light down the shin
-    ctx.strokeStyle = "rgba(255, 214, 120, 0.75)"; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(kx + 9, ky); ctx.lineTo(ax + 8, ay - 8); ctx.stroke();
-  }
+/* A still painting of him, standing at 0, 0. */
+function drawStill(pose, face, tint) {
+  const img = SPRITES[pose];
+  if (!ready(img)) return;
+  ctx.save();
+  ctx.scale(face * HERO_SCALE, HERO_SCALE);
+  ctx.drawImage((tint && wash(pose, tint, 0.75)) || img, -POSES[pose][0], -POSES[pose][1]);
+  ctx.restore();
 }
-
 function drawPlayer(camX) {
   const p = game.player;
   if (!p || game.state === "dead" || game.state === "title") return;
@@ -635,54 +613,22 @@ function drawPlayer(camX) {
   glow(cx, p.y + 14, 84, "255, 214, 120", 0.34);
   drawPowers(p, cx, feet);
 
-  const running = p.grounded && Math.abs(p.vx) > 40 && p.healTimer <= 0;
-  const cycle = p.runPhase / 12;
-  let pose = "hanuman-idle", lean = clamp(p.vx * 0.0003, -0.12, 0.12), bob = 0, sx = 1, sy = 1;
   const healing = p.healTimer > 0 || p.afterglow > 0;
-  if (p.hurtTimer > 0) { pose = "hanuman-hurt"; lean = 0; }
-  else if (healing || p.sit) return drawMeditation(p, cx, feet, healing);
-  else if (p.attackPose > 0 && p.attackUp) {
-    pose = "hanuman-whirl";
-    lean = p.facing * (-0.6 + Math.sin((1 - p.attackPose / WHIRL) * Math.PI) * 0.12);
-  } else if (p.attackPose > 0) {
-    pose = "hanuman-attack";
-    const t = 1 - p.attackPose / 0.26, e = 1 - (1 - t) ** 3;
-    lean = p.facing * (p.attackDown ? 1.9 : -0.55 + e * 0.75);
-  } else if (p.dashTimer > 0) { pose = "hanuman-fall"; lean = p.facing * 0.1; sx = 1.22; sy = 0.84; }
-  else if (p.swinging) { pose = "hanuman-jump"; lean = -p.swinging.angle * 0.8; }
-  else if (!p.grounded) {
-    pose = p.vy < 80 ? "hanuman-jump" : "hanuman-fall";
-    sy = clamp(1 + Math.abs(p.vy) * 0.00009, 1, 1.08); sx = 2 - sy;
-  } else if (running) {
-    pose = "hanuman-run-body";
-    bob = -Math.abs(Math.sin(cycle * TAU + 0.5)) * 3.4;
-    lean = p.facing * (0.03 + Math.sin(cycle * TAU) * 0.03);
-  } else { sy = 1 + Math.sin(p.animTime * 2.6) * 0.012; sx = 2 - sy; }
-  if (p.landTimer > 0 && p.grounded) { sy *= 1 - p.landTimer * 0.9; sx *= 1 + p.landTimer * 0.7; }
-
+  if (p.hurtTimer <= 0 && (healing || p.sit)) return drawMeditation(p, cx, feet, healing);
+  const whirl = p.attackPose > 0 && p.attackUp && p.hurtTimer <= 0;
   // at the sun's school he faces his teacher, whichever way he is running
-  const face = game.level.backward && pose !== "hanuman-attack" && pose !== "hanuman-whirl" && p.dashTimer <= 0 && p.hurtTimer <= 0 ? 1 : p.facing;
-  if (face !== p.facing) lean = -lean * 0.5;
-  // tail-dash afterimages
-  const img = SPRITES[pose];
-  if (!ready(img)) return;
-  const [ox, oy] = POSES[pose];
+  const face = game.level.backward && p.attackPose <= 0 && p.dashTimer <= 0 && p.hurtTimer <= 0 ? 1 : p.facing;
+  const [clip, frame, tilt] = heroMove(p, face);
+  let lean = whirl ? p.facing * (-0.6 + Math.sin((1 - p.attackPose / WHIRL) * Math.PI) * 0.12) : tilt;
+  const squash = p.landTimer > 0 && p.grounded ? p.landTimer * 0.6 : 0;
+  const hangs = clip === "hero-vine";              // held by the hands, not standing on the feet
   const paint = (dx, alpha, tint) => {
-    const src = tint ? wash(pose, tint, 0.75) : img;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(cx + dx, feet + 3);
-    if (p.attackDown && pose === "hanuman-attack") ctx.translate(0, -34);
+    ctx.translate(cx + dx, hangs ? p.y + 18 : feet + 3);
     ctx.rotate(lean);
-    ctx.scale(1 + p.big * 0.95, 1 + p.big * 0.95);
-    ctx.scale(sx * face * HERO_SCALE, sy * HERO_SCALE);
-    ctx.translate(-ox, (p.attackDown && pose === "hanuman-attack" ? 200 : 0) - oy);
-    if (pose === "hanuman-run-body") {
-      drawLeg(206, 366, cycle + 0.5, true);
-      drawLeg(238, 368, cycle, false);
-      ctx.translate(0, bob / HERO_SCALE);
-    }
-    ctx.drawImage(src, 0, 0);
+    ctx.scale((1 + p.big * 0.95) * (1 + squash), (1 + p.big * 0.95) * (1 - squash));
+    if (whirl || !drawMove(clip, frame, 0, 0, HERO_TALL, face < 0, tint && [tint, 0.75])) drawStill(whirl ? "hanuman-whirl" : p.grounded ? "hanuman-idle" : p.vy < 80 ? "hanuman-jump" : "hanuman-fall", face, tint);
     ctx.restore();
   };
   if (p.dashSafe > 0 && p.hurtTimer <= 0) {        // golden for as long as nothing can touch him
@@ -697,9 +643,9 @@ function drawPlayer(camX) {
     for (let i = 5; i > 0; i--) paint(-p.facing * (8 + i * 22) * k, (0.42 - i * 0.065) * k, i % 2 ? "#ffb03a" : "#fff0b8");
   }
   const blink = p.iframes > 0 && p.hurtTimer <= 0 && Math.floor(ambientTime * 14) % 2 === 0;
-  if (game.level.yoke) drawSprite("yoke", cx - p.facing * 2, p.y + 48 + bob + Math.sin(p.animTime * 5) * 1.5, 62);
-  if (pose !== "hanuman-whirl") return paint(0, blink ? 0.4 : 1);
-  const dx = (385 - ox) * HERO_SCALE * face, dy = (262 - oy) * HERO_SCALE;       // his fists, leaning back
+  if (game.level.yoke) drawSprite("yoke", cx - p.facing * 2, p.y + 48 + Math.sin(p.animTime * 5) * 1.5, 62);
+  if (!whirl) return paint(0, blink ? 0.4 : 1);
+  const [ox, oy] = POSES["hanuman-whirl"], dx = (385 - ox) * HERO_SCALE * face, dy = (262 - oy) * HERO_SCALE;       // his fists, leaning back
   const hx = cx + dx * Math.cos(lean) - dy * Math.sin(lean), hy = feet + 3 + dx * Math.sin(lean) + dy * Math.cos(lean);
   const t = 1 - p.attackPose / WHIRL, turn = 0.5 - (1 - (1 - t) ** 1.7) * (TAU + 1.3);
   whirlTrail(hx, hy, turn, face, t);
@@ -713,8 +659,7 @@ function drawPlayer(camX) {
 }
 /* Eyes shut, palms together. Mending a petal also lifts him off the ground, over a lotus of light. */
 function drawMeditation(p, cx, feet, healing) {
-  const img = SPRITES["hanuman-meditate"], [ox, oy] = POSES["hanuman-meditate"];
-  if (!ready(img)) return;
+  const ox = POSES["hanuman-meditate"][0];
   const face = game.level.backward ? 1 : p.facing, breath = Math.sin(ambientTime * 2.4);
   const since = p.healTimer > 0 ? HEAL_TIME - p.healTimer : HEAL_TIME + AFTERGLOW - p.afterglow;
   const down = healing ? clamp(since / 0.13, 0, 1) : 1;                          // settling into the pose
@@ -739,10 +684,11 @@ function drawMeditation(p, cx, feet, healing) {
     ctx.beginPath(); ctx.arc(cx, feet - 38, 34 + 80 * (1 - (1 - t) ** 3), 0, TAU); ctx.stroke();
   }
   const mace = 376;                                  // the gada, right of here, stays on the ground
-  for (const [x0, w, up] of [[mace, img.width - mace, 0], [0, mace, lift]]) {
+  for (const [x0, w, up] of [[mace, 400, 0], [-200, mace + 200, lift]]) {
     ctx.save();
-    ctx.translate(cx, feet + 3 - up); ctx.scale(sx * face * HERO_SCALE, sy * HERO_SCALE); ctx.translate(-ox, -oy);
-    ctx.drawImage(img, x0, 0, w, img.height, x0, 0, w, img.height);
+    ctx.translate(cx, feet + 3 - up); ctx.scale(sx * face, sy);
+    ctx.beginPath(); ctx.rect((x0 - ox) * HERO_SCALE, -120, w * HERO_SCALE, 140); ctx.clip();
+    if (!drawMove("hero-meditate", sway(ambientTime * 8, 20), 0, 0, HERO_TALL)) drawStill("hanuman-meditate", 1);
     ctx.restore();
   }
   if (game.level.yoke) drawSprite("yoke", cx - face * 2, feet - 18 - lift, 62);
@@ -764,7 +710,10 @@ function whirlTrail(x, y, turn, face, t) {
 
 /* ------------------------------------------------------------------- world */
 function drawBoulder(x, y, r, spin) {
-  if (game.level.tortoise) return drawSprite("tortoise", x, y + r + 4, 58, game.player.facing > 0);
+  if (game.level.tortoise) {
+    const flip = game.player.facing > 0, walks = game.player.carrying ? ambientTime * 7 : 0;      // he goes on walking in the air
+    return drawMove("tortoise-walk", walks, x, y + r + 4, 58, flip) || drawSprite("tortoise", x, y + r + 4, 58, flip);
+  }
   ctx.save();
   ctx.translate(x, y); ctx.rotate(spin || 0);
   const rock = LEVELS[game.index].world.rock || "boulder";
@@ -851,9 +800,10 @@ function drawWorld() {
   for (const b of L.boulders) {
     if (b.state !== "gone" && b.state !== "carried") drawBoulder(b.x - camX, b.y, b.r, b.spin);
   }
-  if (p.carrying) drawBoulder(p.carrying.x - camX, p.carrying.y - 16, p.carrying.r, 0);
+  if (p.carrying) drawBoulder(p.carrying.x - camX, p.carrying.y - (game.level.tortoise ? 22 : 34), p.carrying.r, 0);
   drawPlayer(camX);
   for (const m of game.impacts) drawImpact(m, camX);
+  drawPuffs(camX);
 
   for (const pr of game.projectiles) {
     const x = pr.x - camX;
