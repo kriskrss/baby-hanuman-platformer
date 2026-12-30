@@ -21,7 +21,7 @@ from synth import SR, band, high, low, noise, tt
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "audio" / "sfx"
 D3, D4, D5, D6 = 50, 62, 74, 86
-LONG = {"checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win"}   # as in audio.js
+LONG = {"checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win", "boss-rise", "wake"}   # as in audio.js
 SFX = {}
 
 

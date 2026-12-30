@@ -406,7 +406,7 @@ function damageEnemy(e, dmg, fromX, knock = 260) {
   const p = game.player;
   p.prana = clamp(p.prana + 13, 0, 100);
   AudioSys.play(out ? "gada-ko" : "gada-hit", 1, e.boss ? 0.8 : 1, e.x);
-  if (out) { AudioSys.duck(0.25); AudioSys.voice("v-ko", 0.6, 0.22); }
+  if (out) { AudioSys.duck(0.25); AudioSys.voice("v-ko", 0.45, 0.22); }
   if (e.boss && e.hp > 0) AudioSys.play(BOSSES[e.kind].cry || "elder-call", 1, 1.15, e.x);
   burst(e.x + e.w / 2, e.y + e.h / 2, 12, "#ffe6a8", 220, 4);
   if (FLIERS.has(e.kind)) { e.vx += (e.x < fromX ? -1 : 1) * knock; e.vy -= 120; }
@@ -594,7 +594,7 @@ function updatePlayer(dt) {
       p.vx = clamp(p.vx * 1.15 + p.facing * 170, -640, 640);
       p.vy = Math.min(p.vy, 0) - 560; p.flipPose = FLIP;
       AudioSys.play("jump", 1, 1.12);
-      AudioSys.voice("v-dash", 0.5);
+      AudioSys.voice("v-dash", 0.3);
       AudioSys.play("vine", 0.6, 1.1);
       burst(p.x + p.w / 2, p.y + 20, 8, "#bfe8a8", 140, 3, 150);
     }
@@ -640,7 +640,7 @@ function updatePlayer(dt) {
     if (p.carrying) {
       const b = p.carrying;
       if (L.tortoise) dropBoulder(b, p.facing * 90, -120); else dropBoulder(b, p.facing * 540 + p.vx * 0.35, -430);
-      AudioSys.play("boulder-throw"); AudioSys.voice("v-swing");
+      AudioSys.play("boulder-throw"); AudioSys.voice("v-swing", 0.4);
     } else {
       for (const b of L.boulders) {
         if (b.state === "idle" &&
@@ -662,7 +662,7 @@ function updatePlayer(dt) {
     if (p.carrying) {
       const b = p.carrying;
       dropBoulder(b, p.facing * 560 + p.vx * 0.35, keys.down && !p.grounded ? 60 : -440);
-      AudioSys.play("boulder-throw"); AudioSys.voice("v-swing");
+      AudioSys.play("boulder-throw"); AudioSys.voice("v-swing", 0.4);
       p.attackCd = 0.3;
     } else {
       p.attackTimer = 0.2; p.attackPose = SWING; p.attackCd = 0.34;
@@ -674,7 +674,7 @@ function updatePlayer(dt) {
       AudioSys.play("gada-swing", 1, p.attackUp ? 0.86 : 1);
       if (!p.attackUp && !p.attackDown && can("sun")) game.projectiles.push({ kind: "sunbolt", owner: null, reflected: true,
         x: p.x + p.w / 2 + p.facing * 34, y: p.y + 24, vx: p.facing * 540, vy: 0, r: 18, life: 0.6 });
-      AudioSys.voice("v-swing", 0.5);
+      AudioSys.voice("v-swing", 0.3);
     }
   }
   if (p.attackTimer > 0) {
@@ -694,7 +694,7 @@ function updatePlayer(dt) {
       }
     }
     for (const pr of game.projectiles) {        // bat venom and mangoes back
-      if (pr.reflected || pr.kind === "wave") continue;
+      if (pr.reflected || pr.kind === "wave" || pr.kind === "pillar") continue;
       if (overlap(hb, { x: pr.x - pr.r, y: pr.y - pr.r, w: pr.r * 2, h: pr.r * 2 })) reflect(pr);
     }
   }
@@ -708,7 +708,7 @@ function updatePlayer(dt) {
     p.vy = Math.min(p.vy, 0);
     p.dashSafe = 0.16 + 0.24;      // stays untouchable for a moment after it ends
     AudioSys.play("dash");
-    AudioSys.voice("v-dash", 0.65);
+    AudioSys.voice("v-dash", 0.4);
     game.shake = Math.max(game.shake, 4);
     rumble(0.35, 0.5, 90);
     for (let i = 0; i < 12; i++) game.particles.push({ x: p.x + p.w / 2 - p.facing * 10, y: p.y + 6 + Math.random() * p.h,
@@ -742,7 +742,7 @@ function updatePlayer(dt) {
     p.vy = L.low ? -640 : p.carrying ? -715 : -800;
     p.grounded = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpHeld = true;
     AudioSys.play("jump", 1, p.carrying ? 0.85 : 1);
-    AudioSys.voice("v-jump", 0.4);
+    AudioSys.voice("v-jump", 0.2);
     burst(p.x + p.w / 2, p.y + p.h, 7, "#cfe8c8", 110, 3, 260);
   }
   if (!keys.jump && p.jumpHeld && p.vy < -300) { p.vy = -300; p.jumpHeld = false; }
@@ -950,6 +950,7 @@ function updateProjectiles(dt) {
   const p = game.player;
   for (const pr of game.projectiles) {
     pr.life -= dt;
+    if (pr.kind === "pillar") { updatePillar(pr, dt); continue; }
     if (pr.kind === "wave") {
       pr.x += pr.vx * dt;
       const wave = { x: pr.x - 16, y: pr.y - 26, w: 32, h: 26 };
@@ -1405,6 +1406,7 @@ function frame(now) {
   pollGamepad();
   AudioSys.tick();
   Story.tick();
+  dt = tickGrand(dt);
   if (game.state === "title") {
     game.time += dt;
     titlePan += dt * 26;

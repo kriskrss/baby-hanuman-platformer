@@ -196,6 +196,10 @@ BOSSES.rahu = {
         const act = ["charge", "spit", "bite"][e.move++ % 3];
         e.state = act === "charge" ? "aim" : act === "spit" ? "puff" : "rise";
         e.timer = act === "charge" ? 0.85 : act === "spit" ? 0.7 : 1.0;
+        if (act === "bite" && angry) for (let i = 0; i < 5; i++) {   // the dark comes up out of the ground on his way to the sun
+          const x = i ? A.x0 + 90 + (i - 1) * (A.x1 - A.x0 - 180) / 3 : pcx;
+          pillar(e, x, e.floor, i ? 1.0 + i * 0.16 : 0.9, "shadow");
+        }
         if (act === "charge") AudioSys.play("rahu-growl", 0.8, 1.2, ecx);
       }
     } else if (e.state === "aim") {                // drops to his height and shakes

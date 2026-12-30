@@ -171,6 +171,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/world6.js` | World 6: levels and Surya's examination |
 | `src/mechanics.js` | What later worlds add: geese, lightning, breath, the wave, water, gears, glaze, new foes |
 | `src/main.js` | Game rules, input, saving, level flow |
+| `src/grand.js` | The magic of the boss fights: entrances, light, slow motion, second phases, endings, and the pillars of shadow and water |
 | `src/audio.js` | Music, ambience and effects playback |
 | `src/render.js` | Everything drawn on the canvas |
 | `src/anim.js`, `src/moves.js` | Frame-by-frame animation: which frame shows when, and the list of frames (made by `tools/cut_clips.py`) |
@@ -183,7 +184,8 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/cut_clips.py` | Cuts the clips in `docs/animation/` into frame sheets in `assets/moves/` |
 | `tools/cut_world.py` | Cuts the pictures in `docs/world-art/` into skies, scenery and things to stand on |
 | `tools/synth.py` | The instruments |
-| `tools/make_music.py` | Composes the music tracks and ambience loops |
+| `tools/score.py` | Composes the music of the levels |
+| `tools/make_music.py` | Composes the film music and ambience loops, and exports all tracks |
 | `tools/make_sfx.py` | Builds the sound effects |
 | `tools/foley.py`, `tools/recordings/` | Recipes that layer real recordings into the effects, with the loudness of each |
 | `tools/cut_cutscene.py` | Cuts the films for all six worlds from their clips |
@@ -218,25 +220,29 @@ topknot, red tilak, saffron dhoti and a slim curling tail (Sai's call, Dec 11, 2
 
 ## Sound direction
 
+The mood is Hollow Knight and Silksong, the notes are Hanuman's: a soft piano, celesta, harp and low
+strings in a large, dark room, with bansuri, a bowed voice and hand drums on top, every place in its own raga.
 One tune runs through everything: the Maruti motif, a leap up the scale to high Sa
 (S G P S') and a tumble back down. Sa is always D, and pitched effects are tuned to it.
+The effects live in the same room: few layers, dark tops, quiet when they are routine and big when they matter,
+and anything with a note is played by the instruments of the score.
 
 | Track | Where | Colour |
 |---|---|---|
 | `title` | Title | Harp and bansuri, slow |
 | `leap` | The First Leap | Hamsadhwani, playful six |
-| `lake` | Lotus Lake | Yaman, santoor and flute |
+| `lake` | Lotus Lake | Yaman, still water, every note leaves a ring |
 | `banyan` | The Great Banyan | Durga, seven beats to the bar |
-| `temple` | The Sunken Temple | Bhairav, low flute, long echo |
-| `court` | The Elder's Court | A shehnai and dhol procession |
-| `boss` | The elder's fight | Kirwani, fast sitar and dhol |
+| `temple` | The Sunken Temple | Bhairav, low and echoing |
+| `court` | The Elder's Court | A slow procession, horns and bowed strings |
+| `boss` | The elder's fight | Kirwani, running strings and drums |
 | `sky` | Above the Mist, The Goose Road | Bhupali, harp and flute in open air |
-| `storm` | Monsoon Wall, The Shadow | Megh, the raga of rain, drums first |
+| `storm` | Monsoon Wall, The Shadow | Megh, the raga of rain, low strings running |
 | `stars` | The Star Fields | The motif in slow motion |
-| `still` | World 3 | A tanpura and very little else |
+| `still` | World 3 | A few piano notes, and the world holding them |
 | `hush` | The Stillness | A note held longer than is comfortable |
-| `river` | The River Court, The Treasury | Marimba and flute, new toys |
-| `lamps` | The House of Lamps | Slow, courteous harp |
+| `river` | The River Court, The Treasury | Harp, marimba and flute, new toys |
+| `lamps` | The House of Lamps | Slow and courteous, a clock somewhere |
 | `forge` | The Maker's Forge, The Rainbow Gate | Anvils in time |
 | `sumo` | Airavata | A very large animal trying to dance |
 | `ashram` | The Quiet Ashram | Tiptoe pizzicato that keeps breaking into a run |
@@ -250,7 +256,7 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 | `film6` | The fee | Written to the film. The star brings the last note back, and it stops on a breath in |
 | `story` | The first film and the painted cutscenes | The motif as a lullaby |
 
-- Mangoes picked in quick succession climb the scale.
+- Mangoes picked in quick succession climb the raga of the music that is playing (`RAGA` in `src/audio.js`).
 - Footsteps change with grass, stone and wood; the temple echoes.
 - After changing story text: `node tools/make_narration.js`, record the changed lines, `python3 tools/cut_narration.py`.
 - To rebuild: `python3 tools/make_music.py [track]`, `python3 tools/make_sfx.py [effect]`.

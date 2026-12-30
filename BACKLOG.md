@@ -4,10 +4,9 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Next
 
-- [ ] New music in the mood of Hollow Knight and Silksong, still Hanuman's: four pieces are in `tools/score.py`, waiting for a yes before the rest
-- [ ] Listen to the new sound effects on a phone and adjust; recorded monkey, elephant, goose, goat and cobra voices are still missing
+- [ ] Listen to the new music and sound effects on a phone and adjust; recorded monkey, elephant, goose, goat and cobra voices are still missing
 - [ ] Release: Google Play first, see `docs/RELEASE-PLAN.md`
-- [ ] Put in what Muse makes in `docs/muse-3/`: real animal voices and places, boss animation, the bronze cobra's strike, the mace whirl, icon, shop banner, loading picture and map
+- [ ] Put in what Muse makes in `docs/muse-3/`: real animal voices and places, boss animation, boss magic, the bronze cobra's strike, the mace whirl, icon, shop banner, loading picture and map
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
@@ -22,6 +21,9 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 29, 2026: Boss fights with magic: name and entrance, a sky that answers, second phases, a grand last blow. Rahu calls up pillars of shadow, Airavata pillars of water
+- [x] Dec 29, 2026: New music for all 21 places in the mood of Hollow Knight and Silksong
+- [x] Dec 29, 2026: Sound effects rethought to live in the same room as the music: darker, fewer layers, quieter steps, bigger blows; recorded rain and water behind the levels
 - [x] Dec 29, 2026: New world art in all 24 places, from Muse's pictures: calm skies, soft scenery, crisp things to stand on
 - [x] Dec 29, 2026: Frame-by-frame animation for Hanuman, the enemies, Rahu, the geese, the goat, the tortoise and the hit, dust, ring and splash effects
 - [x] Dec 29, 2026: Sound effects rebuilt from public-domain recordings layered with the tuned parts: more takes, never the same one twice running, landings that match the ground, own sounds for snakes, birds, chargers and wasps, an even mix

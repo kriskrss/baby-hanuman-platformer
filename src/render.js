@@ -756,7 +756,9 @@ function drawWorld() {
   ctx.imageSmoothingQuality = "medium";  // "high" costs two thirds of the frame rate
   ctx.fillStyle = "#cfe0cf"; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const camY = game.camera.y;
+  grandZoom(camX, camY);
   drawBackground(camX, camY);
+  drawAwe(camX, camY);
   drawChariot();
   ctx.save();
   ctx.translate(0, -camY + (shake ? (Math.random() - 0.5) * shake * 0.6 : 0));
@@ -804,6 +806,7 @@ function drawWorld() {
   drawPlayer(camX);
   for (const m of game.impacts) drawImpact(m, camX);
   drawPuffs(camX);
+  drawMagic(camX);
 
   for (const pr of game.projectiles) {
     const x = pr.x - camX;
@@ -857,6 +860,8 @@ function drawWorld() {
   const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.5, VIEW_W / 2, VIEW_H / 2, VIEW_H * 1.05);
   vg.addColorStop(0, "rgba(40, 20, 20, 0)"); vg.addColorStop(1, "rgba(40, 20, 20, 0.36)");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0);   // what follows is on the glass, not in the world
+  drawCurtain();
 
   if (game.state !== "title") { if (!(game.lessonTime > 0)) drawSignBubble(camX); drawHUD(); drawLessonCard(); }
   if (game.fade > 0) {

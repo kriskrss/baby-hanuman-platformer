@@ -112,7 +112,7 @@ https://github.com/thewh1teagle/kokoro-onnx/releases and see `tools/make_voice.p
 
 ## Recorded sounds
 
-The recordings in `tools/recordings/` are layered into the effects by `tools/foley.py`. All are
+The recordings in `tools/recordings/` are layered into the effects by `tools/foley.py`, and into the rain, lake and cave behind the levels by `tools/make_music.py`. All are
 marked CC0 (public domain) on OpenGameArt; no credit is required, and it is given gladly:
 
 - 100 CC0 SFX, https://opengameart.org/content/100-cc0-sfx
@@ -126,6 +126,6 @@ marked CC0 (public domain) on OpenGameArt; no credit is required, and it is give
 
 ## Everything else
 
-The compositions are original. The bansuri, tanpura, tabla, dhol, bells and conch, all the
-ambience and the tuned part of the effects are modelled in `tools/synth.py`, `tools/make_music.py` and
+The compositions are original. The tanpura, tabla, dhol, bells and conch, the rest of
+the ambience and the tuned part of the effects are modelled in `tools/synth.py`, `tools/make_music.py` and
 `tools/make_sfx.py`.

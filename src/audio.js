@@ -7,8 +7,8 @@
    ends, so looping the middle is seamless even though AAC adds a little silence. */
 const LOOP_PAD = 0.25;
 const LOOPS = {
-  title: 43.2, leap: 56.448, lake: 55.68, banyan: 57.4, temple: 63.36,
-  court: 59.04, boss: 58.24, story: 48, sky: 57.6, storm: 53.76, stars: 57.6, still: 60, hush: 44.8, river: 57.6, lamps: 57.6, forge: 53.76, sumo: 51.2, ashram: 57.6, walk: 57.6, school: 57.6, exam: 57.6, film2: 48, film3: 48, film4: 48, film5: 48, film6: 48,
+  title: 93.24, leap: 78.72, lake: 69.12, banyan: 60.2, temple: 83.2,
+  court: 64.8, boss: 81.984, story: 60.48, sky: 68.88, storm: 57.6, stars: 64, still: 70.4, hush: 64, river: 60.8, lamps: 74.4, forge: 64, sumo: 76.8, ashram: 67.2, walk: 76.8, school: 76.8, exam: 59.52, film2: 48, film3: 48, film4: 48, film5: 48, film6: 48,
   "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27,
 };
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
@@ -22,16 +22,21 @@ const TAKES = {
   thunder: 2, zap: 1, chomp: 1, honk: 2, "rahu-growl": 2,
   chant: 1, "pot-break": 4, mend: 1, bleat: 1,
   clang: 3, whoomp: 2, trumpet: 1,
-  wake: 1, "breathe-in": 1, heartbeat: 1, "wave-roar": 1,
+  "boss-gather": 1, "boss-blast": 2, "breathe-in": 1, heartbeat: 1, "wave-roar": 1,
   "ui-move": 1, "ui-ok": 1, page: 3,
   // Hanuman himself (tools/make_voice.py)
   "v-jump": 3, "v-swing": 3, "v-dash": 2, "v-bud": 2, "v-hurt": 2, "v-fall": 1, "v-ko": 3, "v-mango": 2,
   "v-lift": 1, "v-back": 1, "v-win": 1,
 };
-const LONG = ["checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win"];
-const TUNED = new Set(["mango", "mango-all", "reflect", "bud", "lamp", "ui-move", "ui-ok", ...LONG]);
+const LONG = ["checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win", "boss-rise", "wake"];
+const TUNED = new Set(["mango", "mango-all", "reflect", "bud", "lamp", "ui-move", "ui-ok", "chant", "mend", ...LONG]);
 const MIX = { master: 0.9, music: 0.72, amb: 0.8, sfx: 0.95 };
-const SCALE = [0, 2, 4, 7, 11, 12, 14, 16];        // Hamsadhwani, for runs of mangoes
+const ROOM = 0.1;                                  // every place has a little air round it; caves have more
+/* The notes a run of mangoes climbs: the raga of the music that is playing. */
+const RAGA = { major: [0, 2, 4, 5, 7, 9, 11, 12], minor: [0, 2, 3, 5, 7, 8, 10, 12], yaman: [0, 2, 4, 7, 9, 11, 12, 14], still: [0, 3, 5, 7, 10, 12, 15, 17],
+  leap: [0, 2, 4, 7, 11, 12, 14, 16], banyan: [0, 2, 5, 7, 9, 12, 14, 17], temple: [0, 1, 4, 5, 7, 8, 11, 12], khamaj: [0, 2, 4, 5, 7, 9, 10, 12],
+  sky: [0, 2, 4, 7, 9, 12, 14, 16], storm: [0, 2, 5, 7, 10, 12, 14, 17], walk: [0, 2, 5, 7, 11, 12, 14, 17] };
+const SCALES = { lake: "yaman", stars: "yaman", court: "khamaj", ashram: "khamaj", river: "major", school: "major", lamps: "minor", forge: "minor", hush: "still" };
 
 const AudioSys = {
   ctx: null, muted: false, buffers: {}, tracks: new Map(), loops: {},
@@ -132,14 +137,15 @@ const AudioSys = {
     const now = this.ctx.currentTime;
     if (chance < 1 && now < this.voiceUntil) return;
     this.voiceUntil = now + wait + 0.9;
-    if (wait) setTimeout(() => this.play(name, 0.75), wait * 1000); else this.play(name, 0.75);
+    if (wait) setTimeout(() => this.play(name, 0.6), wait * 1000); else this.play(name, 0.6);
   },
   /* Mangoes picked quickly climb the scale; the last one in a level rings out. */
   mango(x, last) {
     this.chain = game.time - this.chainAt < 1.8 && game.time >= this.chainAt ? this.chain + 1 : 0;
     this.chainAt = game.time;
-    this.play("mango", 1, 2 ** (SCALE[Math.min(this.chain, SCALE.length - 1)] / 12), x);
-    if (last) { this.play("mango-all", 1); this.voice("v-win", 1, 0.3); } else this.voice("v-mango", 0.3);
+    const tune = LEVELS[game.index].music, scale = RAGA[SCALES[tune] || tune] || RAGA.leap;
+    this.play("mango", 1, 2 ** (scale[Math.min(this.chain, scale.length - 1)] / 12), x);
+    if (last) { this.play("mango-all", 1); this.voice("v-win", 1, 0.3); } else this.voice("v-mango", 0.15);
   },
   startLoop(name) {
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
@@ -211,13 +217,13 @@ const AudioSys = {
     const film = st === "story" && Story.film;
     if (film && !film.rolling) this.track(film.music);      // quiet until the film starts
     const music = film ? (film.rolling ? film.music : null) : front ? st : game.fight ? place.boss || "boss" : place.music;
-    this.fadeTo("music", music, music === "boss" ? 0.5 : 1.6);
+    this.fadeTo("music", music, game.fight ? 0.6 : 1.6);
     this.fadeTo("amb", st === "title" ? "amb-jungle" : front ? null : place.amb, 2);
     if (st === "playing" && game.level.boss) { this.track(place.boss || "boss"); this.track(place.music); }
     if (game.fight) Story.preload(place.world.story);
     this.musicBus.gain.setTargetAtTime(MIX.music * (now < this.duckedUntil ? 0.3 : Narrator.src ? 0.42 : 1), now, now < this.duckedUntil ? 0.05 : 0.5);
     this.tone.frequency.setTargetAtTime(st === "dead" ? 480 : 18000, now, st === "dead" ? 0.12 : 0.35);
-    this.echo.gain.setTargetAtTime(front ? 0 : place.echo, now, 0.2);
+    this.echo.gain.setTargetAtTime(ROOM + (front ? 0 : place.echo), now, 0.2);
     this.setLoop("draft", st === "playing" && game.player.lifted ? 0.5 : 0, 0.18);
     if (st !== "playing") this.setBuzz(0);
   },

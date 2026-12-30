@@ -155,7 +155,7 @@ function rainbowGate() {
 function airavata(x, floor) {
   return { kind: "airavata", boss: true, x: x - 75, y: floor - 112, homeX: x - 75, homeY: floor - 112, floor, w: 150, h: 112,
     vx: 0, vy: 0, hp: 3, maxHp: 3, facing: -1, timer: 0, flash: 0, dead: false, bowed: false, state: "sleep",
-    look: -1, step: 0, stride: 0, trunk: 0, ear: 0, sink: 0, lean: 0 };
+    look: -1, turn: 0, step: 0, stride: 0, trunk: 0, ear: 0, sink: 0, lean: 0 };
 }
 /* His limbs follow what he is doing: legs by distance walked, the rest eased. */
 function moveLimbs(e, dt) {
@@ -163,14 +163,14 @@ function moveLimbs(e, dt) {
   e.look += clamp(e.facing - e.look, -7 * dt, 7 * dt);
   e.stride = near(e.stride, s === "fall" ? 0.5 : speed < 12 ? 0 : clamp(0.16 + speed / 1100, 0, 0.5), 8);
   e.step += s === "fall" ? 16 * dt : e.stride > 0.02 ? e.vx * e.facing * Math.PI / (2 * e.stride * 100) * dt : 0;
-  e.trunk = near(e.trunk, e.bowed ? 0.25 + 0.2 * Math.sin(game.time * 2) : { aim: 0.95, teeter: 0.75, fall: 1, charge: 0.45, ride: 0.6 }[s] || 0, 6);
-  e.ear = near(e.ear, { aim: 1, charge: 0.7, teeter: 0.9, fall: 1 }[s] || 0.15, 7);
+  e.trunk = near(e.trunk, e.bowed ? 0.25 + 0.2 * Math.sin(game.time * 2) : { aim: 0.95, spout: 1, teeter: 0.75, fall: 1, charge: 0.45, ride: 0.6 }[s] || 0, 6);
+  e.ear = near(e.ear, { aim: 1, spout: 1, charge: 0.7, teeter: 0.9, fall: 1 }[s] || 0.15, 7);
   e.sink = near(e.sink, e.bowed ? 1 : s === "aim" ? 0.16 : 0, 5);
   e.lean = near(e.lean, s === "teeter" ? e.edge * (0.16 + 0.05 * Math.sin(game.time * 11)) : s === "fall" ? e.lean + e.vx * 0.012 : s === "charge" ? e.facing * 0.035 : 0, 7);
 }
 BOSSES.airavata = {
   name: "Airavata", cry: "trumpet",
-  reset(e) { Object.assign(e, { x: e.homeX, y: e.homeY, vx: 0, vy: 0, hp: e.maxHp, state: "sleep", timer: 0, facing: -1 }); },
+  reset(e) { Object.assign(e, { x: e.homeX, y: e.homeY, vx: 0, vy: 0, hp: e.maxHp, state: "sleep", timer: 0, facing: -1, turn: 0 }); },
   guard(e) {
     const p = game.player, away = p.x + 18 < e.x + e.w / 2 ? 1 : -1;
     if (["fall", "ride", "sleep"].includes(e.state)) return true;
@@ -215,7 +215,16 @@ BOSSES.airavata = {
     if (e.state === "rest") {
       e.facing = pcx >= ecx ? 1 : -1;
       e.vx += (e.facing * 70 - e.vx) * 3 * dt;
-      if (e.timer <= 0) { e.state = "aim"; e.timer = 0.75 - more * 0.1; AudioSys.play("trumpet", 0.8, 1.15, ecx); }
+      if (e.timer <= 0 && more && e.turn++ % 2 === 0) {   // he remembers whose clouds these are
+        e.state = "spout"; e.timer = 1.5; AudioSys.play("trumpet", 1, 0.9, ecx);
+        for (const [i, off] of [0, -170, 170, ...(more > 1 ? [-340, 340] : [])].entries()) {
+          const x = pcx + off;
+          if (x > A.x0 + 30 && x < A.x1 - 30) pillar(e, x, e.floor, 0.95 + Math.ceil(i / 2) * 0.2, "water");
+        }
+      } else if (e.timer <= 0) { e.state = "aim"; e.timer = 0.75 - more * 0.1; AudioSys.play("trumpet", 0.8, 1.15, ecx); }
+    } else if (e.state === "spout") {
+      e.vx *= 1 - 5 * dt;
+      if (e.timer <= 0) { e.state = "rest"; e.timer = 0.5; }
     } else if (e.state === "aim") {
       e.vx *= 1 - 5 * dt;
       if (e.timer <= 0) { e.state = "charge"; e.vx = e.facing * 160; }
