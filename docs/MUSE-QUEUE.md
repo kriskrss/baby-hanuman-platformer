@@ -21,7 +21,9 @@ the game, edit the clips together, commit, or push.
 |---|---|---|---|---|
 | 1 | **Narration, not a film** | [narration/README.md](narration/README.md) | done Dec 25, 2026: 172 lines at speed 135 | every story page |
 
-Done Dec 29, 2026 and in the game: the [animation clips](animation/START-HERE.md) and the [world art](world-art/START-HERE.md). Nothing is waiting for Muse now.
+Done Dec 29, 2026 and in the game: the [animation clips](animation/START-HERE.md) and the [world art](world-art/START-HERE.md).
+
+**Waiting now: [muse-3/START-HERE.md](muse-3/START-HERE.md)**, voices, boss animation and shop pictures.
 
 Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 

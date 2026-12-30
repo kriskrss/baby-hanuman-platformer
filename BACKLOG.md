@@ -7,7 +7,7 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] New music in the mood of Hollow Knight and Silksong, still Hanuman's: four pieces are in `tools/score.py`, waiting for a yes before the rest
 - [ ] Listen to the new sound effects on a phone and adjust; recorded monkey, elephant, goose, goat and cobra voices are still missing
 - [ ] Release: Google Play first, see `docs/RELEASE-PLAN.md`
-- [ ] Animation still missing: the bronze cobra's strike (the clip came apart), the mace whirl, and the elephant, tortoise shell and boss moves that have no clip
+- [ ] Put in what Muse makes in `docs/muse-3/`: real animal voices and places, boss animation, the bronze cobra's strike, the mace whirl, icon, shop banner, loading picture and map
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
