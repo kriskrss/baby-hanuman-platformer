@@ -17,13 +17,25 @@ then stop.** Claude writes the briefs and puts the finished clips in the game.
 Only add files inside `docs/cutscene-*/refs/`, `docs/cutscene-*/clips/` and `docs/narration/clips/`. Do not change
 the game, edit the clips together, commit, or push.
 
-| Order | Film | Brief | Shots | Plays after |
+| Order | Film | Brief | Shots to make | Plays |
 |---|---|---|---|---|
-| 1 | **Narration, not a film** | [narration/README.md](narration/README.md) | done Dec 25, 2026: 172 lines at speed 135 | every story page |
+| 1 | 7, "Son of the wind" | [cutscene-intro/PROMPTS.md](cutscene-intro/PROMPTS.md) | 1 to 12 | the very first time the game is opened, before level 1 |
+| 2 | 8, "Someone reminded him" | [cutscene-ending/PROMPTS.md](cutscene-ending/PROMPTS.md) | 1 to 9 | after film 6, at the very end of the game |
+| 3 | 9, "The best teacher" | [cutscene-open-6/PROMPTS.md](cutscene-open-6/PROMPTS.md) | 3, 4, 5, 6, 7, 8, 9 | before level 26, where World 6 begins |
+| 4 | 10, "He jumped at the sun" | [cutscene-open-2/PROMPTS.md](cutscene-open-2/PROMPTS.md) | 1 to 5 | before level 6, where World 2 begins |
+| 5 | 11, "What happens if?" | [cutscene-open-5/PROMPTS.md](cutscene-open-5/PROMPTS.md) | 1 to 5 | before level 21, where World 5 begins |
+| 6 | 12, "Presents? For me?" | [cutscene-open-4/PROMPTS.md](cutscene-open-4/PROMPTS.md) | 3, 4, 5, 6 | before level 16, where World 4 begins |
+| 7 | 13, "The wind stops" | [cutscene-open-3/PROMPTS.md](cutscene-open-3/PROMPTS.md) | 4, 5, 6, 7, 8 | before level 11, where World 3 begins |
+
+These seven replace the last scenes that are still pictures: the opening of the game, its ending, and the beginning of Worlds 2 to 6.
+The most important come first, so it is fine if the limit is reached before the end of the list. Where a shot is marked
+"already there", Claude uses a clip from an earlier film; do not make it again.
+
+Done Dec 25, 2026: the [narration](narration/README.md), 172 lines at speed 135.
 
 Done Dec 29, 2026 and in the game: the [animation clips](animation/START-HERE.md) and the [world art](world-art/START-HERE.md).
 
-Nothing is waiting. The last batch, [muse-3](muse-3/START-HERE.md) (voices, places, boss animation, boss magic, shop pictures), was put in the game on Dec 30, 2026.
+The last batch, [muse-3](muse-3/START-HERE.md) (voices, places, boss animation, boss magic, shop pictures), was put in the game on Dec 30, 2026.
 
 Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 

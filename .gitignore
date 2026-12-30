@@ -11,3 +11,6 @@ docs/muse-3/*.mp4
 docs/muse-3/*.wav
 docs/muse-3/*.mp3
 docs/muse-3/*.png
+docs/cutscene-intro/clips/*.mp4
+docs/cutscene-ending/clips/*.mp4
+docs/cutscene-open-*/clips/*.mp4

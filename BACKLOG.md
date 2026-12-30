@@ -10,6 +10,8 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
 
+- [ ] Seven more films in place of still pictures: the opening, the ending, and the start of Worlds 2 to 6. Briefs are in `docs/MUSE-QUEUE.md`; when the clips are there, cut them in with their own music (opening and ending first)
+
 ## Later
 
 - [ ] Hindi title and story captions
