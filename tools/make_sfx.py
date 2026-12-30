@@ -455,7 +455,7 @@ def settle(x, target):
 
 
 def render(name):
-    fn, take, level = (*FOLEY[name], 1) if name in FOLEY else SFX[name]
+    fn, take, level = (*FOLEY[name], SFX[name][2] if name in SFX else 1) if name in FOLEY else SFX[name]
     s.seed(sum(map(ord, name)))
     x = fn(take)
     if name not in ("bee-buzz", "draft"):

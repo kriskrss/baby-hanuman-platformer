@@ -49,7 +49,7 @@ canvas#game { display: block; width: 100%; height: 100%; }
 }
 #title > * { position: absolute; }
 #title h1 { left: 7cqw; top: 8cqh; font-size: max(24px, 13cqh); }
-#title .row { left: 7cqw; top: 41cqh; gap: 3cqh; }
+#title .row { left: 7cqw; top: 41cqh; gap: 2.2cqh; }
 .hero {
   height: 60cqh;
   right: 9cqw;
@@ -124,6 +124,25 @@ h1 {
 .turn:hover:not(:disabled) { background: rgba(140, 66, 18, 0.85); }
 .turn:disabled { opacity: 0.3; cursor: default; }
 
+/* The map: tap a place to go there */
+#boot { position: absolute; inset: 0; z-index: 9; pointer-events: none; background: #f3cfa4 center / cover no-repeat url("../assets/icons/loading.webp"); transition: opacity 0.7s; }
+#boot.gone { opacity: 0; }
+#worldMapBtn { flex: none; width: 11.5cqh; height: 11.5cqh; min-width: 44px; min-height: 44px; padding: 0; border: 0.6cqh solid #ffcf7e; border-radius: 50%; cursor: pointer; background: 28% 66% / 420% no-repeat url("../assets/icons/map.webp"); box-shadow: 0 1cqh 2.4cqh rgba(30, 12, 4, 0.5); }
+#worldMapBtn:hover { filter: brightness(1.12); }
+#map { background: #e9b979 center / cover no-repeat url("../assets/icons/map.webp"); }
+#map.hidden { background: none; }
+#places button { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0.8cqh; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+#places i { width: max(44px, 13cqh); height: max(44px, 13cqh); border-radius: 50%; border: 0.8cqh solid #ffcf7e; background: rgba(255, 214, 120, 0.28); box-shadow: 0 0 3cqh 0.8cqh rgba(255, 226, 140, 0.85); }
+#places span { padding: 0.6cqh 1.8cqh; border-radius: 3cqh; font-size: max(13px, 3.9cqh); font-weight: 700; line-height: 1.15; white-space: nowrap; color: #fff6e2; background: rgba(58, 26, 12, 0.86); }
+#places button:hover i, #places .picked i { background: rgba(255, 236, 170, 0.6); }
+#places .picked { outline: none; }
+#places .picked i { outline: 3px solid #fff6e2; outline-offset: 3px; }
+#places .locked { cursor: default; }
+#places .locked i { border-color: #b9a58e; box-shadow: none; background: rgba(50, 36, 34, 0.62) center / 55% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3' fill='none' stroke='%23ffe9c4' stroke-width='2.6'/%3E%3Crect x='4' y='10.5' width='16' height='11.5' rx='2.4' fill='%23ffe9c4'/%3E%3C/svg%3E"); }
+#places .locked span { opacity: 0.75; }
+#places img { position: absolute; bottom: 50%; height: 21cqh; pointer-events: none; filter: drop-shadow(0 1cqh 1cqh rgba(40, 16, 4, 0.55)); animation: float 3s ease-in-out infinite; }
+#mapBack { position: absolute; left: max(2cqw, env(safe-area-inset-left, 0px)); top: 3cqh; background: rgba(40, 18, 10, 0.75); }
+
 /* the play triangle, on the big button and on the film button */
 .play { display: inline-block; border: solid transparent; border-width: 0.42em 0 0.42em 0.72em; border-left-color: currentColor; }
 #startBtn { display: flex; align-items: center; gap: 0.5em; font-size: max(17px, 5.4cqh); padding: 2cqh 6cqh; }
@@ -132,7 +151,7 @@ h1 {
   display: grid; place-items: center; font-size: max(12px, 4cqh); color: #fff6e2;
   border: solid #2a120a; border-width: 1.7cqh 0; border-radius: 1cqh; background: #8a4216;
 }
-#bookBtn { height: 10.5cqh; min-height: 40px; padding: 0 0.6cqh; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 0.6cqh 0.6cqh rgba(40, 18, 10, 0.5)); }
+#bookBtn { height: 8.6cqh; min-height: 36px; padding: 0 0.6cqh; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 0.6cqh 0.6cqh rgba(40, 18, 10, 0.5)); }
 #bookBtn img { display: block; height: 100%; }
 #bookBtn:hover { transform: scale(1.06); }
 #bookBtn:focus-visible { outline: 3px solid #fff6e2; outline-offset: 3px; border-radius: 1cqh; }

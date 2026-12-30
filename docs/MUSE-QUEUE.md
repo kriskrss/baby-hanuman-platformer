@@ -23,7 +23,7 @@ the game, edit the clips together, commit, or push.
 
 Done Dec 29, 2026 and in the game: the [animation clips](animation/START-HERE.md) and the [world art](world-art/START-HERE.md).
 
-**Waiting now: [muse-3/START-HERE.md](muse-3/START-HERE.md)**, voices, boss animation and shop pictures.
+Nothing is waiting. The last batch, [muse-3](muse-3/START-HERE.md) (voices, places, boss animation, boss magic, shop pictures), was put in the game on Dec 30, 2026.
 
 Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 

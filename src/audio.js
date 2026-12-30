@@ -9,7 +9,7 @@ const LOOP_PAD = 0.25;
 const LOOPS = {
   title: 93.24, leap: 78.72, lake: 69.12, banyan: 60.2, temple: 83.2,
   court: 64.8, boss: 81.984, story: 60.48, sky: 68.88, storm: 57.6, stars: 64, still: 70.4, hush: 64, river: 60.8, lamps: 74.4, forge: 64, sumo: 76.8, ashram: 67.2, walk: 76.8, school: 76.8, exam: 59.52, film2: 48, film3: 48, film4: 48, film5: 48, film6: 48,
-  "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27,
+  "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27, "amb-night": 27,
 };
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
 const TAKES = {
@@ -20,7 +20,7 @@ const TAKES = {
   "boulder-pickup": 2, "boulder-throw": 2, "boulder-smash": 3, splash: 3, crumble: 2, "crumble-fall": 2,
   lamp: 1, "elder-roar": 1, "elder-call": 2, "elder-leap": 2, "elder-land": 2,
   thunder: 2, zap: 1, chomp: 1, honk: 2, "rahu-growl": 2,
-  chant: 1, "pot-break": 4, mend: 1, bleat: 1,
+  chant: 1, "pot-break": 4, mend: 1, bleat: 2, "ele-rumble": 1,
   clang: 3, whoomp: 2, trumpet: 1,
   "boss-gather": 1, "boss-blast": 2, "breathe-in": 1, heartbeat: 1, "wave-roar": 1,
   "ui-move": 1, "ui-ok": 1, page: 3,

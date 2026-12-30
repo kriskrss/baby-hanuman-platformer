@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut the animation clips in docs/animation/ into sheets the game can draw.
+"""Cut the animation clips in docs/animation/ and docs/muse-3/ into sheets the game can draw.
 
     python3 tools/cut_clips.py [clip ...]
 
@@ -20,8 +20,9 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
-CLIPS, OUT, INDEX = ROOT / "docs/animation", ROOT / "assets/moves", ROOT / "src/moves.js"
+CLIPS, OUT, INDEX = [ROOT / "docs/muse-3", ROOT / "docs/animation"], ROOT / "assets/moves", ROOT / "src/moves.js"
 r = lambda a, b, s=1: list(range(a, b, s))
+turn = lambda start, period, n: [round(start + i * period / n) for i in range(n)]      # a loop, evenly sampled
 
 # where he stands in clips that start from each picture; 330 clip pixels are his height
 STAND, AIR, FALL, SIT = (663, 609), (650, 482), (637, 478), (624, 607)
@@ -36,6 +37,7 @@ HERO = {
     "hero-charge": ([12, 18, 24, 36, 42, 48, 60, 72, 84, 90], STAND), "hero-vine": (r(22, 39, 4), "hands"),
     "hero-carry": (r(36, 60, 2), STAND), "hero-throw": ([50, 53, 56, 59, 65, 71], STAND),
     "hero-meditate": (r(0, 60, 3), SIT), "hero-cheer-b": (r(18, 80, 3), STAND),
+    "hero-whirl": (r(27, 61, 3), STAND),
 }
 FOES = {
     "bee-fly": (r(20, 28), 260, 490), "wasp-fly": (r(20, 28), 260, 490), "hawk-fly": (r(46, 70, 3), 340, 530),
@@ -46,23 +48,38 @@ FOES = {
     "coal-walk": (r(20, 44, 2), 320, 610), "scorpion-walk": (r(20, 68, 4), 300, 610), "scorpion-sting": ([28, 38, 48, 53, 58, 63, 68, 78], 300, 610),
     "goose-fly": (r(30, 62, 4), 330, 530), "goat-walk": (r(42, 69, 3), 320, 610), "tortoise-walk": (r(5, 30, 3), 230, 610),
     "rahu-loom": (r(0, 96, 4), 430, 580),
+    "bronze-cobra-strike": ([9, 15, 20, 24, 27, 29, 31, 33, 36, 41, 46, 50], 330, 610),
+    "elder-idle": (turn(4, 91, 15), 447, 640), "elder-throw": ([12, 16, 20, 24, 28, 33, 41, 43, 46, 60, 62, 71, 74, 78, 84, 90], 447, 640),
+    "elder-leap-b": ([15, 20, 25, 30, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61], 447, 640), "elder-bow": (r(0, 118, 5), 447, 640),
+    "elephant-walk": (turn(26, 49, 16), 372, 640), "elephant-stomp": (r(18, 73, 3), 372, 640), "elephant-happy": (r(0, 120, 6), 372, 640),
+    "chariot-gallop": (r(8, 24, 2), 480, 600), "guard-walk-b": (turn(28, 43, 14), 480, 620), "clockbird-hop": (turn(46, 49, 16), 400, 560),
+    "deer-breathe": (r(0, 120, 8), 330, 610), "sage-breathe": (r(0, 120, 10), 420, 630), "stillness-drift": (turn(96, 47, 12), 460, 600),
+    "wave-roll": (turn(12, 94, 16), 474, 660),
 }
 # light on black: (frames, height in clip pixels counted as 1, anchor)
+BOLT = (r(9, 28, 3), 720, (412, 716)), (r(57, 80, 3), 720, (824, 716))
 LIGHT = {
     "fx-hit": (r(9, 30, 3) + r(39, 60, 3) + r(66, 87, 3), 720, (640, 360)), "fx-dust": (r(9, 45, 4), 720, (640, 560)),
     "fx-ring": (r(12, 45, 4), 720, (640, 480)), "fx-splash": (r(6, 48, 4), 720, (640, 660)),
+    "fx-boss-slam": (r(6, 39, 3), 720, (650, 680)), "fx-boss-shock": (r(8, 50, 4), 720, (600, 562)), "fx-boss-gather": (r(17, 61, 4), 720, (640, 340)),
+    "fx-boss-burst": (r(10, 94, 5), 720, (640, 360)), "fx-boss-roar": (r(7, 36, 3), 720, (636, 345)),
+    "fx-lightning": BOLT[0], "fx-lightning-b": BOLT[1], "fx-storm-ring": (turn(46, 49, 14), 720, (640, 360)),
+    "fx-shadow": (turn(46, 49, 14), 720, (632, 686)), "fx-sunfire": (r(0, 92, 8), 720, (636, 354)), "fx-breath": (r(0, 96, 6), 720, (640, 360)),
+    "fx-lotus-seal": (r(6, 88, 5), 720, (638, 358)), "fx-blessing": (r(0, 96, 7), 720, (646, 716)),
 }
-KEEP = {"hero": 0.62, "rahu": 0.62, "fx": 0.42}               # size kept; the rest 0.55
+FADE = {"fx-boss-gather", "fx-boss-burst", "fx-boss-roar", "fx-breath", "fx-sunfire", "fx-lotus-seal"}      # melt away before the picture's edge
+KEEP = {"hero": 0.62, "rahu": 0.62, "fx": 0.42, "wave": 0.8}               # size kept; the rest 0.55
 
 
 def frames(name, wanted):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(CLIPS / f"{name}.mp4"), "-vf", "scale=1280:720", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+    film = next(p for d in CLIPS for p in [d / f"{name.removesuffix('-b')}.mp4", d / f"{name}.mp4"][::-1] if p.exists())
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(film), "-vf", "scale=1280:720", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          capture_output=True, check=True, stdin=subprocess.DEVNULL).stdout
-    film = np.frombuffer(raw, np.uint8).reshape(-1, 720, 1280, 3)
-    return [film[i].astype(np.float32) for i in wanted]
+    shot = np.frombuffer(raw, np.uint8).reshape(-1, 720, 1280, 3)
+    return [shot[i].astype(np.float32) for i in wanted]
 
 
-def cut_out(c, hero, throws):
+def cut_out(c, hero, throws, loose=False):
     """Colour and alpha, without the background colour bleeding into the edge."""
     bg = np.median(np.concatenate([c[:30].reshape(-1, 3), c[-30:].reshape(-1, 3)]), 0)
     green = bg[1] > 150 and bg[0] < 120
@@ -71,7 +88,7 @@ def cut_out(c, hero, throws):
     label, n = ndimage.label(a > 0.3)
     size = ndimage.sum(a > 0.3, label, np.arange(n + 1))
     size[0] = 0
-    keep = size >= size.max() if hero else size > 60
+    keep = size >= size.max() if hero and not loose else size > 60
     if throws:                                                # the mango in the air is drawn by the game
         warm = ndimage.mean(c[..., 0] - c[..., 2], label, np.arange(n + 1))
         keep &= (size == size.max()) | (warm < 60)
@@ -117,9 +134,16 @@ def cut(name):
     k = KEEP.get(name.split("-")[0], 0.55)
     cells = []
     for c in frames(name, wanted):
-        rgb, a = lit(c) if light else cut_out(c, hero, name == "langur-throw")
-        if name == "cobra-strike" and len(cells) > 4:         # stretched out, it is drawn round its middle
+        rgb, a = lit(c) if light else cut_out(c, hero, name in ("langur-throw", "elder-throw"), name == "hero-whirl")
+        if name in FADE:
+            y, x = np.mgrid[0:720, 0:1280]
+            a = a * np.clip(np.minimum(np.minimum(x, 1279 - x), np.minimum(y, 719 - y)) / 110, 0, 1) ** 1.5
+        if name.endswith("cobra-strike") and len(cells) > 4:         # stretched out, it is drawn round its middle
             anchor = (int(np.average(np.arange(1280), weights=a.sum(0))), base)
+        if name == "elder-leap-b" and 6 <= len(cells) <= 9:   # in the air: the game does the flying
+            anchor = (640, int(np.nonzero((a > 0.5).sum(1) > 6)[0][-1]))
+        elif name == "elder-leap-b":
+            anchor = (640, base)
         ax, ay = feet(rgb, a) if anchor == "feet" else hands(a) if anchor == "hands" else anchor
         im = Image.fromarray(np.dstack([rgb * a[..., None], a * 255]).astype(np.uint8), "RGBa")      # premultiplied: clean edges
         im = im.resize((round(1280 * k), round(720 * k)), Image.LANCZOS).convert("RGBA")

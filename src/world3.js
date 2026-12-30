@@ -213,7 +213,9 @@ BOSSES.stillness = {
     glow(cx, feet - 70, 150 + 60 * given, given > 0.4 ? "255, 224, 170" : "170, 205, 240", 0.35 + 0.5 * given + e.flash);
     ctx.save();
     ctx.translate(cx, feet + 26); ctx.scale(2 - sy, sy);
-    drawSprite("stillness", 0, 0, 210, false, e.bowed ? clamp((e.y + 300) / 600, 0, 1) : 0.94);
+    const seen = e.bowed ? clamp((e.y + 300) / 600, 0, 1) : 0.94;
+    ctx.globalAlpha = seen;
+    if (!drawMove("stillness-drift", ambientTime * (6 + given * 3), 0, 0, 210)) drawSprite("stillness", 0, 0, 210, false, seen);
     ctx.restore();
     const p = game.player;
     if (game.fight && Math.abs(p.x + 18 - e.x - e.w / 2) < 190) drawAsk(cx, feet - 176, p.prana >= GIFT);

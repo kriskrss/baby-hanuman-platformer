@@ -544,7 +544,7 @@ function drawEnemy(e, camX) {
   }
   ctx.restore();
   if (e.kind === "elder") {                        // marigold garland of office
-    if (e.state !== "leap" && !e.bowed) {
+    if (!m.clip && e.state !== "leap" && !e.bowed) {
       for (let i = 0; i < 7; i++) {
         const t = i / 6 - 0.5;
         ctx.fillStyle = i % 2 ? "#ffb02e" : "#f5821f"; ctx.strokeStyle = "#7a3208"; ctx.lineWidth = 1;
@@ -615,7 +615,7 @@ function drawPlayer(camX) {
 
   const healing = p.healTimer > 0 || p.afterglow > 0;
   if (p.hurtTimer <= 0 && (healing || p.sit)) return drawMeditation(p, cx, feet, healing);
-  const whirl = p.attackPose > 0 && p.attackUp && p.hurtTimer <= 0;
+  const whirl = p.attackPose > 0 && p.attackUp && p.hurtTimer <= 0 && !CLIPS["hero-whirl"];     // until the clip is here
   // at the sun's school he faces his teacher, whichever way he is running
   const face = game.level.backward && p.attackPose <= 0 && p.dashTimer <= 0 && p.hurtTimer <= 0 ? 1 : p.facing;
   const [clip, frame, tilt] = heroMove(p, face);
@@ -811,6 +811,7 @@ function drawWorld() {
   for (const pr of game.projectiles) {
     const x = pr.x - camX;
     if (pr.kind === "wave") {
+      if (drawMove("fx-boss-shock", ambientTime * 14 + pr.x * 0.01, x, pr.y + 3, 128, pr.vx > 0)) continue;
       ctx.fillStyle = "rgba(232, 200, 146, 0.92)"; ctx.strokeStyle = "#7a5430"; ctx.lineWidth = 2;
       const d = Math.sign(pr.vx);
       ctx.beginPath(); ctx.moveTo(x - d * 30, pr.y + 2);

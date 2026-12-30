@@ -115,7 +115,7 @@ function startLevel(index) {
   game.hint = ""; game.hintTimer = 0;
   pressed.clear();                 // the press that closed the menu is not a leap
   game.state = "playing";
-  for (const id of ["title", "win", "paused", "story"]) {
+  for (const id of ["title", "map", "win", "paused", "story"]) {
     document.getElementById(id).classList.add("hidden");
   }
   AudioSys.suspend(false);
@@ -143,6 +143,19 @@ function showWorld(w) {
   get("prevWorld").disabled = !canShow(w - 1);
   get("nextWorld").disabled = !canShow(w + 1);
   fillLevelList();
+}
+/* Where each world lies on the painted map, in hundredths. */
+const PLACES = [[30, 68], [38, 32], [62, 77], [67, 50], [82, 35], [88, 11]];
+function openMap() {
+  document.getElementById("places").innerHTML = WORLDS.map((w, i) => `<button type="button" data-w="${i}" ${i === game.world ? "data-here " : ""}style="left:${PLACES[i][0]}%;top:${PLACES[i][1]}%"` +
+    `${canShow(i) ? "" : ' class="locked" aria-disabled="true"'}>${i === game.world ? '<img src="assets/sprites/hanuman-idle.webp" alt="">' : ""}<i></i><span>${w.place}</span></button>`).join("");
+  document.getElementById("title").classList.add("hidden");
+  document.getElementById("map").classList.remove("hidden");
+}
+function closeMap(w = game.world) {
+  document.getElementById("map").classList.add("hidden");
+  document.getElementById("title").classList.remove("hidden");
+  if (w !== game.world) showWorld(w);
 }
 const canShow = w => WORLDS[w] !== undefined && WORLDS[w].first <= save.unlocked;
 function turnWorld(by) {
@@ -253,6 +266,7 @@ function handleGlobalKey(action) {
     showHint(AudioSys.muted ? "Sound off" : "Sound on");
   }
   const go = action === "jump" || action === "attack";
+  if (!document.getElementById("map").classList.contains("hidden")) { if (go || action === "pause") closeMap(); return; }
   if (game.state === "story" && (go || action === "right")) { if (settled()) Story.next(); }
   else if (game.state === "story" && action === "left") Story.back();
   else if (game.state === "story" && action === "pause") Story.skip();
@@ -283,16 +297,24 @@ for (const [id, act] of Object.entries({
     const w = game.world;
     playEnding(WORLDS[w], () => { showTitle(); showWorld(w); game.state = "title"; });
   },
+  worldMapBtn: openMap, mapBack: () => closeMap(),
   nextBtn: nextLevel, againBtn: restartLevel, resumeBtn: () => setPaused(false),
   restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.skip(), backBtn: () => Story.back(),
 })) document.getElementById(id).addEventListener("click", act);
+document.getElementById("places").addEventListener("click", e => {
+  const b = e.target.closest("button"), w = b ? +b.dataset.w : -1;
+  if (!canShow(w)) return;
+  closeMap(w);
+});
+window.addEventListener("load", () => document.getElementById("boot").classList.add("gone"));
+setTimeout(() => document.getElementById("boot").classList.add("gone"), 7000);      // a slow picture must not keep anyone out
 /* Swipe the title screen to turn to another world. */
 let swipeX = null;
 document.getElementById("title").addEventListener("pointerdown", e => { swipeX = e.clientX; });
 window.addEventListener("pointerup", e => {
   const d = swipeX === null ? 0 : e.clientX - swipeX;
   swipeX = null;
-  if (game.state === "title" && Math.abs(d) > 60) turnWorld(d < 0 ? 1 : -1);
+  if (game.state === "title" && Math.abs(d) > 60 && document.getElementById("map").classList.contains("hidden")) turnWorld(d < 0 ? 1 : -1);
 });
 /* Phone browsers can report 100dvh taller than what shows, so measure it. */
 function fitScreen() {
@@ -1032,7 +1054,7 @@ function updateElder(e, dt) {
   if (e.state === "sleep") {
     if (p.x > A.x0 + 60 && p.grounded) {
       game.fight = true;
-      e.state = "rest"; e.timer = 1.5;
+      e.state = "rest"; e.after = ""; e.timer = 1.5;
       if (p.carrying) dropBoulder(p.carrying, 0, 0);
       AudioSys.play("elder-roar", 1, 1, ecx);
       game.shake = 6;
@@ -1053,7 +1075,7 @@ function updateElder(e, dt) {
     if (e.vy > 0 && p.dashSafe <= 0 && overlap(p, e)) hurtPlayer(1, ecx);
     if (e.y >= e.homeY) {
       e.y = e.homeY; e.vx = e.vy = 0;
-      e.state = "rest"; e.timer = angry ? 0.95 : 1.3;
+      e.state = "rest"; e.after = "leap"; e.rested = e.timer = angry ? 0.95 : 1.3;
       game.shake = 11;
       rumble(0.7, 0.4, 180);
       AudioSys.play("elder-land", 1, 1, ecx);
@@ -1064,7 +1086,7 @@ function updateElder(e, dt) {
       }
     }
   } else if (e.state === "aim" && e.timer <= 0) {
-    e.state = "rest"; e.timer = angry ? 1.2 : 1.5;
+    e.state = "rest"; e.after = "aim"; e.rested = e.timer = angry ? 1.2 : 1.5;
     AudioSys.play("elder-call", 1, 1, ecx);
     for (const spread of angry ? [-150, -50, 50, 150] : [-120, 0, 120]) {
       const t = 1.05 + Math.abs(spread) * 0.0006;
@@ -1202,7 +1224,7 @@ function pickButton(b) {
 const menuButtons = menu => [...menu.querySelectorAll("button")].filter(b => !b.disabled && b.offsetParent);
 function currentPick(menu) {
   return padPick && menu.contains(padPick) && !padPick.disabled && padPick.offsetParent ? padPick
-    : [...menu.querySelectorAll(".go")].find(b => b.offsetParent) || menuButtons(menu)[0];
+    : [...menu.querySelectorAll(".go, [data-here]")].find(b => b.offsetParent) || menuButtons(menu)[0];
 }
 /* To the nearest button that way. */
 function movePick(menu, dx, dy) {
@@ -1228,6 +1250,7 @@ function padMenu(action) {
   const step = { goLeft: [-1, 0], goRight: [1, 0], goUp: [0, -1], goDown: [0, 1] }[action];
   if (step) movePick(menu, ...step);
   else if (menu.id === "title" && (action === "pickup" || action === "dash2")) turnWorld(action === "pickup" ? -1 : 1);
+  else if (menu.id === "map" && action === "dash") closeMap();
   else if (menu.id === "paused" && (action === "dash" || action === "pause")) setPaused(false);
   else if (action === "jump" || action === "pause") { const b = currentPick(menu); pickButton(null); b.click(); }
   return true;

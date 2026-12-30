@@ -529,53 +529,54 @@ def real(q, name, vel, hp, lp, rate=1.0):
 def amb_jungle():
     s.seed(30)
     q = Mix(27)
-    bed(q, 250, 1800, 0.030)
-    birds(q, {"koel": 3, "trill": 9, "peep": 16}, 0.10)
-    crickets(q, 0.012)
-    return q.render(1.6, 3500), -30
+    real(q, "muse-jungle", 0.5, 150, 6500)
+    bed(q, 250, 1800, 0.016)
+    return q.render(0.8, 4500), -30
 
 
 def amb_lake():
     s.seed(31)
     q = Mix(27)
-    real(q, "sfx100v2_loop_water_02", 0.5, 120, 2600, 0.8)
-    bed(q, 90, 380, 0.020, 0.7)
-    drops(q, 16, 0.05)
-    birds(q, {"trill": 4, "peep": 9}, 0.07)
-    return q.render(1.8, 3500), -30
+    real(q, "muse-lake", 0.5, 110, 6000)
+    real(q, "sfx100v2_loop_water_02", 0.18, 120, 2600, 0.8)
+    return q.render(1.0, 4500), -30
 
 
 def amb_wind():
     s.seed(32)
     q = Mix(27)
-    bed(q, 160, 700, 0.07, 0.8)
-    bed(q, 700, 2400, 0.018, 0.9)
-    crickets(q, 0.018)
-    birds(q, {"koel": 3, "peep": 5}, 0.05)
-    return q.render(2.2, 3000), -30
+    real(q, "muse-wind", 0.6, 90, 5000)
+    bed(q, 160, 700, 0.03, 0.8)
+    return q.render(1.4, 3500), -30
 
 
 def amb_cave():
     s.seed(33)
     q = Mix(27)
-    bed(q, 45, 170, 0.07, 0.6)
-    bed(q, 300, 900, 0.010, 0.8)
-    real(q, "loop_water_03", 0.10, 90, 900, 0.5)
-    drops(q, 26, 0.16)
-    return q.render(4.5, 2600), -31
+    bed(q, 45, 170, 0.05, 0.6)
+    real(q, "muse-cave", 0.6, 70, 5000)
+    return q.render(3.0, 3200), -31
 
 
 def amb_rain():
     s.seed(34)
     q = Mix(27)
-    real(q, "loop_rain", 0.6, 200, 5200, 0.85)
-    bed(q, 60, 260, 0.04, 0.8)
-    return q.render(1.6, 5000), -29
+    real(q, "muse-rain", 0.4, 120, 6000)
+    real(q, "loop_rain", 0.35, 200, 5200, 0.85)
+    return q.render(1.2, 5000), -29
+
+
+def amb_night():
+    s.seed(35)
+    q = Mix(27)
+    real(q, "muse-night", 0.5, 90, 6000)
+    bed(q, 90, 380, 0.012, 0.7)
+    return q.render(1.2, 4500), -31
 
 
 TRACKS = {f.__name__.replace("amb_", "amb-"): f for f in
           (film2, film3, film4, film5, film6,
-           amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain)}
+           amb_jungle, amb_lake, amb_wind, amb_cave, amb_rain, amb_night)}
 
 
 def loudness(path):

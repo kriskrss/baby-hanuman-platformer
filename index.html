@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Baby Hanuman: Jungle of Kishkindha</title>
 <meta name="description" content="A hand-drawn 2D platformer. Baby Hanuman leaps through the jungles of Kishkindha with his gada, chasing the Sun-Mango.">
-<link rel="icon" href="assets/sprites/mango.webp">
+<link rel="icon" href="assets/icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <meta name="theme-color" content="#24140f">
@@ -23,6 +23,7 @@
   <div id="stage">
     <canvas id="game" width="960" height="540" aria-label="Baby Hanuman platformer game"></canvas>
 
+    <div id="boot" aria-hidden="true"></div>
     <div id="title" class="overlay">
       <h1>Baby Hanuman</h1>
       <div id="worlds" role="group" aria-label="World">
@@ -33,11 +34,17 @@
       <div class="row">
         <button id="startBtn" class="go" type="button"><i class="play"></i>Play</button>
         <button id="bookBtn" type="button" aria-label="Read the story of this world"><img src="assets/sprites/book.webp" alt=""></button>
+        <button id="worldMapBtn" type="button" aria-label="Open the map"></button>
         <button id="endingBtn" type="button" aria-label="Watch the film of this world" hidden><i class="play"></i></button>
       </div>
       <img class="hero" src="assets/sprites/hanuman-jump.webp" alt="">
       <div id="levels" aria-label="Levels"></div>
       <button class="soundBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="no" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+    </div>
+
+    <div id="map" class="overlay hidden">
+      <div id="places"></div>
+      <button id="mapBack" class="turn" type="button" aria-label="Back"></button>
     </div>
 
     <div id="win" class="overlay hidden">

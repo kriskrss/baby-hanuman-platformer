@@ -6,9 +6,16 @@ const CLIPS = {};
 const HERO_TALL = 93.8;                            // how high he stands, in the game's pixels
 const FOE_CLIPS = {
   bee: ["bee-fly"], wasp: ["wasp-fly"], hawk: ["hawk-fly", "hawk-dive"], crow: ["crow-fly"], firebird: ["firebird-fly"], imp: ["imp-float"],
-  langur: ["langur-throw"], cobra: ["cobra-sway", "cobra-strike"], "bronze-cobra": ["bronze-cobra-sway"], ram: ["ram-charge"],
+  langur: ["langur-throw"], cobra: ["cobra-sway", "cobra-strike"], "bronze-cobra": ["bronze-cobra-sway", "bronze-cobra-strike"], ram: ["ram-charge"],
   boar: ["boar-charge"], coal: ["coal-walk"], scorpion: ["scorpion-walk", "scorpion-sting"], rahu: ["rahu-loom"],
+  elder: ["elder-idle", "elder-throw", "elder-leap-b", "elder-bow"], airavata: ["elephant-walk", "elephant-stomp", "elephant-happy"],
+  stillness: ["stillness-drift"], hush: ["stillness-drift"], exam: ["chariot-gallop"], guard: ["guard-walk-b"], clockbird: ["clockbird-hop"],
 };
+/* Painted magic, only where there is a boss to use it. */
+const BOSS_CLIPS = ["fx-boss-slam", "fx-boss-gather", "fx-boss-burst", "fx-lotus-seal", "fx-blessing"];
+const OWN_MAGIC = { elder: ["fx-boss-shock"], rahu: ["fx-shadow"], stillness: ["fx-boss-roar", "fx-breath"],
+  airavata: ["fx-boss-roar", "fx-lightning", "fx-lightning-b", "fx-storm-ring"], reflection: ["fx-boss-roar", "fx-boss-shock"], exam: ["fx-sunfire"] };
+const forBosses = new Set([...BOSS_CLIPS, ...Object.values(OWN_MAGIC).flat()]);
 function loadClip(name) {
   if (name in CLIPS) return Promise.resolve();
   CLIPS[name] = null;
@@ -18,7 +25,7 @@ function loadClip(name) {
     .then(img => { if (name in CLIPS) CLIPS[name] = img; else img.close(); })
     .catch(() => { const img = new Image(); img.onload = () => { CLIPS[name] = img; }; img.onerror = () => { delete CLIPS[name]; }; img.src = url; });
 }
-const always = Object.keys(MOVES).filter(n => n.startsWith("hero") || n.startsWith("fx"));
+const always = Object.keys(MOVES).filter(n => n.startsWith("hero") || (n.startsWith("fx") && !forBosses.has(n)));
 ["hero-idle", "hero-run", "hero-jump-b", "hero-fall"].reduce((p, n) => p.then(() => loadClip(n)), Promise.resolve())
   .then(() => always.reduce((p, n) => p.then(() => loadClip(n)), Promise.resolve()));
 function loadLevelClips(L) {
@@ -27,6 +34,11 @@ function loadLevelClips(L) {
   if (L.platforms.some(q => q.type === "goose")) want.add("goose-fly");
   if (L.sleepers.some(s => s.kind === "goat")) want.add("goat-walk");
   if (L.tortoise) want.add("tortoise-walk");
+  if (L.boss) for (const n of [...BOSS_CLIPS, ...OWN_MAGIC[L.boss.kind] || []]) want.add(n);
+  if (L.backward) want.add("chariot-gallop");
+  if (L.sleepers.some(s => s.kind === "deer" || s.kind === "tired")) want.add("deer-breathe");
+  if (L.props.some(q => q[0] === "sage")) want.add("sage-breathe");
+  if (L.chase && L.chase.kind === "sea") want.add("wave-roll");
   for (const n in CLIPS) if (!want.has(n)) { if (CLIPS[n] && CLIPS[n].close) CLIPS[n].close(); delete CLIPS[n]; }
   for (const n of want) loadClip(n);
 }
@@ -74,6 +86,7 @@ function heroMove(p, face) {
   const speed = Math.abs(p.vx), stride = p.runPhase;
   if (p.hurtTimer > 0) return ["hero-hurt", reached(0.32 - p.hurtTimer, [0, 0.04, 0.08, 0.13, 0.2, 0.27]), 0];
   if (p.attackPose > 0) {
+    if (p.attackUp) return ["hero-whirl", (1 - p.attackPose / WHIRL) * 11.9, 0];
     const t = SWING - p.attackPose;
     if (p.attackDown) return ["hero-pound", t < 0.03 ? 0 : t < 0.06 ? 1 : 2 + (t * 20) % 4, 0];
     return p.backhand ? ["hero-swing-back", reached(t, [0, 0.03, 0.06, 0.1, 0.15, 0.2, 0.26]), 0]
@@ -121,13 +134,16 @@ function foeMove(e, o) {
     // in the clip he turns away to wind up, then throws to the left
     return show("langur-throw", wind ? (1 - e.timer / 0.42) * 7.9 : 8 + clamp(since * 9, 0, 19), { ...still, flip: e.facing > 0 });
   }
-  if (k === "cobra") {
+  if (k === "cobra" || k === "bronze-cobra") {
     const strike = { ...still, flip: e.facing > 0, y: e.y + e.h + 4 };
-    if (e.mode === "coil") return show("cobra-strike", clamp(1 - e.clock / 0.42, 0, 1) * 4.9, { ...strike, rot: 0 });
-    if (e.mode === "leap") return show("cobra-strike", 5 + clamp((e.vy + 560) / 1120, 0, 1) * 6, { ...strike, rot: e.facing * clamp(e.vy * 0.0006, -0.3, 0.3) });
-    return show("cobra-sway", t * 8);
+    if (e.mode === "coil") return show(k + "-strike", clamp(1 - e.clock / 0.42, 0, 1) * 4.9, { ...strike, rot: 0 });
+    if (e.mode === "leap") return show(k + "-strike", 5 + clamp((e.vy + 560) / 1120, 0, 1) * 6, { ...strike, rot: e.facing * clamp(e.vy * 0.0006, -0.3, 0.3) });
+    return show(k + "-sway", t * (k === "cobra" ? 8 : 5));
   }
-  if (k === "bronze-cobra") return e.mode ? o : show("bronze-cobra-sway", t * 5);
+  if (k === "elder") return elderMove(e, show, { ...still, rot: 0, flip: e.facing > 0, y: e.y + e.h });
+  if (k === "guard") return show("guard-walk-b", Math.abs(e.vx) > 5 ? t * 11 : 0, { rot: 0 });
+  if (k === "clockbird") return show("clockbird-hop", t * 15);
+  if (k === "hush") return show("stillness-drift", t * 6);
   if (k === "scorpion") {
     const y = e.y + e.h + 5;
     if (e.mode === "aim") return show("scorpion-sting", reached(0.55 - e.clock, [0, 0.12, 0.34]), { ...still, y });
@@ -138,6 +154,23 @@ function foeMove(e, o) {
     return show(k + "-charge", e.mode === "charge" ? t * 18 : (e.step || 0) * 1.5, { ...still, y: e.y + e.h + 5, rot: 0 });
   }
   return o;
+}
+
+/* The elder: how far through each clip he is follows the clock of the fight. */
+function elderMove(e, show, o) {
+  if (!e.bowed) e.bowAt = 0;
+  else {
+    e.bowAt = e.bowAt || ambientTime;
+    const i = (ambientTime - e.bowAt) * 7;         // puts the mango down, folds his hands, and stays so
+    return show("elder-bow", i < 20 ? i : 20 + sway(i / 2, 4), o);
+  }
+  const k = 1 - e.timer / (e.hp <= e.maxHp / 2 ? 0.42 : 0.6), since = e.rested - e.timer;
+  if (e.state === "crouch") return show("elder-leap-b", clamp(k, 0, 1) * 5.9, o);
+  if (e.state === "leap") return show("elder-leap-b", 6 + clamp((e.vy + 700) / 1400, 0, 1) * 3.9, o);
+  if (e.state === "aim") return show("elder-throw", clamp(k, 0, 1) * 5.9, o);
+  if (e.state === "rest" && e.after === "leap" && since < 0.5) return show("elder-leap-b", 10 + clamp(since * 8, 0, 3.9), o);
+  if (e.state === "rest" && e.after === "aim" && since < 1.1) return show("elder-throw", 6 + clamp(since * 9, 0, 9.9), o);
+  return show("elder-idle", ambientTime * 6, o);
 }
 
 /* ----------------------------------------------------------------- effects */

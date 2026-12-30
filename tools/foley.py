@@ -156,26 +156,37 @@ foley("whoomp", -16, 2)(lambda k: mix(1.3, (0, 0.9, rec("sfx100v2_air_02", 0.5, 
 foley("zap", -20)(lambda k: mix(0.7, (0, 1, rec("sfx100v2_air_03", 0.8, 900, DARK, 0.3)), (0, 0.7, rec("bfh1_rock_breaking_02", 1.2, 900, DARK, 0.2)), (0, 0.5, thud(70, 0.3, 1, 12))))
 
 # ---------------------------------------------------------------- creatures
-foley("cobra-hiss", -23, 2)(lambda k: mix(0.8, (0, 1, rec("sfx100v2_air_01", 0.95 + 0.12 * k, 2600, 11000, 0.66, 0.35 * k) * np.minimum(1, np.arange(int(0.66 * SR)) / (0.06 * SR))), (0, 0.35, old("cobra-hiss"))))
-foley("strike", -20, 2)(lambda k: mix(0.55, (0, 1, rec(["swosh-15", "swosh-20"][k], 1.05, 80)), (0, 0.55, rec("sfx100v2_air_03", 0.9, 1800)), (0, 0.3, rec(SAND[k], 1))))
-foley("dive", -22, 2)(lambda k: mix(1.0, *[(i * 0.075, 0.55 - 0.1 * i, rec("paper_02", 1.5 + 0.1 * k, 250, 3500, 0.09)) for i in range(3)], (0.12, 1, rec(["swosh-38", "swosh-34"][k], 1.05, 100)), (0.15, 0.4, whoosh(0.7, 700, 2100, 0.6))))
-foley("charge", -20)(lambda k: mix(1.2, *[(t, g, x) for i, t in enumerate(np.cumsum([0, .09, .16, .09, .14, .08, .13, .08, .12, .08])) for g, x in
-                                         ((0.9 if i % 2 else 0.65, rec("bfh1_wood_hit_02", 0.95 + 0.07 * (i % 3), 55, 1500, 0.12)), (0.35, rec(SAND[i % 6], 0.9, 200, 5000, 0.12)))]))
+foley("cobra-hiss", -23, 2)(lambda k: rec("muse-hiss", 1 + 0.12 * k, 700, None, 0.85, 0.12))
+foley("strike", -20, 2)(lambda k: mix(0.55, (0, 1, rec(["swosh-15", "swosh-20"][k], 1.05, 80)), (0, 0.8, rec("muse-strike", 1 + 0.1 * k, 200, None, 0.4)), (0, 0.3, rec(SAND[k], 1))))
+foley("dive", -21, 2)(lambda k: mix(1.1, (0, 0.8, rec("muse-cry", [1, 1.1][k], 500, 6000, 0.95)), (0.1, 0.5, rec("muse-wings", 1.2, 150, 3500, 0.6, 1.3 + 0.2 * k)), (0.12, 1, rec(["swosh-38", "swosh-34"][k], 1.05, 100))))
+foley("charge", -20)(lambda k: mix(1.5, (0, 1, rec("muse-snort", 0.92, 60, 6000, 0.3)), (0.22, 0.8, rec("muse-run", 1.1, 60, 5000, 1.2, 1.9)), *[(0.2 + t, g, rec("bfh1_wood_hit_02", 0.95 + 0.07 * (i % 3), 55, 1500, 0.12)) for i, t in enumerate(np.cumsum([0, .09, .16, .09, .14, .08, .13, .08])) for g in [0.45 if i % 2 else 0.3]]))
 foley("dart", -23, 2)(lambda k: mix(0.5, (0, 0.6, rec("tools_06", 1.4, 800, None, 0.16)), (0.03, 0.5, rec("sfx100v2_metal_04", 1.2 + 0.1 * k)), (0.06, 1, rec("swosh-22", 1.4, 150))))
 foley("venom-spit", -23, 2)(lambda k: mix(0.4, (0, 1, rec(["spit_03", "spit_01"][k], 1.15, 200, None, 0.35)), (0, 0.3, rec("slime_04", 1.1, 150, 3000))))
-foley("langur-chatter", -19, 3)(lambda k: mix(0.75, *[(t, 0.9 - 0.08 * i, rec("barking_01", 1.35 + 0.09 * ((i * 2 + k) % 4), 250, None, 0.16)) for i, t in enumerate([[0, .12, .22, .36, .47], [0, .15, .26, .37], [0, .10, .20, .30, .46]][k])],
-                                                 (0, 0.3, old(f"langur-chatter-{k % 2 + 1}"))))
-foley("langur-yelp", -18, 2)(lambda k: mix(0.45, (0, 1, rec("barking_02", 1.45 + 0.12 * k, 250, 5000)), (0.01, 0.35, rec("cute_05", 1.2 + 0.1 * k, 200, 4500))))
-foley("elder-call", -17, 2)(lambda k: mix(0.7, *[(t, 1 - 0.1 * i, rec("barking_01", 0.78 + 0.05 * ((i + k) % 3), 120)) for i, t in enumerate([0, .17, .32])], (0, 0.35, old("elder-call"))))
-foley("elder-roar", -10)(lambda k: np.tanh(mix(2.2, (0, 1, rec("roar_03", 0.52, 50, 5000)), (0, 0.9, rec("troll_02", 0.8, 70)), (0, 0.6, boom(44, 1.4)), (0, 0.18, aah((-12, -9), 0.8, 1100))) * 1.2))
+foley("langur-chatter", -20, 3)(lambda k: rec("muse-chatter", 1.06, 250, None, [0.62, 0.55, 0.66][k], [0, 0.52, 1.12][k]))
+foley("langur-yelp", -19, 2)(lambda k: rec("muse-yelp", [1.12, 1.25][k], 250, 7000, 0.65))
+foley("elder-call", -17, 2)(lambda k: mix(0.95, (0, 1, rec("muse-whoop", 0.94, 100, None, 0.7, [0, 3.0][k]))))
+foley("elder-roar", -11)(lambda k: np.tanh(mix(2.3, (0, 1, rec("muse-call", 0.88, 70)), (0, 0.45, rec("roar_03", 0.52, 50, 3000)), (0, 0.6, boom(44, 1.4))) * 1.2))
 foley("elder-leap", -18, 2)(lambda k: mix(0.7, (0, 1, rec(["swosh-16", "swosh-05"][k], 0.62, 45)), (0, 0.6, rec("bfh1_rock_falling_02", 0.9, 80)), (0, 0.4, whoosh(0.55, 220, 1100, 0.35))))
 foley("elder-land", -10, 2)(lambda k: np.tanh(mix(1.8, (0, 1.1, rec("bfh1_hit_02", 0.6, 36, 1400)), (0, 0.7, rec("slam_02", 0.75, 45)), (0, 0.9, boom(42, 1.5)), (0.02, 0.6, rec(["bfh1_rock_falling_01", "bfh1_falling_05"][k], 0.8, 100))) * 1.2))
 foley("rahu-growl", -13, 2)(lambda k: np.tanh(mix(2.0, (0, 1, rec(["roar_02", "monster_07"][k], [0.66, 0.78][k], 35, 4500)), (0, 0.6, rec("monster_01", 0.6, 150, 3500)), (0, 0.6, boom(40, 1.4))) * 1.1))
 foley("chomp", -12)(lambda k: mix(0.85, (0, 1, rec("slam_02", 0.8, 45)), (0, 0.6, rec("eat_01", 0.75, 150)), (0, 0.4, rec("bfh1_rock_breaking_03", 0.8, 300)), (0.2, 0.4, rec("eat_04", 0.7, 200))))
-# stand-ins until there are real recordings: the drawn-up voices, darker and further away
-foley("honk", -23, 2)(lambda k: low(SFX[f"honk-{k + 1}"][0](k), 2200))
-foley("bleat", -24)(lambda k: low(SFX["bleat"][0](0), 2400))
-foley("trumpet", -14)(lambda k: np.tanh(mix(1.9, (0, 1, low(SFX["trumpet"][0](0), 2600)), (0, 0.7, rec("roar_03", 0.7, 60, 1800)), (0, 0.6, boom(46, 1.2))) * 1.2))
+foley("honk", -23, 2)(lambda k: rec(["muse-honk1", "muse-honk2"][k], 1, 150, None, 0.45))
+foley("bleat", -23, 2)(lambda k: rec(["muse-bleat", "muse-bleat2"][k], 1.04, 150, None, 1.15))
+foley("trumpet", -14)(lambda k: np.tanh(mix(2.0, (0, 1, rec("muse-trumpet", 1, 80)), (0, 0.4, rec("roar_03", 0.7, 60, 1400)), (0, 0.5, boom(46, 1.2))) * 1.1))
+foley("ele-rumble", -17)(lambda k: mix(1.5, (0, 1, rec("muse-rumble", 1.25, 45, 5000, 1.4)), (0, 0.4, boom(48, 1.0))))
+
+
+def swarm(k):
+    """The bees, in overlapping pieces round a two second ring: no seam to hear."""
+    ring = np.zeros(2 * SR)
+    for i in range(16):
+        x = rec("muse-bees", 0.96 + 0.03 * (i * 5 % 4), 90, None, None, 0.4)[:int(0.6 * SR)]
+        x = x * np.hanning(len(x)) / x.std()
+        np.add.at(ring, (np.arange(len(x)) + i * len(ring) // 16) % len(ring), x)
+    return np.tanh(ring / ring.std() * 0.5)
+
+
+FOLEY["bee-buzz"] = (swarm, 0)                     # a loop: levelled like the old one, no fades
 
 
 # ---------------------------------------------------------------- small, friendly things

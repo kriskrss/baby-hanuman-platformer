@@ -295,7 +295,7 @@ function drawChariot() {
   if (!L.backward || L.tortoise || (L.boss && game.player.x < L.arena.x1 + 500)) return;
   const y = 262 + Math.sin(ambientTime * 1.1) * 9, x = VIEW_W - 150 + Math.sin(ambientTime * 0.6) * 14;
   glow(x + 60, y - 70, 170, "255, 222, 130", 0.75);
-  drawSprite("chariot", x, y, 142, true, 0.94);
+  if (!drawMove("chariot-gallop", ambientTime * 13, x, y, 142, true)) drawSprite("chariot", x, y, 142, true, 0.94);
 }
 /* Ground from a one-storey painting: the strip on top, plain earth below. */
 function drawSkinGround(plat, camX) {
@@ -481,7 +481,8 @@ function drawSleeper(s, camX) {
     const hop = s.awake ? Math.max(0, Math.sin(Math.min(since, 1.4) / 0.7 * Math.PI)) * 34 * (since < 1.4) : 0;
     const breath = s.awake ? 1 + Math.sin(ambientTime * 3) * 0.02 : 1;
     ctx.save(); ctx.translate(x, s.y + 5 - hop); ctx.scale(1, breath);
-    drawSprite("deer", 0, 0, 98, s.awake && p.x > s.x); ctx.restore();
+    if (!drawMove("deer-breathe", s.awake ? ambientTime * 7 : 0, 0, 0, 98, s.awake && p.x > s.x)) drawSprite("deer", 0, 0, 98, s.awake && p.x > s.x);
+    ctx.restore();
   } else if (s.kind === "breeze" && !s.awake) {
     ctx.lineCap = "round";
     for (const [c, w] of [["rgba(96, 130, 160, 0.7)", 7], ["#eefaff", 3.5]]) {
@@ -525,6 +526,16 @@ function drawWaveBody(img, x, base, w, h, t, roll) {
     ctx.drawImage(img, i * sw, 0, Math.min(sw + 1, img.width - i * sw), img.height, x + i * dw, base - tall, dw + 1, tall);
   }
 }
+/* The sea has a clip of its own: its frame is laid on one canvas, the ground at the bottom edge. */
+const waveCell = document.createElement("canvas");
+function waveFrame(t) {
+  if (!CLIPS["wave-roll"]) return null;
+  const H = 580, W = 1000;                         // in clip pixels; the still painting is 474 of them tall
+  waveCell.width = 800; waveCell.height = 464;
+  const [sx, sy, w, h, dx, dy] = MOVES["wave-roll"].f[Math.floor(t * 7) % MOVES["wave-roll"].f.length];
+  waveCell.getContext("2d").drawImage(CLIPS["wave-roll"], sx, sy, w, h, W / 2 * 0.8 + dx, H * 0.8 + dy, w, h);
+  return waveCell;
+}
 function drawChase(c, camX) {
   const [name, edge, foam, deep, face] = WAVES[c.kind], img = SPRITES[name], x = c.x - camX, t = ambientTime, roll = c.surge || 0, base = VIEW_H + 14;
   if (!ready(img)) return;
@@ -539,9 +550,10 @@ function drawChase(c, camX) {
   const h = 486, w = h * img.naturalWidth / img.naturalHeight, x0 = x + 40 - w * edge, back = wash(name, deep, 0.55);
   if (x0 > -20) { ctx.fillStyle = deep; ctx.fillRect(-20, base - h * 0.72, x0 + 24, h); }
   if (back) drawWaveBody(back, x0 - 150 + Math.sin(t * 0.9) * 26, base, w, h * 1.1, t + 1.7, roll * 0.6);
-  drawWaveBody(img, x0, base, w, h, t, roll);
+  const live = c.kind === "sea" && waveFrame(t);
+  drawWaveBody(live || img, x0, base, w, live ? h * 580 / 474 : h, t, live ? roll * 0.7 : roll);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (let i = 0; i < 6; i++) {                    // water climbing the face and going over
+  if (!live) for (let i = 0; i < 6; i++) {         // water climbing the face and going over
     const inset = i * 0.05, sway = Math.sin(t * 2 + i) * 6;
     ctx.setLineDash([34 + hash(i) * 60, 70 + hash(i + 4) * 90]); ctx.lineDashOffset = -t * (330 + hash(i + 2) * 190) - i * 90;
     ctx.strokeStyle = foam; ctx.globalAlpha = 0.5 - i * 0.05; ctx.lineWidth = 5 - i * 0.5;
@@ -680,7 +692,8 @@ function jagged(x, y0, y1, seed) {
   ctx.lineTo(x, y1); ctx.stroke();
 }
 function drawMechanics(camX) {
-  for (const [name, wx, y, h, flip] of game.level.props) if (Math.abs(wx - camX - VIEW_W / 2) < VIEW_W) drawSprite(name, wx - camX, y + 5, h, flip);
+  for (const [name, wx, y, h, flip] of game.level.props) if (Math.abs(wx - camX - VIEW_W / 2) < VIEW_W)
+    if (name !== "sage" || !drawMove("sage-breathe", ambientTime * 3 + wx, wx - camX, y + 5, h, flip)) drawSprite(name, wx - camX, y + 5, h, flip);
   for (const j of game.level.jets) drawJet(j, camX);
   for (const q of game.level.pots) if (Math.abs(q.x - camX - VIEW_W / 2) < 560) drawSprite(q.broken ? "pot-broken" : "pot", q.x - camX, q.y + 5, q.broken ? 42 : 52);
   for (const b of game.level.bowls) drawBowl(b, camX);

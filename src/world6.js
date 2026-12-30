@@ -222,7 +222,7 @@ BOSSES.exam = {
   },
   draw(e, cx) {
     glow(cx, e.y + 40, 230, "255, 214, 110", 0.6 + e.flash);
-    drawSprite("chariot", cx, e.y + 118, 176, true);
+    if (!drawMove("chariot-gallop", ambientTime * 9, cx, e.y + 118, 176, true)) drawSprite("chariot", cx, e.y + 118, 176, true);
     if (game.fight) {                              // answered questions, as marigolds
       for (let i = 0; i < 5; i++) {
         ctx.fillStyle = i < e.maxHp - e.hp ? "#ffb02e" : "rgba(60, 20, 10, 0.5)"; ctx.strokeStyle = "#7a3208"; ctx.lineWidth = 2;

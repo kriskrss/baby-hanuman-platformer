@@ -155,18 +155,23 @@ function rainbowGate() {
 function airavata(x, floor) {
   return { kind: "airavata", boss: true, x: x - 75, y: floor - 112, homeX: x - 75, homeY: floor - 112, floor, w: 150, h: 112,
     vx: 0, vy: 0, hp: 3, maxHp: 3, facing: -1, timer: 0, flash: 0, dead: false, bowed: false, state: "sleep",
-    look: -1, turn: 0, step: 0, stride: 0, trunk: 0, ear: 0, sink: 0, lean: 0 };
+    look: -1, turn: 0, step: 0, since: 0, lean: 0 };
 }
-/* His limbs follow what he is doing: legs by distance walked, the rest eased. */
+/* How far he has walked, which way he looks and how he leans; the clips do the rest. */
 function moveLimbs(e, dt) {
-  const near = (a, b, k) => a + (b - a) * Math.min(1, dt * k), s = e.state, speed = Math.abs(e.vx);
+  const s = e.state, lean = s === "teeter" ? e.edge * (0.14 + 0.05 * Math.sin(game.time * 11)) : s === "fall" ? e.lean + e.vx * 0.012 : s === "charge" ? e.facing * 0.035 : 0;
   e.look += clamp(e.facing - e.look, -7 * dt, 7 * dt);
-  e.stride = near(e.stride, s === "fall" ? 0.5 : speed < 12 ? 0 : clamp(0.16 + speed / 1100, 0, 0.5), 8);
-  e.step += s === "fall" ? 16 * dt : e.stride > 0.02 ? e.vx * e.facing * Math.PI / (2 * e.stride * 100) * dt : 0;
-  e.trunk = near(e.trunk, e.bowed ? 0.25 + 0.2 * Math.sin(game.time * 2) : { aim: 0.95, spout: 1, teeter: 0.75, fall: 1, charge: 0.45, ride: 0.6 }[s] || 0, 6);
-  e.ear = near(e.ear, { aim: 1, spout: 1, charge: 0.7, teeter: 0.9, fall: 1 }[s] || 0.15, 7);
-  e.sink = near(e.sink, e.bowed ? 1 : s === "aim" ? 0.16 : 0, 5);
-  e.lean = near(e.lean, s === "teeter" ? e.edge * (0.16 + 0.05 * Math.sin(game.time * 11)) : s === "fall" ? e.lean + e.vx * 0.012 : s === "charge" ? e.facing * 0.035 : 0, 7);
+  e.lean += (lean - e.lean) * Math.min(1, dt * 7);
+  e.step += Math.abs(e.vx) * dt; e.since = s === e.was ? e.since + dt : 0; e.was = s;
+}
+/* Which frame: the stomp clip rises on its hind legs (4 to 8), stays up (to 13) and comes down (to 18). */
+function elephantMove(e) {
+  const t = e.since || 0, s = e.state;
+  if (e.bowed || s === "ride") return ["elephant-happy", ambientTime * 9];
+  if (s === "aim") return ["elephant-stomp", t < 0.5 ? t * 16 : 8 + sway(t * 10, 5)];
+  if (s === "spout") return ["elephant-stomp", t < 0.4 ? t * 20 : e.timer > 0.35 ? 8 + sway(t * 7, 6) : 18 - Math.max(0, e.timer) * 14];
+  if (s === "teeter" || s === "fall") return ["elephant-stomp", 8 + sway(ambientTime * 18, 6)];
+  return Math.abs(e.vx) > 12 ? ["elephant-walk", e.step / 8] : ["elephant-stomp", sway(ambientTime * 2.2, 3)];
 }
 BOSSES.airavata = {
   name: "Airavata", cry: "trumpet",
@@ -221,7 +226,7 @@ BOSSES.airavata = {
           const x = pcx + off;
           if (x > A.x0 + 30 && x < A.x1 - 30) pillar(e, x, e.floor, 0.95 + Math.ceil(i / 2) * 0.2, "water");
         }
-      } else if (e.timer <= 0) { e.state = "aim"; e.timer = 0.75 - more * 0.1; AudioSys.play("trumpet", 0.8, 1.15, ecx); }
+      } else if (e.timer <= 0) { e.state = "aim"; e.timer = 0.75 - more * 0.1; AudioSys.play("ele-rumble", 1, 1, ecx); }
     } else if (e.state === "spout") {
       e.vx *= 1 - 5 * dt;
       if (e.timer <= 0) { e.state = "rest"; e.timer = 0.5; }
@@ -249,52 +254,21 @@ BOSSES.airavata = {
     }
   },
   draw(e, cx, feet) {
-    const s = 196 / 680, look = Math.sign(e.look || -1) * Math.max(0.2, Math.abs(e.look)), breath = Math.sin(ambientTime * 1.7);
-    const walk = Math.min(1, e.stride * 4), bob = Math.sin(e.step * 2) * 7 * walk, sink = e.sink * 112 - bob - breath * 2, flail = e.state === "fall" || e.state === "teeter";
+    const look = Math.sign(e.look || -1) * Math.max(0.2, Math.abs(e.look)), breath = 1 + Math.sin(ambientTime * 1.7) * 0.008;
     if (e.state === "ride") drawSprite("cloud", cx, feet + 50, 86);
-    const part = (name, wx, wy, px, py, rot, k = 1, far = false) => {   // px, py: the joint, in the painting's own pixels
-      const img = far ? wash(name, "#4a4a66", 0.34) : SPRITES[name];
-      if (!img || !(img.width || img.naturalWidth)) return;
-      ctx.save(); ctx.translate(wx, wy); ctx.rotate(rot); ctx.scale(k / 0.66, k / 0.66); ctx.drawImage(img, -px, -py); ctx.restore();
-    };
-    /* A leg swings forward in the air and back along the ground. */
-    const leg = (name, x, px, py, phase, far) => {
-      const a = e.step + phase, paw = e.state === "aim" && phase === LEGS.front ? Math.max(0, Math.sin(ambientTime * 15)) : 0;
-      const kick = flail ? Math.sin(ambientTime * 17 + phase) * 0.22 : 0;
-      const fold = e.sink > 0.4 ? (name === "ele-front" ? 0.5 : -0.35) * e.sink : 0;
-      part(name, x, (name === "ele-front" ? 335 : 350) + (far ? -10 : 0) - Math.max(0, Math.cos(a)) * 46 * walk - paw * 26 + e.sink * 26, px, py, Math.sin(a) * e.stride + kick + paw * 0.35 + fold, 1, far);
-    };
     if (e.state !== "fall") { ctx.fillStyle = "rgba(20, 22, 40, 0.2)"; ctx.beginPath(); ctx.ellipse(cx, e.floor + 5, 92, 8, 0, 0, TAU); ctx.fill(); }
+    const pivot = e.state === "teeter" ? e.edge * 62 : 0, [clip, i] = elephantMove(e);
     ctx.save();
-    const pivot = e.state === "teeter" ? e.edge * 62 : 0;
     ctx.translate(cx + pivot, feet + 5); ctx.rotate(e.state === "fall" ? clamp(e.lean, -1.1, 1.1) : e.lean); ctx.translate(-pivot, 0);
-    ctx.scale(-look * s, s * (1 - e.flash * 0.5)); ctx.translate(-600, -690);
-    part("ele-tail", 925, 205 + sink, 10, 6, -0.25 + Math.sin(ambientTime * 2.3) * 0.18 - e.stride * 0.8, 0.95);
-    leg("ele-hind", 762, 71, 58, LEGS.hindFar, true); leg("ele-front", 452, 60, 54, LEGS.frontFar, true);
-    leg("ele-hind", 828, 71, 58, LEGS.hind, false); leg("ele-front", 548, 60, 54, LEGS.front, false);
-    // the trunk is one painting cut in slices, each a little more bent than the last
-    const trunk = SPRITES["ele-trunk"];
-    if (ready(trunk)) {
-      const n = 14, h = trunk.naturalHeight / n, k = 0.86 / 0.66;
-      ctx.save(); ctx.translate(268, 268 + sink); ctx.scale(k, k); ctx.rotate(0.1);
-      for (let i = 0; i < n; i++) {
-        ctx.rotate(e.trunk * (i < 9 ? 0.21 : 0.1) + Math.sin(ambientTime * (1.5 + e.trunk * 5) - i * 0.34) * (0.018 + e.trunk * 0.03) - e.stride * 0.05 * (1 - e.trunk));
-        ctx.drawImage(trunk, 0, i * h, trunk.naturalWidth, Math.min(h + 5, trunk.naturalHeight - i * h), -44, 0, trunk.naturalWidth, Math.min(h + 5, trunk.naturalHeight - i * h));
-        ctx.translate(0, h);
-      }
-      ctx.restore();
-    }
-    part("ele-body", 165, 13 + sink, 0, 0, Math.sin(e.step) * 0.012 * walk);
-    const flapping = Math.sin(ambientTime * (2 + e.ear * 9)) * (0.05 + e.ear * 0.13);
-    ctx.save(); ctx.translate(446, 88 + sink); ctx.scale(0.82 + e.ear * 0.2 + flapping, 1); part("ele-ear", 0, 0, 14, 40, -0.12 - e.ear * 0.28 + flapping, 0.86); ctx.restore();
+    ctx.scale(-look, breath * (1 - e.flash * 0.5));
+    drawMove(clip, i, 0, 0, 196);
     ctx.restore();
   },
 };
-const LEGS = { hind: 0, front: -Math.PI / 2, hindFar: Math.PI, frontFar: Math.PI / 2 };   // an elephant's walk: one foot after another
 
 addWorld({
   gate: "gate-boon", rock: "rock-bronze", tint: "#c9a56a", place: "The Hall of Boons", story: "world4", done: "Everything!",
-  art: ["gate-boon", "marble-floor", "marble", "gear", "gold", "clockbird", "guard", "lampstand", "ele-body", "ele-front", "ele-hind", "ele-trunk", "ele-ear", "ele-tail", "wasp", "bronze-cobra", "ram", "rock-bronze", "ember", "cloudbank", "cloud", "wisp", "goose-up", "goose-down"],
+  art: ["gate-boon", "marble-floor", "marble", "gear", "gold", "clockbird", "guard", "lampstand", "wasp", "bronze-cobra", "ram", "rock-bronze", "ember", "cloudbank", "cloud", "wisp", "goose-up", "goose-down"],
   levels: [
     { name: "The River Court", pic: "tortoise", on: "river", build: riverCourt, music: "river", amb: "amb-lake" },
     { name: "The House of Lamps", pic: "lampstand", on: "lamps", build: houseOfLamps, music: "lamps", amb: null, echo: 0.35 },

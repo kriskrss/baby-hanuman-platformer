@@ -181,7 +181,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/playtest.js` | Plays every level and proves it can be finished |
 | `tools/check_levels.js` | Finds shrines, signs, enemies and mangoes put in the wrong place |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
-| `tools/cut_clips.py` | Cuts the clips in `docs/animation/` into frame sheets in `assets/moves/` |
+| `tools/cut_clips.py` | Cuts the clips in `docs/animation/` and `docs/muse-3/` into frame sheets in `assets/moves/` |
 | `tools/cut_world.py` | Cuts the pictures in `docs/world-art/` into skies, scenery and things to stand on |
 | `tools/synth.py` | The instruments |
 | `tools/score.py` | Composes the music of the levels |

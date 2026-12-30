@@ -117,6 +117,7 @@ marked CC0 (public domain) on OpenGameArt; no credit is required, and it is give
 
 - 100 CC0 SFX, https://opengameart.org/content/100-cc0-sfx
 - 100 CC0 SFX #2, https://opengameart.org/content/100-cc0-sfx-2
+
 - 75 CC0 breaking, falling and hit sounds, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
 - 100 CC0 metal and wood sounds, https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 - 40 CC0 water, splash and slime sounds, https://opengameart.org/content/40-cc0-water-splash-slime-sfx
@@ -129,3 +130,5 @@ marked CC0 (public domain) on OpenGameArt; no credit is required, and it is give
 The compositions are original. The tanpura, tabla, dhol, bells and conch, the rest of
 the ambience and the tuned part of the effects are modelled in `tools/synth.py`, `tools/make_music.py` and
 `tools/make_sfx.py`.
+
+The files named `muse-*` are animal voices and places made with Muse for this game: elephant, goose, goat, langurs, cobra, hawk, boar, bees, jungle, lake, rain, cave, wind and night.

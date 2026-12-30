@@ -235,6 +235,6 @@ addWorld({
     { name: "The Broken Dam", pic: "flood", on: "ghats", build: brokenDam, music: "storm", amb: "amb-lake" },
     { name: "The Long Walk Back", pic: "goat", on: "ashram", build: longWalkBack, music: "walk", amb: "amb-jungle" },
     { name: "Carrying Water", pic: "pot", on: "ghats", build: carryingWater, music: "walk", amb: "amb-jungle" },
-    { name: "The Mirror Pool", pic: "hanuman-idle", on: "moon", build: mirrorPool, music: "stars", boss: "hush", amb: "amb-lake", echo: 0.2 },
+    { name: "The Mirror Pool", pic: "hanuman-idle", on: "moon", build: mirrorPool, music: "stars", boss: "hush", amb: "amb-night", echo: 0.2 },
   ],
 });

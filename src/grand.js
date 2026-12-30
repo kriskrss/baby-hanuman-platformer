@@ -92,15 +92,22 @@ function bit(x, y, vx, vy, secs, size, rgb, more) {
 function gather(x, y, rgb, n = 26, r = 190) {
   AudioSys.play("boss-gather", 1, 1, x);
   mark("gather", x, y, r, 0.75, rgb);
+  paintOnce("fx-boss-gather", x, y, r * 3.2, 0.8, { soft: true });
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, d = r * (0.6 + Math.random() * 0.7), t = 0.45 + Math.random() * 0.35;
     bit(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, -Math.cos(a) * d / t, -Math.sin(a) * d * 0.8 / t, t, 5, rgb);
   }
 }
+/* One of the painted effects, played through once. Says no while its sheet is not here. */
+function paintOnce(clip, x, y, h, secs, more) {
+  if (!CLIPS[clip]) return false;
+  mark("paint", x, y, h, secs, "", { clip, ...more });
+  return true;
+}
 /* Something heavy meets the ground. */
 function slam(x, y, rgb, size = 1) {
   mark("ring", x, y, 330 * size, 0.55, rgb, { flat: 0.22 });
-  mark("crown", x, y, 170 * size, 0.6, rgb);
+  if (!paintOnce("fx-boss-slam", x, y + 6, 430 * size, 0.62)) mark("crown", x, y, 170 * size, 0.6, rgb);
   mark("orb", x, y - 10, 300 * size, 0.35, rgb);
   for (let i = 0; i < 26 * size; i++) {
     const side = i % 2 ? 1 : -1;
@@ -135,6 +142,8 @@ function tickGrand(dt) {
     AudioSys.play("boss-rise"); AudioSys.duck(1.1); rumble(0.7, 0.4, 500);
     for (let i = 0; i < 3; i++) mark("ring", cx, cy, 700, 1.0, rgb, { late: 0.18 * i });
     mark("rays", cx, cy, 900, 1.9, rgb); shine(cx, cy, rgb, 34, 300);
+    paintOnce("fx-boss-roar", cx, cy, 900, 1.0, { far: true });
+    if (e.kind === "rahu") for (const d of [-150, 0, 150]) paintOnce("fx-shadow", cx + d, cy + 190, 430, 1.5, { soft: true, far: true });
   } else if (!game.fight && G.awake) {             // it is over, one way or the other
     G.awake = false; G.zoomTo = 0;
     if (e.bowed && !G.bowed) finale(e, cx, cy, rgb);
@@ -148,6 +157,7 @@ function tickGrand(dt) {
         AudioSys.play("boss-blast", 0.8, 1, cx); rumble(0.8, 0.5, 300);
         for (let i = 0; i < 2; i++) mark("ring", cx, cy, 820, 0.8, rgb, { late: 0.14 * i });
         mark("rays", cx, cy, 760, 0.9, rgb); shine(cx, cy, rgb, 40, 520);
+        paintOnce("fx-boss-burst", cx, cy, 620, 0.85, { far: true });
       }
     }
     if (e.state !== G.state) turned(e, G.state, cx, cy, rgb);
@@ -175,14 +185,17 @@ function tickGrand(dt) {
 function finale(e, cx, cy, rgb) {
   const G = grand;
   game.freeze = Math.max(game.freeze, 0.2);
-  Object.assign(G, { slow: 1.1, flash: 0.7, zoomTo: 0.8, fx: cx, fy: cy, card: 0 });
+  Object.assign(G, { slow: 1.1, flash: 0.5, zoomTo: 0.8, fx: cx, fy: cy, card: 0 });
   setTimeout(() => { if (!G.awake) G.zoomTo = 0; }, 1300);
   AudioSys.play("boss-blast", 1, 0.85); rumble(1, 0.8, 600);
   slashes(cx, cy, "255, 244, 214", true);
-  mark("rays", cx, cy, 1500, 2.6, "255, 226, 150"); mark("mandala", cx, cy, 620, 3.4, "255, 216, 130");
+  for (const q of game.particles) { q.x += q.vx * 0.22; q.y += q.vy * 0.22; }      // slowed down, they would hang in a clump
+  if (!CLIPS["fx-lotus-seal"]) mark("rays", cx, cy, 1500, 2.6, "255, 226, 150");
+  paintOnce("fx-lotus-seal", cx, cy, 660, 2.4, { late: 0.35, far: true }) || mark("mandala", cx, cy, 620, 3.4, "255, 216, 130");
+  paintOnce("fx-boss-burst", cx, cy, 860, 1.5, { far: true });
   for (let i = 0; i < 4; i++) mark("ring", cx, cy, 1100, 1.3, i % 2 ? rgb : "255, 236, 190", { late: 0.25 * i });
   shine(cx, cy, rgb, 60, 700); shine(cx, cy, "255, 220, 140", 50, 480);
-  mark("blessing", cx, cy, 260, 4.6, "255, 226, 150", { late: 0.7 });
+  paintOnce("fx-blessing", cx, (e.floor || e.homeY + e.h) + 8, 640, 5.2, { late: 0.9, loop: 11, soft: true, far: true }) || mark("blessing", cx, cy, 260, 4.6, "255, 226, 150", { late: 0.7 });
 }
 
 /* Moments that belong to one boss. */
@@ -211,6 +224,7 @@ function turned(e, was, cx, cy, rgb) {
       const p = game.player;
       for (let i = 0; i < 40; i++) { const t = 0.4 + Math.random() * 0.5; bit(p.x + 18, p.y + 16, (cx - p.x - 18) / t + (Math.random() - 0.5) * 90, (cy - p.y - 16) / t + (Math.random() - 0.5) * 160, t, 6, "255, 226, 170"); }
       mark("mandala", cx, cy, 380, 1.6, "255, 226, 170"); mark("rays", cx, cy, 620, 1.2, "255, 226, 170");
+      paintOnce("fx-breath", (cx + p.x) / 2, (cy + p.y) / 2, 420, 1.5, { soft: true, turned: cx > p.x });
     }
   } else if (k === "reflection") {
     if (now === "bluff") { mark("ring", cx, floor, 520, 0.6, rgb, { flat: 0.2 }); gather(cx, cy, rgb, 16, 130); }
@@ -250,12 +264,16 @@ function drawAwe(camX, camY) {
   if (e.kind === "exam") {                         // the sun's own lotus, brighter with each answer
     const right = 1 - e.hp / e.maxHp;
     light("mandala", rgb, x, y + 30, 560, 560, (0.28 + 0.5 * right) * m, t * 0.07);
+    ctx.globalAlpha = (0.35 + 0.6 * right) * m; drawMove("fx-sunfire", sway(t * 9, 12), x, y + 30, 640); ctx.globalAlpha = 1;
     light("mandala", "255, 240, 200", x, y + 30, 340, 340, (0.15 + 0.5 * right) * m, -t * 0.11);
   } else if (e.kind === "reflection") {
     const calm = 1 - e.hp / e.maxHp;
     light("orb", "255, 248, 220", VIEW_W / 2, 120, 420 + 240 * calm, 420 + 240 * calm, (0.25 + 0.5 * calm) * m);
     light("mandala", "220, 232, 255", VIEW_W / 2, 120, 330, 330, 0.5 * calm * m, t * 0.04);
   } else if (e.kind === "stillness") light("mandala", "255, 226, 170", x, y, 430, 430, 0.7 * (1 - e.hp / e.maxHp) * m, t * 0.05);
+  if (e.kind === "airavata" && (G.second || e.state === "ride" || e.state === "spout") && CLIPS["fx-storm-ring"]) {
+    ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.9 * m; drawMove("fx-storm-ring", t * 14, x, 150, 470); ctx.restore();
+  }
   for (const q of G.marks) if (q.far) drawMark(q, camX);
   ctx.restore();
   if (e.kind === "rahu" && e.dims) {               // a black sun with a burning edge
@@ -277,7 +295,13 @@ function drawBolt(x, y0, y1, rgb, a, seed) {
 function drawMark(q, camX) {
   if (q.late > 0) return;
   const k = q.t / q.secs, out = 1 - (1 - k) ** 3, x = q.x - camX, a = 1 - k, s = q.size;
-  if (q.kind === "ring") light("ring", q.rgb, x, q.y, s * out + 20, (s * out + 20) * (q.flat || 1), a * 0.8);
+  if (q.kind === "paint") {
+    const n = MOVES[q.clip].f.length;
+    ctx.save(); ctx.globalCompositeOperation = "source-over";      // laid on like paint: light on light only turns white
+    ctx.globalAlpha = q.soft ? Math.min(1, k * 6, a * 3) : 1;
+    drawMove(q.clip, q.loop ? q.t * q.loop : Math.min(n - 1, k * n), x, q.y, s, !!q.turned);
+    ctx.restore();
+  } else if (q.kind === "ring") light("ring", q.rgb, x, q.y, s * out + 20, (s * out + 20) * (q.flat || 1), a * 0.8);
   else if (q.kind === "orb") light("orb", q.rgb, x, q.y, s, s, a * 0.5);
   else if (q.kind === "rays") light("rays", q.rgb, x, q.y, s * (0.4 + 0.6 * out), s * (0.4 + 0.6 * out), Math.min(1, k * 8) * a, q.seed + k * 0.5);
   else if (q.kind === "streak") light("streak", q.rgb, x, q.y, s * (0.5 + 0.5 * out), s * (0.5 + 0.5 * out), a, q.turn);
@@ -291,7 +315,8 @@ function drawMark(q, camX) {
       if (tall > 2) light("streak", q.rgb, x + u * s * (0.35 + 0.6 * out), q.y - tall * 0.42, tall * 1.5, tall * 1.5, a * 0.9, -Math.PI / 2 + u * 0.6);
     }
   } else if (q.kind === "bolt") {
-    const flick = Math.sin(q.t * 70) > -0.4 ? a : a * 0.25;
+    const flick = Math.sin(q.t * 70) > -0.4 ? a : a * 0.25, clip = q.seed * 10 % 1 < 0.5 ? "fx-lightning" : "fx-lightning-b";
+    if (CLIPS[clip]) { drawMove(clip, k * MOVES[clip].f.length, x, q.y + 6, s); return; }
     drawBolt(x, q.y - s, q.y, q.rgb, flick, Math.floor(q.seed + q.t * 14)); light("orb", q.rgb, x, q.y, 230, 90, flick);
   } else if (q.kind === "blessing") {
     const on = Math.min(1, k * 4, a * 3), g = ctx.createLinearGradient(x - s / 2, 0, x + s / 2, 0);
@@ -393,6 +418,9 @@ if (typeof SHOT_ART !== "undefined") SHOT_ART.pillar = (pr, x) => {
     ctx.quadraticCurveTo(x, pr.y - tall - (water ? 46 : 80), edge(1, 8), pr.y - tall);
     for (let i = 8; i >= 0; i--) ctx.lineTo(edge(1, i), pr.y - tall * (0.06 + i / 8 * 0.94));
     ctx.lineTo(x + w * 0.75, pr.y + 3); ctx.closePath(); ctx.fill();
+    if (!water && CLIPS["fx-shadow"]) {            // smoke with stars in it
+      ctx.save(); ctx.translate(x, pr.y + 6); ctx.scale(0.62 * w / PILLAR.half / 2, 1); drawMove("fx-shadow", t * 20 + pr.x, 0, 0, tall * 1.3); ctx.restore();
+    }
     ctx.globalCompositeOperation = "lighter";
     light("orb", rgb, x, pr.y - tall / 2, w * 4, tall * 1.3, 0.55); light("orb", rgb, x, pr.y, 260, 80, 0.9);
   }
