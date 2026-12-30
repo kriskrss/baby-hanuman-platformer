@@ -21,6 +21,10 @@ the game, edit the clips together, commit, or push.
 |---|---|---|---|---|
 | 1 | **Narration, not a film** | [narration/README.md](narration/README.md) | done Dec 25, 2026: 172 lines at speed 135 | every story page |
 
+The animation clips have their own list and rules: [animation/START-HERE.md](animation/START-HERE.md).
+
+After those, the world art: [world-art/START-HERE.md](world-art/START-HERE.md).
+
 Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
 
 ## What to hand back

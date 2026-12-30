@@ -439,14 +439,29 @@ def win(k):                                      # the Maruti motif, all the way
     return mix(3.9, *parts)
 
 
+def peak_loudness(x):
+    """The loudest twentieth of a second, leaving out what a phone cannot play."""
+    win = int(0.05 * SR)
+    return 20 * np.log10(np.sqrt(np.convolve(high(x, 200) ** 2, np.ones(win) / win, "same").max()))
+
+
+def settle(x, target):
+    """Bring a sound to its place in the mix; round off the peaks that stand above 0.85."""
+    x = x * 10 ** ((target - peak_loudness(x)) / 20)
+    over = np.abs(x) > 0.7
+    x[over] = np.sign(x[over]) * (0.7 + 0.2 * np.tanh((np.abs(x[over]) - 0.7) / 0.2))
+    end = np.flatnonzero(np.abs(x) > 0.0012)[-1] + 1            # no silence to download
+    return s.edges(x[:end], 0.0005, min(0.03, end / SR / 4))
+
+
 def render(name):
-    fn, take, level = SFX[name]
+    fn, take, level = (*FOLEY[name], 1) if name in FOLEY else SFX[name]
     s.seed(sum(map(ord, name)))
     x = fn(take)
     if name not in ("bee-buzz", "draft"):
         x = high(x, 45)
         x = s.edges(x, 0.001, min(0.05, len(x) / SR / 4))
-    x = x / np.abs(x).max() * level
+    x = x / np.abs(x).max() * level if name not in LOUD else settle(x, LOUD[name])
     with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((x * 32767).astype("<i2").tobytes())
@@ -455,15 +470,23 @@ def render(name):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(wav.with_suffix(".m4a"))],
                        check=True, stdin=subprocess.DEVNULL)
         wav.unlink()
-    win = max(1, int(0.05 * SR))
-    loud = np.sqrt(np.convolve(high(x, 200) ** 2, np.ones(win) / win, "same").max())
     spec = np.abs(np.fft.rfft(x)) ** 2
     centre = (spec * np.fft.rfftfreq(len(x), 1 / SR)).sum() / spec.sum()
-    return f"{name:18s}{len(x) / SR:5.2f} s  loudest 50 ms {20 * np.log10(loud):6.1f} dB  centre {centre:5.0f} Hz"
+    return f"{name:18s}{len(x) / SR:5.2f} s  loudest 50 ms {peak_loudness(x):6.1f} dB  peak {np.abs(x).max():.2f}  centre {centre:5.0f} Hz"
+
+
+from foley import FOLEY, LOUD  # noqa: E402    recordings replace the drawn-up sounds of the same name
+
+
+def wanted():
+    """Everything the game asks for: a name with takes in FOLEY hides its older self."""
+    base = lambda n: n.rsplit("-", 1)[0] if n[-1].isdigit() else n
+    real = {base(n) for n in FOLEY}
+    return [*FOLEY, *(n for n in SFX if base(n) not in real)]
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(8) as pool:
-        for line in pool.map(render, sys.argv[1:] or SFX):
+        for line in pool.map(render, sys.argv[1:] or wanted()):
             print(line)

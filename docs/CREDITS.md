@@ -110,8 +110,22 @@ https://huggingface.co/hexgrad/Kokoro-82M), then reshaped into a child's voice w
 WORLD (pyworld). To rebuild, download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from
 https://github.com/thewh1teagle/kokoro-onnx/releases and see `tools/make_voice.py`.
 
+## Recorded sounds
+
+The recordings in `tools/recordings/` are layered into the effects by `tools/foley.py`. All are
+marked CC0 (public domain) on OpenGameArt; no credit is required, and it is given gladly:
+
+- 100 CC0 SFX, https://opengameart.org/content/100-cc0-sfx
+- 100 CC0 SFX #2, https://opengameart.org/content/100-cc0-sfx-2
+- 75 CC0 breaking, falling and hit sounds, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- 100 CC0 metal and wood sounds, https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+- 40 CC0 water, splash and slime sounds, https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- 80 CC0 creature sounds, https://opengameart.org/content/80-cc0-creature-sfx
+- Fantozzi's footsteps, https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+- Swishes by qubodup (Iwan Gabovitch), https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+
 ## Everything else
 
 The compositions are original. The bansuri, tanpura, tabla, dhol, bells and conch, all the
-ambience and most effects are modelled in `tools/synth.py`, `tools/make_music.py` and
+ambience and the tuned part of the effects are modelled in `tools/synth.py`, `tools/make_music.py` and
 `tools/make_sfx.py`.

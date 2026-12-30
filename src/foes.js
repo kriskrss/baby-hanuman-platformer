@@ -31,7 +31,7 @@ function updateSnake(e, dt, pcx, pcy, dist) {
     if ((e.clock -= dt) > 0) return;
     const T = 0.62, to = clamp(pcx - e.w / 2, Math.max(e.lo, e.x - 270), Math.max(e.lo, Math.min(e.hi - e.w, e.x + 270)));
     e.mode = "leap"; e.vx = (to - e.x) / T; e.vy = -0.5 * 1800 * T;
-    AudioSys.play("cobra-hiss", heard(dist), bronze ? 1.1 : 1.35, ecx);
+    AudioSys.play("cobra-hiss", heard(dist), bronze ? 1.1 : 1.35, ecx); AudioSys.play("strike", heard(dist), 1, ecx);
     burst(ecx, e.y + e.h, 7, "#d9cba6", 120, 3, 300);
     return;
   }
@@ -68,7 +68,7 @@ function updateSwooper(e, dt, pcx, pcy, dist) {
     if ((e.clock -= dt) > 0) return;
     Object.assign(e, { mode: "dive", clock: 0, fromX: e.x, fromY: e.y, toX: e.x + clamp((pcx - ecx) * 2, -520, 520), low: pcy - e.h / 2 - 4 });
     e.facing = e.toX >= e.x ? 1 : -1;
-    AudioSys.play("elder-leap", heard(dist) * 0.5, 1.7, ecx);
+    AudioSys.play("dive", heard(dist), 1, ecx);
   } else if (e.mode === "dive") {
     const k = Math.min(1, (e.clock += dt / 1.05)), x = e.fromX + (e.toX - e.fromX) * k, y = e.fromY + (e.low - e.fromY) * Math.sin(k * Math.PI);
     e.vx = (x - e.x) / dt; e.vy = (y - e.y) / dt; e.x = x; e.y = y;
@@ -91,7 +91,7 @@ function updateWasp(e, dt, pcx, pcy, dist) {
     e.vx = e.vy = 0; e.facing = pcx >= ecx ? 1 : -1;
     if ((e.clock -= dt) > 0) return;
     e.mode = "dart"; e.clock = 0.7; e.vx = (pcx - ecx) / (dist || 1) * 440; e.vy = (pcy - ecy) / (dist || 1) * 440;
-    AudioSys.play("clang", heard(dist) * 0.4, 1.8, ecx);
+    AudioSys.play("dart", heard(dist), 1, ecx);
   } else if (e.mode === "dart") {
     if ((e.clock -= dt) <= 0) { e.mode = ""; e.timer = 1.5; e.vx *= 0.2; e.vy *= 0.2; }
   } else {
@@ -110,7 +110,7 @@ function updateCharger(e, dt, pcx, pcy, dist) {
   if (e.mode === "aim") {
     e.vx = 0; e.facing = pcx >= ecx ? 1 : -1;
     if (Math.random() < dt * 22) burst(ecx - e.facing * 24, e.y + e.h, 2, "#d9cba6", 120, 3, 300);
-    if ((e.clock -= dt) <= 0) { e.mode = "charge"; e.clock = 1.15; AudioSys.play("elder-leap", heard(dist) * 0.6, 1.1, ecx); }
+    if ((e.clock -= dt) <= 0) { e.mode = "charge"; e.clock = 1.15; AudioSys.play("charge", heard(dist), 1, ecx); }
   } else if (e.mode === "charge") {
     e.vx += (e.facing * CHARGERS[e.kind] - e.vx) * 7 * dt;
     if (Math.random() < 0.35) burst(ecx - e.facing * 30, e.y + e.h, 1, "#d9cba6", 80, 3, 200);

@@ -533,6 +533,13 @@ function updatePlatforms(dt) {
   }
 }
 
+/* What the floor under him sounds like. */
+function footstep(p, L) {
+  const under = p.groundPlat ? p.groundPlat.type : "ground";
+  return L.step ? L.step : ["branch", "mover", "lotus"].includes(under) ? "step-wood"
+    : under === "ground" && !L.dark ? "step-grass" : "step-stone";
+}
+
 function updatePlayer(dt) {
   const p = game.player;
   const L = game.level;
@@ -542,9 +549,7 @@ function updatePlayer(dt) {
     p.runPhase += Math.abs(p.vx) * dt / 8;   // 12 units = one full stride
     const frame = Math.floor(p.runPhase) % 12;
     if (frame !== prevFrame && (frame === 0 || frame === 6) && Math.abs(p.vx) > 120) {
-      const under = p.groundPlat ? p.groundPlat.type : "ground";
-      AudioSys.play(L.step ? L.step : ["branch", "mover", "lotus"].includes(under) ? "step-wood"
-        : under === "ground" && !L.dark ? "step-grass" : "step-stone");
+      AudioSys.play(footstep(p, L));
       // footfall dust: plants him in the world
       burst(p.x + p.w / 2 - p.facing * 10, p.y + p.h - 2, 3, "#b9c9a8", 55, 2.4, 130);
     }
@@ -786,7 +791,8 @@ function updatePlayer(dt) {
     }
   }
   if (p.grounded && !wasGrounded) {
-    AudioSys.play(p.fallSpeed > 820 ? "land-hard" : "land");
+    AudioSys.play(p.fallSpeed > 820 ? "land-hard" : "land", clamp(0.45 + p.fallSpeed / 900, 0.5, 1));
+    AudioSys.play(footstep(p, L), 1.3, 0.9);
     p.landTimer = 0.14;
     burst(p.x + p.w / 2, p.y + p.h, 6, "#cfe8c8", 100, 3, 300);
   }

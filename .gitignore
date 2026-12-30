@@ -4,3 +4,4 @@ __pycache__/
 node_modules/
 tools/soundfonts/*.sf3
 docs/narration/clips/
+docs/animation/*.mp4

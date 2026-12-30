@@ -182,6 +182,7 @@ best; portrait shows a gentle rotate hint and still plays.
 | `tools/synth.py` | The instruments |
 | `tools/make_music.py` | Composes the music tracks and ambience loops |
 | `tools/make_sfx.py` | Builds the sound effects |
+| `tools/foley.py`, `tools/recordings/` | Recipes that layer real recordings into the effects, with the loudness of each |
 | `tools/cut_cutscene.py` | Cuts the films for all six worlds from their clips |
 | `tools/make_voice.py` | Hanuman's voice |
 
@@ -255,6 +256,6 @@ One tune runs through everything: the Maruti motif, a leap up the scale to high 
 - **Paintings:** AI-generated sheets in `assets/concept/`, skies in
   `assets/backgrounds/`, story panels in `assets/story/`. To recut the sprites:
   `pip install pillow numpy scipy`, then `python3 tools/process_assets.py`.
-- **Music and sound:** original, made in code. Some instruments use MIT-licensed
+- **Music and sound:** original. Effects layer public-domain recordings; some instruments use MIT-licensed
   samples; see [docs/CREDITS.md](docs/CREDITS.md).
 - **Code:** vanilla JavaScript and canvas, no engine.

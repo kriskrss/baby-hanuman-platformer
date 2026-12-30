@@ -13,16 +13,17 @@ const LOOPS = {
 };
 /* Effects, with how many takes each has. Long ones are stored as AAC. */
 const TAKES = {
-  jump: 3, land: 2, "land-hard": 1, "step-grass": 3, "step-stone": 3, "step-wood": 3,
-  "gada-swing": 3, "gada-hit": 3, "gada-ko": 1, dash: 1, hurt: 1, mango: 1, bud: 1, vine: 1, reflect: 1,
-  "bee-buzz": 1, draft: 1, "cobra-hiss": 1, "venom-spit": 1, splat: 2, "langur-chatter": 2, "langur-yelp": 1,
-  "boulder-pickup": 1, "boulder-throw": 1, "boulder-smash": 1, splash: 1, crumble: 1, "crumble-fall": 1,
-  lamp: 1, "elder-roar": 1, "elder-call": 1, "elder-leap": 1, "elder-land": 1,
-  "step-soft": 3, thunder: 2, zap: 1, chomp: 1, honk: 2, "rahu-growl": 1,
-  chant: 1, "pot-break": 3, mend: 1, bleat: 1,
-  clang: 2, whoomp: 1, trumpet: 1,
+  "step-grass": 6, "step-stone": 6, "step-wood": 4, "step-soft": 4, jump: 4, land: 4, "land-hard": 2,
+  "gada-swing": 5, "gada-hit": 5, "gada-ko": 3, dash: 2, hurt: 2, mango: 1, bud: 1, vine: 2, reflect: 2,
+  "bee-buzz": 1, draft: 1, "cobra-hiss": 2, "venom-spit": 2, splat: 3, "langur-chatter": 3, "langur-yelp": 2,
+  strike: 2, dive: 2, charge: 1, dart: 2,                        // snakes, birds, chargers, clockwork wasps
+  "boulder-pickup": 2, "boulder-throw": 2, "boulder-smash": 3, splash: 3, crumble: 2, "crumble-fall": 2,
+  lamp: 1, "elder-roar": 1, "elder-call": 2, "elder-leap": 2, "elder-land": 2,
+  thunder: 2, zap: 1, chomp: 1, honk: 2, "rahu-growl": 2,
+  chant: 1, "pot-break": 4, mend: 1, bleat: 1,
+  clang: 3, whoomp: 2, trumpet: 1,
   wake: 1, "breathe-in": 1, heartbeat: 1, "wave-roar": 1,
-  "ui-move": 1, "ui-ok": 1, page: 1,
+  "ui-move": 1, "ui-ok": 1, page: 3,
   // Hanuman himself (tools/make_voice.py)
   "v-jump": 3, "v-swing": 3, "v-dash": 2, "v-bud": 2, "v-hurt": 2, "v-fall": 1, "v-ko": 3, "v-mango": 2,
   "v-lift": 1, "v-back": 1, "v-win": 1,
@@ -34,6 +35,7 @@ const SCALE = [0, 2, 4, 7, 11, 12, 14, 16];        // Hamsadhwani, for runs of m
 
 const AudioSys = {
   ctx: null, muted: false, buffers: {}, tracks: new Map(), loops: {},
+  last: {}, recent: {},
   music: null, amb: null, chain: 0, chainAt: 0, duckedUntil: 0, voiceUntil: 0,
 
   init() {
@@ -95,12 +97,22 @@ const AudioSys = {
   },
 
   /* ---------------------------------------------------------------- effects */
-  /* x is a place in the world: things to the left sound from the left. */
+  /* x is a place in the world: things to the left sound from the left, and things
+     off the screen fade with distance. No take is heard twice in a row, and the same
+     sound starting twice within a blink, or a fourth time in a third of a second, is
+     dropped: copies only add loudness and mud. */
   play(name, vol = 1, rate = 1, x = null) {
     if (!this.ctx) return;
+    const now = this.ctx.currentTime, side = x === null ? 0 : x - game.camera.x - VIEW_W / 2;
+    vol *= Math.max(0, Math.min(1, 1.6 - Math.abs(side) / VIEW_W));
+    const recent = this.recent[name] = (this.recent[name] || []).filter(t => now - t < 0.33);
+    if (vol < 0.02 || recent.length > 2 || now - recent[recent.length - 1] < 0.03) return;
     const takes = TAKES[name] || 1;
-    const buf = this.buffers[takes > 1 ? `${name}-${1 + Math.floor(Math.random() * takes)}` : name];
+    let take = 1 + Math.floor(Math.random() * takes);
+    if (takes > 1 && take === this.last[name]) take = take % takes + 1;
+    const buf = this.buffers[takes > 1 ? `${name}-${take}` : name];
     if (!buf) return;
+    this.last[name] = take; recent.push(now);
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
     src.buffer = buf;
     src.playbackRate.value = rate * (TUNED.has(name) ? 1 : 0.95 + Math.random() * 0.1);
@@ -108,7 +120,7 @@ const AudioSys = {
     src.connect(g);
     if (x !== null && this.ctx.createStereoPanner) {
       const pan = this.ctx.createStereoPanner();
-      pan.pan.value = Math.max(-0.75, Math.min(0.75, (x - game.camera.x - VIEW_W / 2) / (VIEW_W * 0.6)));
+      pan.pan.value = Math.max(-0.75, Math.min(0.75, side / (VIEW_W * 0.6)));
       g.connect(pan).connect(this.sfxBus);
     } else g.connect(this.sfxBus);
     src.start();
@@ -120,7 +132,7 @@ const AudioSys = {
     const now = this.ctx.currentTime;
     if (chance < 1 && now < this.voiceUntil) return;
     this.voiceUntil = now + wait + 0.9;
-    if (wait) setTimeout(() => this.play(name), wait * 1000); else this.play(name);
+    if (wait) setTimeout(() => this.play(name, 0.75), wait * 1000); else this.play(name, 0.75);
   },
   /* Mangoes picked quickly climb the scale; the last one in a level rings out. */
   mango(x, last) {
