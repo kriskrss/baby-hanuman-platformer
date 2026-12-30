@@ -149,6 +149,14 @@ const FILMS = {
     ["Jambavan", "Why are you so quiet, son of the wind? Have you forgotten?"],
     ["", ""],
   ] },
+  // the first scene, the opening of each world, and the ending: one shot to each line in tales.js
+  level1: { src: "assets/story/intro.mp4", music: "film7", cuts: [0, 4.8, 9.6, 16.8, 21.6, 26.4, 33.6, 38.4, 43.2, 48, 52.8, 60], end: 64.8 },
+  level6: { src: "assets/story/open-2.mp4", music: "film10", cuts: [0, 4.8, 9.6, 16.8, 21.6], end: 26.4 },
+  level11: { src: "assets/story/open-3.mp4", music: "film13", cuts: [0, 7.2, 12, 16.8, 21.6, 26.4, 31.2, 36], end: 40.8 },
+  level16: { src: "assets/story/open-4.mp4", music: "film12", cuts: [0, 4.8, 9.6, 16.8, 21.6, 26.4], end: 31.2 },
+  level21: { src: "assets/story/open-5.mp4", music: "film11", cuts: [0, 7.2, 12, 18, 22.8], end: 27.6 },
+  level26: { src: "assets/story/open-6.mp4", music: "film9", cuts: [0, 7.2, 12, 16.8, 21.6, 26.4, 31.2, 38.4, 43.2], end: 50.4 },
+  ending: { src: "assets/story/ending.mp4", music: "film8", cuts: [0, 7.2, 14.4, 19.2, 24, 31.2, 36, 43.2, 50.4], end: 60 },
 };
 
 const Story = {
@@ -157,12 +165,15 @@ const Story = {
   preload(name) {
     const v = document.getElementById("storyFilm"), film = FILMS[name];
     if (!film || !v.canPlayType || !v.canPlayType("video/mp4")) return null;
-    if (v.getAttribute("src") !== film.src) { v.src = film.src; v.load(); }
+    v.preload = "auto";
+    if (v.getAttribute("src") !== film.src || v.error) { v.src = film.src; v.load(); }
     return v;
   },
   /* Get a scene's pictures before they are needed. */
-  fetch(name) {
-    for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`;
+  fetch(name, playing = false) {
+    const film = FILMS[name];
+    if (film && !playing && !(navigator.connection && navigator.connection.saveData)) fetch(film.src).catch(() => {});
+    if (!film) for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`;
     if (CUTSCENES[name]) for (const [who] of filmLines(name)) if (who) new Image().src = this.face(who, name);
     Narrator.fetch(name);
   },
@@ -174,7 +185,7 @@ const Story = {
   /* Several scenes, one after the other. Skip leaves the lot. */
   playAll(names, done, wait = 0) {
     const [first, ...rest] = names;
-    if (rest[0] && !FILMS[rest[0]]) this.fetch(rest[0]);
+    if (rest[0]) this.fetch(rest[0]);
     this.play(first, () => { if (rest.length) this.playAll(rest, done); else done(); }, wait);
     this.all = done;
     this.more = rest.length > 0;
@@ -189,7 +200,7 @@ const Story = {
     this.scene = CUTSCENES[name]; this.panel = 0; this.line = 0; this.done = done; this.all = null; this.name = name; this.more = false;
     this.lines = (FILMS[name] && FILMS[name].lines) || this.scene.flatMap(p => p.lines);
     this.shot = -1;
-    this.fetch(name);
+    this.fetch(name, true);
     const box = document.getElementById("story");
     box.classList.remove("hidden");
     const v = this.preload(name);
@@ -202,12 +213,18 @@ const Story = {
       // still nothing after a while (old browser, dead network): use the panels
       this.timer = setTimeout(() => this.panels(), 6000);
       v.onplaying = () => {
-        if (this.film !== film || film.rolling) return;
+        if (this.film !== film) return;
+        if (film.rolling) {                       // it had to stop and load: bring the music back to the picture
+          if (film.stuck && performance.now() - film.stuck > 400) AudioSys.restartMusic(film.music, v.currentTime);
+          film.stuck = 0;
+          return;
+        }
         clearTimeout(this.timer);
         film.rolling = true;
         box.classList.remove("waiting");
         AudioSys.restartMusic(film.music, v.currentTime);
       };
+      v.onwaiting = () => { film.stuck = film.stuck || performance.now(); };
       v.onended = () => { if (this.film === film) this.end(); };
       v.onerror = () => { if (this.film === film) this.panels(); };
       const go = v.play();
@@ -222,7 +239,7 @@ const Story = {
   },
   stopFilm() {
     clearTimeout(this.timer);
-    if (this.film) { this.film.v.onplaying = this.film.v.onended = this.film.v.onerror = null; this.film.v.pause(); }
+    if (this.film) { this.film.v.onplaying = this.film.v.onwaiting = this.film.v.onended = this.film.v.onerror = null; this.film.v.pause(); }
     this.film = null;
     document.getElementById("story").classList.remove("film", "waiting");
   },

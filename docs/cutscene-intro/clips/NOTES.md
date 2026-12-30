@@ -1,0 +1,1 @@
+Film 7 "Son of the wind": 12 of 12 done, checked. Boy face, one tail, red U tilak, same clothes, no text or moving mouths, faces clear of bottom quarter. Faults: shot 2 leaf large in places; shot 4 pull-over reads as lean; shot 8 leaf barely visible, ends tighter than wide; shot 10 final hand oversized. Missing: none.

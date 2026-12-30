@@ -19,17 +19,12 @@ the game, edit the clips together, commit, or push.
 
 | Order | Film | Brief | Shots to make | Plays |
 |---|---|---|---|---|
-| 1 | 7, "Son of the wind" | [cutscene-intro/PROMPTS.md](cutscene-intro/PROMPTS.md) | 1 to 12 | the very first time the game is opened, before level 1 |
-| 2 | 8, "Someone reminded him" | [cutscene-ending/PROMPTS.md](cutscene-ending/PROMPTS.md) | 1 to 9 | after film 6, at the very end of the game |
-| 3 | 9, "The best teacher" | [cutscene-open-6/PROMPTS.md](cutscene-open-6/PROMPTS.md) | 3, 4, 5, 6, 7, 8, 9 | before level 26, where World 6 begins |
-| 4 | 10, "He jumped at the sun" | [cutscene-open-2/PROMPTS.md](cutscene-open-2/PROMPTS.md) | 1 to 5 | before level 6, where World 2 begins |
-| 5 | 11, "What happens if?" | [cutscene-open-5/PROMPTS.md](cutscene-open-5/PROMPTS.md) | 1 to 5 | before level 21, where World 5 begins |
-| 6 | 12, "Presents? For me?" | [cutscene-open-4/PROMPTS.md](cutscene-open-4/PROMPTS.md) | 3, 4, 5, 6 | before level 16, where World 4 begins |
-| 7 | 13, "The wind stops" | [cutscene-open-3/PROMPTS.md](cutscene-open-3/PROMPTS.md) | 4, 5, 6, 7, 8 | before level 11, where World 3 begins |
+| 1 | 13, "The wind stops", one shot again | [cutscene-open-3/PROMPTS.md](cutscene-open-3/PROMPTS.md) | 5b | before level 11, where World 3 begins |
 
-These seven replace the long scenes that are still pictures: the opening of the game, its ending, and the beginning of Worlds 2 to 6.
-The most important come first, so it is fine if the limit is reached before the end of the list. Where a shot is marked
-"already there", Claude uses a clip from an earlier film; do not make it again.
+**Shot 5b** is shot 5 again, saved as `clips/shot-5b.mp4`. Use the same prompt and pictures, and add: "The small flags on
+the string are plain marigold yellow and red, one colour each, no stripes." In the first take they came out striped orange,
+white and green, like a modern national flag, and the story is set long, long ago. Everything else in that take was right.
+It is a nicety: the first take is in the game.
 
 Done Dec 25, 2026: the [narration](narration/README.md), 172 lines at speed 135.
 
@@ -37,7 +32,7 @@ Done Dec 29, 2026 and in the game: the [animation clips](animation/START-HERE.md
 
 The last batch, [muse-3](muse-3/START-HERE.md) (voices, places, boss animation, boss magic, shop pictures), was put in the game on Dec 30, 2026.
 
-Films 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", and 6, "The fee", are finished and in the game. Film 1 is the standard to match.
+All thirteen films are finished and in the game. Those that end a world: 1, "Not that one", 2, "The thunderbolt", 3, "Breathe", 4, "A name", 5, "Until someone reminds you", 6, "The fee". Those that begin the game and Worlds 2 to 6, and the ending, came on Dec 30, 2026: 7, "Son of the wind", 8, "Someone reminded him", 9, "The best teacher", 10, "He jumped at the sun", 11, "What happens if?", 12, "Presents? For me?", 13, "The wind stops". Film 1 is the standard to match.
 
 ## What to hand back
 

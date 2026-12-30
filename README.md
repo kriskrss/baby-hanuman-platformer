@@ -152,7 +152,7 @@ The wheel on the title screen and "Settings" in the pause menu open the same car
 
 - **Music** and **Sounds and voices** have a slider each. The storyteller goes with the second.
 - **Easy mode** gives eight petals instead of five, enemies and shots at about three quarters of their speed, a slightly slower wave, and two seconds of safety after a hit. It can be switched at any moment, even in a fight.
-- **Play without internet.** A world is saved on the device (about 50 MB) once one of its levels has been opened, unless the browser is set to save data. "Save all" keeps the whole game (about 170 MB). Later visits fetch only what has changed. On a phone, add the game to the home screen to open it like an app.
+- **Play without internet.** A world is saved on the device (55 to 80 MB) once one of its levels has been opened, unless the browser is set to save data. "Save all" keeps the whole game (about 250 MB). Later visits fetch only what has changed. On a phone, add the game to the home screen to open it like an app.
 
 ## Worth knowing
 
@@ -199,7 +199,8 @@ The wheel on the title screen and "Settings" in the pause menu open the same car
 | `tools/make_music.py` | Composes the film music and ambience loops, and exports all tracks |
 | `tools/make_sfx.py` | Builds the sound effects |
 | `tools/foley.py`, `tools/recordings/` | Recipes that layer real recordings into the effects, with the loudness of each |
-| `tools/cut_cutscene.py` | Cuts the films for all six worlds from their clips |
+| `tools/film_scores.py` | Music for films 7 to 13: the opening, the start of Worlds 2 to 6, and the ending |
+| `tools/cut_cutscene.py` | Cuts the thirteen films from their clips |
 | `tools/make_voice.py` | Hanuman's voice |
 
 After changing a level or a movement number, run:
@@ -269,6 +270,13 @@ and anything with a note is played by the instruments of the score.
 | `film4` | A name | Written to the film. His new name is three drum strokes, and the last note is a question |
 | `film5` | Until someone reminds you | Written to the film. The motif loses a note at a time; the last one is kept in the sky |
 | `film6` | The fee | Written to the film. The star brings the last note back, and it stops on a breath in |
+| `film7` | Son of the wind | Written to the film. The first thing anyone hears: the motif starts as wind and ends running |
+| `film8` | Someone reminded him | Written to the film. The unfinished tune of `film6`, finished at last |
+| `film9` | The best teacher | Written to the film. His mother's piano, then hooves, then the motif backwards |
+| `film10` | He jumped at the sun | Written to the film. A held breath, then no ground at all |
+| `film11` | What happens if? | Written to the film. Tiptoes, and a last note held back before the crash |
+| `film12` | Presents? For me? | Written to the film. The world breathes in, then a birthday party |
+| `film13` | The wind stops | Written to the film. The instruments leave one by one |
 | `story` | The first film and the painted cutscenes | The motif as a lullaby |
 
 - Mangoes picked in quick succession climb the raga of the music that is playing (`RAGA` in `src/audio.js`).

@@ -1,0 +1,1 @@
+Film 10 "He jumped at the sun": 5 of 5 done, checked. Faults: shot 1 shrug not readable; shot 3 sun shrinks at end; shot 4 sun pale gold, boy enters at 3s, exactly seven horses; shot 5 horse count overlaps. Missing: none.

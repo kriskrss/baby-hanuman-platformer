@@ -136,6 +136,7 @@ function showTitle() {
   AudioSys.setBuzz(0);
   for (const id of ["win", "paused", "story"]) document.getElementById(id).classList.add("hidden");
   document.getElementById("title").classList.remove("hidden");
+  if (!save.told.includes("level1")) Story.preload("level1");      // a new player's first tap starts a film
 }
 /* The title screen is about one world at a time. */
 function showWorld(w) {
@@ -255,7 +256,7 @@ function finishLevel() {
   AudioSys.voice("v-win", 1, 0.5);
   AudioSys.duck(3.2);
   AudioSys.setBuzz(0);
-  Story.fetch(`level${game.index + 2}`);           // the next scene's pictures, ready early
+  Story.fetch(`level${game.index + 2}`);           // the next scene's film or pictures, ready early
   const note = recordRun(game.index, game.time, game.mangoes);
   const get = id => document.getElementById(id);
   get("winKicker").textContent = last ? `World ${w} complete: ${lv.world.place}` : `Level ${lv.n} complete`;

@@ -1,0 +1,1 @@
+Film 9 "The best teacher": shots 3-9 done, checked. Shots 1-2 already there from cutscene-5. Faults: shot 3 bundle adjusting not tying; shot 7 and 8 horse count not exactly seven readable, shot 8 somersault reads as long leap; shot 9 Surya cropped at left edge mid-shot, horses overlap later. Missing: none.

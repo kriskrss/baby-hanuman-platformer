@@ -9,7 +9,7 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
-- [ ] Seven more films in place of still pictures: the opening, the ending, and the start of Worlds 2 to 6. Briefs are in `docs/MUSE-QUEUE.md`; when the clips are there, cut them in with their own music (opening and ending first)
+- [ ] The village flags in the World 3 opening look like a modern national flag; shot 5b is on Muse's list
 
 ## Later
 
@@ -18,6 +18,7 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Done
 
+- [x] Dec 30, 2026: Seven more films, cut from Muse's clips, each with its own music: the opening of the game, the start of Worlds 2 to 6, and the ending. The next film loads ahead of time, and the music finds the picture again if a film has to stop and load
 - [x] Dec 30, 2026: Settings card (title and pause): separate sliders for music and for sounds and voices, easy mode (eight petals, slower enemies and shots, longer safety after a hit), and play without internet: a world is saved once it has been opened, or the whole game at once
 - [x] Dec 30, 2026: Portraits beside every spoken line in the story; from World 3 on Hanuman's has the mark of the thunderbolt on his jaw
 - [x] Dec 30, 2026: Hanuman carries boulders on raised arms (Muse's hero-carry clip)

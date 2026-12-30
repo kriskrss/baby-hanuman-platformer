@@ -9,6 +9,7 @@ const LOOP_PAD = 0.25;
 const LOOPS = {
   title: 93.24, leap: 78.72, lake: 69.12, banyan: 60.2, temple: 83.2,
   court: 64.8, boss: 81.984, story: 60.48, sky: 68.88, storm: 57.6, stars: 64, still: 70.4, hush: 64, river: 60.8, lamps: 74.4, forge: 64, sumo: 76.8, ashram: 67.2, walk: 76.8, school: 76.8, exam: 59.52, film2: 48, film3: 48, film4: 48, film5: 48, film6: 48,
+  film7: 64.8, film8: 60, film9: 50.4, film10: 26.4, film11: 27.6, film12: 31.2, film13: 40.8,
   "amb-jungle": 27, "amb-lake": 27, "amb-wind": 27, "amb-cave": 27, "amb-rain": 27, "amb-night": 27,
 };
 /* Effects, with how many takes each has. Long ones are stored as AAC. */

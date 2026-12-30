@@ -1,0 +1,1 @@
+Film 12 "Presents? For me?": shots 3-6 done, checked. Shots 1-2 already there from cutscene-3. Faults: shot 3 white elephant and mace from reference, Indra cropped late; shot 4 point and smile together; shot 5 water as lotus petals; shot 6 knees-up jump hidden by splash. Missing: none.

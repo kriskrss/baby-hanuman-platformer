@@ -610,9 +610,10 @@ def export(name):
             f"{(OUT / f'{name}.m4a').stat().st_size // 1024} KB")
 
 
-def everything():                                 # the levels' music is in score.py
+def everything():                                 # the levels' music is in score.py, films 7 to 13 in film_scores.py
+    from film_scores import SCORES
     from score import PIECES
-    return {**TRACKS, **PIECES}
+    return {**TRACKS, **PIECES, **SCORES}
 
 
 if __name__ == "__main__":

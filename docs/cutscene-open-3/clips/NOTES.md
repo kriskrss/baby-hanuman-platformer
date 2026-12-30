@@ -1,0 +1,1 @@
+Film 13 "The wind stops": shots 4-8 done, checked. Shots 1-3 already there from cutscene-2. Faults: shot 5 swing leaves frame, smoke disappears; shot 6 and 7 forest green not blue-grey; shot 8 bird in hands not hanging. Missing: none.
