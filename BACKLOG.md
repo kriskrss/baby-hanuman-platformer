@@ -12,14 +12,14 @@ All wanted work for the game, most useful first. Keep it current.
 
 ## Later
 
-- [ ] Separate music and effects volume sliders
-- [ ] Portraits beside cutscene lines; the jaw changes after World 2
 - [ ] Hindi title and story captions
 - [ ] Speedrun splits
-- [ ] Raised arms while carrying a boulder
 
 ## Done
 
+- [x] Dec 30, 2026: Settings card (title and pause): separate sliders for music and for sounds and voices, easy mode (eight petals, slower enemies and shots, longer safety after a hit), and play without internet: a world is saved once it has been opened, or the whole game at once
+- [x] Dec 30, 2026: Portraits beside every spoken line in the story; from World 3 on Hanuman's has the mark of the thunderbolt on his jaw
+- [x] Dec 30, 2026: Hanuman carries boulders on raised arms (Muse's hero-carry clip)
 - [x] Dec 30, 2026: Everything Muse made in `docs/muse-3/` is in: animal voices and real places behind the levels, whole-body animation for the elder, Airavata, the chariot, the Stillness, the guards, birds, deer, hermits and the wave, painted boss magic, the mace whirl, a map screen, icon, loading and share pictures
 - [x] Dec 29, 2026: Boss fights with magic: name and entrance, a sky that answers, second phases, a grand last blow. Rahu calls up pillars of shadow, Airavata pillars of water
 - [x] Dec 29, 2026: New music for all 21 places in the mood of Hollow Knight and Silksong

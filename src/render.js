@@ -924,7 +924,7 @@ function drawHUD() {
   for (let i = 0; i < p.maxHp; i++) {
     const full = i < p.hp;
     ctx.save();
-    ctx.translate(38 + i * 34, 38);
+    if (p.maxHp > 5) { ctx.translate(30 + i * 24.5, 38); ctx.scale(0.76, 0.9); } else ctx.translate(38 + i * 34, 38);
     ctx.fillStyle = full ? "#f58aa8" : "rgba(255, 235, 215, 0.14)";
     ctx.strokeStyle = full ? "#ffe3ea" : "rgba(255, 235, 215, 0.4)"; ctx.lineWidth = 1.4;
     for (const a of [-0.6, 0.6, 0]) {              // a small three-petal lotus

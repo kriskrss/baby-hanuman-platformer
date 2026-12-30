@@ -28,7 +28,8 @@ function loadClip(name) {
 const always = Object.keys(MOVES).filter(n => n.startsWith("hero") || (n.startsWith("fx") && !forBosses.has(n)));
 ["hero-idle", "hero-run", "hero-jump-b", "hero-fall"].reduce((p, n) => p.then(() => loadClip(n)), Promise.resolve())
   .then(() => always.reduce((p, n) => p.then(() => loadClip(n)), Promise.resolve()));
-function loadLevelClips(L) {
+/* Every clip a level needs. */
+function clipsFor(L) {
   const want = new Set(always);
   for (const e of [...L.enemies, ...(L.boss ? [L.boss] : [])]) for (const n of FOE_CLIPS[e.kind] || []) want.add(n);
   if (L.platforms.some(q => q.type === "goose")) want.add("goose-fly");
@@ -39,6 +40,10 @@ function loadLevelClips(L) {
   if (L.sleepers.some(s => s.kind === "deer" || s.kind === "tired")) want.add("deer-breathe");
   if (L.props.some(q => q[0] === "sage")) want.add("sage-breathe");
   if (L.chase && L.chase.kind === "sea") want.add("wave-roll");
+  return want;
+}
+function loadLevelClips(L) {
+  const want = clipsFor(L);
   for (const n in CLIPS) if (!want.has(n)) { if (CLIPS[n] && CLIPS[n].close) CLIPS[n].close(); delete CLIPS[n]; }
   for (const n of want) loadClip(n);
 }

@@ -247,7 +247,7 @@ function updateMechanics(dt) {
   if (p.dashTimer > 0 && L.pots.length) breakPots(p);
   if (L.backward) updateLessons(dt);
   if (L.breath) { updateBreath(dt); if (game.state !== "playing") return; }
-  if (L.chase) { updateChase(L.chase, dt); if (game.state !== "playing") return; }
+  if (L.chase) { updateChase(L.chase, save.easy ? dt * 0.86 : dt); if (game.state !== "playing") return; }
   let dark = L.boss && L.boss.dims ? 1 : L.breath && p.prana <= 0 ? 0.55 : 0;
   if (L.bites && !game.fight && (!L.boss || !L.boss.bowed)) {
     const t = game.time % L.bites.every, bite = L.bites.every - L.bites.len;

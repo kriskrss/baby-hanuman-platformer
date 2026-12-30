@@ -161,7 +161,16 @@ const Story = {
     return v;
   },
   /* Get a scene's pictures before they are needed. */
-  fetch(name) { for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`; Narrator.fetch(name); },
+  fetch(name) {
+    for (const p of CUTSCENES[name] || []) new Image().src = `assets/story/${p.art}.webp`;
+    if (CUTSCENES[name]) for (const [who] of filmLines(name)) if (who) new Image().src = this.face(who, name);
+    Narrator.fetch(name);
+  },
+  /* A speaker's portrait. The thunderbolt at the end of World 2 leaves its mark on his jaw, and it stays. */
+  face(who, name) {
+    const [, kind, n] = /^(level|world)?(\d*)/.exec(name), after = !kind || (kind === "level" ? n > 10 : n > 2);
+    return `assets/story/faces/${who === "Maruti" && after ? "hanuman" : who.toLowerCase().replace(" ", "-")}.webp`;
+  },
   /* Several scenes, one after the other. Skip leaves the lot. */
   playAll(names, done, wait = 0) {
     const [first, ...rest] = names;
@@ -239,6 +248,7 @@ const Story = {
   },
   caption([who, text]) {
     document.getElementById("storyText").classList.toggle("narrator", !who);
+    if (who) document.getElementById("storyFace").src = this.face(who, this.name);
     document.getElementById("storyWho").textContent = who;
     document.getElementById("storyLine").textContent = text;
   },

@@ -36,7 +36,7 @@ const Narrator = {
       if (!buf || turn !== this.turn) return;       // the page has been turned already
       const src = this.src = AudioSys.ctx.createBufferSource();
       src.buffer = buf;
-      src.connect(AudioSys.master);
+      src.connect(AudioSys.voiceBus);
       src.onended = () => {
         if (turn !== this.turn) return;
         this.src = null;

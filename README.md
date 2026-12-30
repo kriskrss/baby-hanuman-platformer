@@ -146,6 +146,14 @@ touch-capable devices (multi-touch: run + jump + gada at once), respect
 iPhone safe-area insets, and hide while a controller is connected. Landscape plays
 best; portrait shows a gentle rotate hint and still plays.
 
+## Settings
+
+The wheel on the title screen and "Settings" in the pause menu open the same card. Everything on it is remembered.
+
+- **Music** and **Sounds and voices** have a slider each. The storyteller goes with the second.
+- **Easy mode** gives eight petals instead of five, enemies and shots at about three quarters of their speed, a slightly slower wave, and two seconds of safety after a hit. It can be switched at any moment, even in a fight.
+- **Play without internet.** A world is saved on the device (about 50 MB) once one of its levels has been opened, unless the browser is set to save data. "Save all" keeps the whole game (about 170 MB). Later visits fetch only what has changed. On a phone, add the game to the home screen to open it like an app.
+
 ## Worth knowing
 
 - **Bat it back.** Swing the gada at venom or a thrown mango to return it.
@@ -178,7 +186,10 @@ best; portrait shows a gentle rotate hint and still plays.
 | `src/story.js` | Cutscene film, captions, panels and player |
 | `src/tales.js` | The words of the opening, the scene before each level, and the ending |
 | `src/narrator.js`, `src/voiced.js` | Reads the story aloud, and the list of lines recorded so far |
-| `tools/playtest.js` | Plays every level and proves it can be finished |
+| `src/offline.js`, `sw.js` | Playing without the internet: what each world needs, and the service worker that keeps it |
+| `offline.json` | Every file in `assets/` with a fingerprint, written by `tools/make_offline.js` |
+| `tools/make_faces.py` | Cuts the speakers' portraits out of the story pictures and films |
+| `tools/playtest.js` | Plays every level and proves it can be finished (`EASY=1` for easy mode) |
 | `tools/check_levels.js` | Finds shrines, signs, enemies and mangoes put in the wrong place |
 | `tools/process_assets.py` | Cuts the painted sheets into sprites |
 | `tools/cut_clips.py` | Cuts the clips in `docs/animation/` and `docs/muse-3/` into frame sheets in `assets/moves/` |
@@ -200,6 +211,10 @@ node tools/check_levels.js
 
 It loads the real game code, searches for a winning run of each level (about 10
 seconds in all), and lists any mango that no attempt came near.
+
+After changing anything in `assets/`, run `node tools/make_offline.js`, or players who have been here
+before keep the old file. `check_levels.js` complains if you forget. On localhost nothing is kept
+unless the address has `?offline`.
 
 To jump straight to a spot: `?level=3&x=800&y=-1010`.
 

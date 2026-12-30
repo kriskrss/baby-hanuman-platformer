@@ -40,6 +40,7 @@ window.addEventListener("keydown", e => {
   }
   const action = KEYMAP[e.code];
   if (!action || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.type === "range" && e.code.startsWith("Arrow")) return;         // the arrows move the slider
   // let Space / Enter work a focused button in the menus
   if (e.target instanceof HTMLButtonElement && e.code === "Space") return;
   e.preventDefault();
@@ -63,7 +64,7 @@ window.addEventListener("blur", () => { releaseAll(); setPaused(true); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { releaseAll(); setPaused(true); }
   if (game.state === "story") Story.hold(document.hidden);
-  AudioSys.suspend(document.hidden || game.state === "paused");
+  AudioSys.suspend(document.hidden || (game.state === "paused" && !settingsFrom));
 });
 
 /* -------------------------------------------------------------------- game */
@@ -82,10 +83,14 @@ const game = {
   world: 0,                 // which world the title shows
 };
 
+/* Easy mode (in the settings): more petals, a longer rest after a knock, and everybody else is slower. */
+const PETALS = () => (save.easy ? 8 : 5);
+const PACE = () => (save.easy ? 0.72 : 1);
+
 function newPlayer(x, y) {
   return {
     x, y: y - 54, w: 36, h: 54, vx: 0, vy: 0, facing: game.level && game.level.dir < 0 ? -1 : 1,
-    hp: 5, maxHp: 5, prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
+    hp: PETALS(), maxHp: PETALS(), prana: game.level && game.level.breath ? 100 : 30, slow: 1, choke: 0, grounded: false, groundPlat: null,
     coyote: 0, jumpBuffer: 0, jumpHeld: false, dashTimer: 0, dashSafe: 0, dashCd: 0,
     wet: false, attackTimer: 0, attackCd: 0, attackHit: new Set(), attackDown: false, attackUp: false,
     iframes: 0, healTimer: 0, afterglow: 0, carrying: null, swinging: null, grabCd: 0,
@@ -115,11 +120,12 @@ function startLevel(index) {
   game.hint = ""; game.hintTimer = 0;
   pressed.clear();                 // the press that closed the menu is not a leap
   game.state = "playing";
-  for (const id of ["title", "map", "win", "paused", "story"]) {
+  for (const id of ["title", "map", "win", "paused", "story", "settings"]) {
     document.getElementById(id).classList.add("hidden");
   }
   AudioSys.suspend(false);
   if (document.activeElement) document.activeElement.blur();
+  Offline.visit(WORLDS.indexOf(LEVELS[index].world));
 }
 const restartLevel = () => startLevel(game.index);
 
@@ -156,6 +162,48 @@ function closeMap(w = game.world) {
   document.getElementById("map").classList.add("hidden");
   document.getElementById("title").classList.remove("hidden");
   if (w !== game.world) showWorld(w);
+}
+/* The settings card, over the title or the pause card. The game stays as it was; only the music
+   comes back while it is open, so that the sliders can be heard. */
+let settingsFrom = null, settingsNote = "";
+function openSettings(from, note = "") {
+  settingsNote = note;
+  settingsFrom = from;
+  document.getElementById(from).classList.add("hidden");
+  document.getElementById("settings").classList.remove("hidden");
+  AudioSys.init();
+  AudioSys.suspend(false);
+  Offline.look();
+  showSettings();
+}
+function closeSettings() {
+  document.getElementById("settings").classList.add("hidden");
+  document.getElementById(settingsFrom).classList.remove("hidden");
+  settingsFrom = null;
+  AudioSys.suspend(game.state === "paused");
+}
+function showSettings() {
+  const get = id => document.getElementById(id), all = WORLDS.length, n = Offline.saved.size;
+  get("musicVol").value = save.music ?? 10;
+  get("sfxVol").value = save.sfx ?? 10;
+  get("easyBtn").setAttribute("aria-checked", String(!!save.easy));
+  get("offlineRow").hidden = !Offline.can;
+  get("offlineBtn").hidden = Offline.busy || n === all;
+  get("offlineNote").textContent = Offline.busy ? `Saving ${Math.floor(Offline.part * 100)}%. You can go on playing.`
+    : settingsNote ? settingsNote
+    : n === all ? "The whole game is on this device"
+      : Offline.failed ? "That did not work. Is there internet, and enough room?"
+        : n ? `Saved: ${[...Offline.saved].sort().map(w => WORLDS[w].place).join(", ")}`
+          : `A world is saved once you play it${Offline.megabytes ? `. All: ${Offline.megabytes} MB` : ""}`;
+}
+Offline.changed = () => { if (settingsFrom) showSettings(); };
+function setEasy(on) {
+  const p = game.player;
+  save.easy = on;
+  keepSave();
+  p.hp = on ? p.hp + PETALS() - p.maxHp : Math.min(p.hp, PETALS());
+  p.maxHp = PETALS();
+  showSettings();
 }
 const canShow = w => WORLDS[w] !== undefined && WORLDS[w].first <= save.unlocked;
 function turnWorld(by) {
@@ -230,7 +278,11 @@ function nextLevel() {
 /* Every level begins with its piece of the story, the first time it is opened. After
    that the storybook on the title screen has it. */
 function openLevel(i) {
-  const name = `level${i + 1}`;
+  const name = `level${i + 1}`, w = WORLDS.indexOf(LEVELS[i].world);
+  if (Offline.can && navigator.onLine === false && !Offline.saved.has(w) && game.state === "title") {
+    openSettings("title", `${WORLDS[w].place} needs the internet the first time`);
+    return;
+  }
   if (save.told.includes(name)) return startLevel(i);
   AudioSys.init();
   AudioSys.suspend(false);
@@ -266,6 +318,7 @@ function handleGlobalKey(action) {
     showHint(AudioSys.muted ? "Sound off" : "Sound on");
   }
   const go = action === "jump" || action === "attack";
+  if (settingsFrom) { if (go || action === "pause") closeSettings(); return; }
   if (!document.getElementById("map").classList.contains("hidden")) { if (go || action === "pause") closeMap(); return; }
   if (game.state === "story" && (go || action === "right")) { if (settled()) Story.next(); }
   else if (game.state === "story" && action === "left") Story.back();
@@ -283,12 +336,12 @@ function toggleSound() {
   showSound();
 }
 function showSound() {
-  for (const b of document.querySelectorAll(".soundBtn")) {
+  for (const b of document.querySelectorAll(".soundBtn:not(.cog)")) {
     b.classList.toggle("off", AudioSys.muted);
     b.setAttribute("aria-label", AudioSys.muted ? "Turn the sound on" : "Turn the sound off");
   }
 }
-for (const b of document.querySelectorAll(".soundBtn")) b.addEventListener("click", toggleSound);
+for (const b of document.querySelectorAll(".soundBtn:not(.cog)")) b.addEventListener("click", toggleSound);
 for (const [id, act] of Object.entries({
   startBtn: () => openLevel(nextUp()), bookBtn: () => readWorld(game.world), prevWorld: () => turnWorld(-1), nextWorld: () => turnWorld(1),
   endingBtn: () => {
@@ -297,6 +350,8 @@ for (const [id, act] of Object.entries({
     const w = game.world;
     playEnding(WORLDS[w], () => { showTitle(); showWorld(w); game.state = "title"; });
   },
+  titleSet: () => openSettings("title"), pauseSet: () => openSettings("paused"), settingsBack: closeSettings,
+  easyBtn: () => setEasy(!save.easy), offlineBtn: () => { settingsNote = ""; Offline.save(WORLDS.map((w, i) => i)); },
   worldMapBtn: openMap, mapBack: () => closeMap(),
   nextBtn: nextLevel, againBtn: restartLevel, resumeBtn: () => setPaused(false),
   restartBtn: restartLevel, mapBtn: showTitle, mapBtn2: showTitle, skipBtn: () => Story.skip(), backBtn: () => Story.back(),
@@ -358,7 +413,7 @@ function hurtPlayer(dmg, fromX) {
   game.freeze = 0.07;
   p.hurtTimer = 0.32;
   p.attackTimer = p.attackPose = 0;
-  p.iframes = 1.1;
+  p.iframes = save.easy ? 2 : 1.1;
   p.healTimer = p.afterglow = 0;
   p.swinging = null;
   p.dashTimer = 0;
@@ -1107,6 +1162,15 @@ const save = (() => {
   } catch (e) { return fresh; }
 })();
 AudioSys.muted = !!save.muted;
+AudioSys.setLevels(save.music, save.sfx);
+for (const [id, name] of [["musicVol", "music"], ["sfxVol", "sfx"]]) {
+  document.getElementById(id).addEventListener("input", e => {
+    save[name] = Number(e.target.value);
+    keepSave();
+    AudioSys.setLevels(save.music, save.sfx);
+    if (name === "sfx") AudioSys.play("mango");         // so that it can be heard
+  });
+}
 showSound();
 function keepSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
 function recordRun(i, time, mangoes) {
@@ -1163,8 +1227,8 @@ function update(dt) {
   updatePlayer(dt);
   if (game.state !== "playing") return;
   updateLesson();
-  updateEnemies(dt);
-  updateProjectiles(dt);
+  updateEnemies(dt * PACE());
+  updateProjectiles(dt * PACE());
   updateMechanics(dt);
   if (game.state !== "playing") return;
   for (const b of game.level.boulders) updateBoulder(b, dt);
@@ -1221,7 +1285,7 @@ function pickButton(b) {
   padPick = b;
   if (b) b.classList.add("picked");
 }
-const menuButtons = menu => [...menu.querySelectorAll("button")].filter(b => !b.disabled && b.offsetParent);
+const menuButtons = menu => [...menu.querySelectorAll("button, input")].filter(b => !b.disabled && b.offsetParent);
 function currentPick(menu) {
   return padPick && menu.contains(padPick) && !padPick.disabled && padPick.offsetParent ? padPick
     : [...menu.querySelectorAll(".go, [data-here]")].find(b => b.offsetParent) || menuButtons(menu)[0];
@@ -1230,6 +1294,11 @@ function currentPick(menu) {
 function movePick(menu, dx, dy) {
   const mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const from = currentPick(menu), [x, y] = mid(from);
+  if (dx && from.type === "range") {
+    if (dx > 0) from.stepUp(); else from.stepDown();
+    from.dispatchEvent(new Event("input"));
+    return pickButton(from);
+  }
   let best = null, score = Infinity;
   for (const b of menuButtons(menu)) {
     const [bx, by] = mid(b), along = (bx - x) * dx + (by - y) * dy, off = Math.abs((bx - x) * dy) + Math.abs((by - y) * dx);
@@ -1251,8 +1320,9 @@ function padMenu(action) {
   if (step) movePick(menu, ...step);
   else if (menu.id === "title" && (action === "pickup" || action === "dash2")) turnWorld(action === "pickup" ? -1 : 1);
   else if (menu.id === "map" && action === "dash") closeMap();
+  else if (menu.id === "settings" && (action === "dash" || action === "pause")) closeSettings();
   else if (menu.id === "paused" && (action === "dash" || action === "pause")) setPaused(false);
-  else if (action === "jump" || action === "pause") { const b = currentPick(menu); pickButton(null); b.click(); }
+  else if (action === "jump" || action === "pause") { const b = currentPick(menu); pickButton(null); b.click(); if (openMenu() === menu && b.offsetParent) pickButton(b); }
   return true;
 }
 function rumble(strong, weak, ms) {
@@ -1419,6 +1489,7 @@ if (params.has("level") || params.get("start") === "1") {
     game.camera.x = cameraTarget(); game.camera.y = cameraTargetY();
   }
 } else showTitle();
+Offline.start();
 let lastTime = performance.now();
 let titlePan = 0;
 function frame(now) {

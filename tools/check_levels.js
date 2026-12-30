@@ -4,10 +4,13 @@
      node tools/check_levels.js
 
    Wakes Hanuman at every shrine and lets him stand there, and checks that shrines, signs,
-   boulders, walking enemies and goals have a floor, and that no mango is inside a wall. */
+   boulders, walking enemies and goals have a floor, and that no mango is inside a wall.
+   Also that offline.json matches the files in assets/. */
 "use strict";
 const { game, update, startLevel, respawn, count, FLIERS } = require("./playtest.js").loadGame();
 const wrong = [];
+const offline = require("./make_offline.js");
+if (require("fs").readFileSync(offline.file, "utf8") !== offline.build()) wrong.push("offline.json is out of date: run node tools/make_offline.js");
 let shrines = 0;
 for (let i = 0; i < count; i++) {
   startLevel(i);

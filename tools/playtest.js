@@ -4,6 +4,7 @@
      node tools/playtest.js            every level, in parallel
      node tools/playtest.js 2          just level 2 (levels count on across worlds)
      node tools/playtest.js 6-10       a range
+     EASY=1 node tools/playtest.js     the same in easy mode
 
    Loads the real level.js, audio.js and main.js with a stub page, then runs a beam search
    over button presses. Prints the route time, or how far the best attempt got. */
@@ -26,12 +27,12 @@ function loadGame() {
     document: { getElementById: id => ids[id] || (ids[id] = node()), addEventListener() {},
       createElement: () => el(), body: node(), documentElement: { style: { setProperty() {} } }, querySelector: () => null, querySelectorAll: () => [], hidden: false },
     location: { search: "" }, navigator: {}, requestAnimationFrame() {},
-    Image: class {}, localStorage: { getItem: () => null, setItem() {} }, HTMLButtonElement: class {},
+    Image: class {}, localStorage: { getItem: () => (process.env.EASY ? '{"unlocked":0,"best":[],"easy":true}' : null), setItem() {} }, HTMLButtonElement: class {},
     ambient() {}, drawWorld() {}, touchOn: () => false, setTimeout() {}, clearTimeout() {}, ambientTime: 0, fetch: () => new Promise(() => {}),
   };
   sandbox.window = { addEventListener() {} };
   vm.createContext(sandbox);
-  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "moves.js", "anim.js", "grand.js", "audio.js", "story.js", "voiced.js", "narrator.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
+  const code = ["level.js", ...fs.readdirSync(SRC).filter(f => /^world\d/.test(f)).sort(), "mechanics.js", "foes.js", "powers.js", "moves.js", "anim.js", "grand.js", "audio.js", "story.js", "voiced.js", "narrator.js", "offline.js", "main.js"].map(f => fs.readFileSync(path.join(SRC, f), "utf8")).join("\n") +
     "\n;puff = () => {};" +                         // nothing is drawn here
     "\n;globalThis.T = { game, keys, pressed, update, resetGame, respawn, FLIERS, startLevel: typeof startLevel === 'function' ? startLevel : null," +
     " count: typeof LEVELS === 'undefined' ? 1 : LEVELS.length };";

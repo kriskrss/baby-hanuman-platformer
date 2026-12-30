@@ -31,6 +31,8 @@ const TAKES = {
 const LONG = ["checkpoint", "heal", "death", "respawn", "wall-break", "mango-all", "elder-bow", "win", "boss-rise", "wake"];
 const TUNED = new Set(["mango", "mango-all", "reflect", "bud", "lamp", "ui-move", "ui-ok", "chant", "mend", ...LONG]);
 const MIX = { master: 0.9, music: 0.72, amb: 0.8, sfx: 0.95 };
+/* Where the two sliders in the settings stand, 0 to 10. Ears hear steps, not amounts, so quiet ones are closer together. */
+const slider = v => ((v === undefined ? 10 : v) / 10) ** 1.7;
 const ROOM = 0.1;                                  // every place has a little air round it; caves have more
 /* The notes a run of mangoes climbs: the raga of the music that is playing. */
 const RAGA = { major: [0, 2, 4, 5, 7, 9, 11, 12], minor: [0, 2, 3, 5, 7, 8, 10, 12], yaman: [0, 2, 4, 7, 9, 11, 12, 14], still: [0, 3, 5, 7, 10, 12, 15, 17],
@@ -40,7 +42,7 @@ const SCALES = { lake: "yaman", stars: "yaman", court: "khamaj", ashram: "khamaj
 
 const AudioSys = {
   ctx: null, muted: false, buffers: {}, tracks: new Map(), loops: {},
-  last: {}, recent: {},
+  last: {}, recent: {}, level: { music: 1, sfx: 1 },
   music: null, amb: null, chain: 0, chainAt: 0, duckedUntil: 0, voiceUntil: 0,
 
   init() {
@@ -60,9 +62,11 @@ const AudioSys = {
     this.tone = ctx.createBiquadFilter();           // closes when Hanuman falls
     this.tone.type = "lowpass"; this.tone.frequency.value = 18000; this.tone.Q.value = 0.4;
     this.tone.connect(this.master);
-    this.musicBus = gain(MIX.music, this.tone);
-    this.ambBus = gain(MIX.amb, this.tone);
-    this.sfxBus = gain(MIX.sfx, this.master);
+    this.musicOut = gain(this.level.music, this.tone);
+    this.musicBus = gain(MIX.music, this.musicOut);
+    this.ambBus = gain(MIX.amb * this.level.sfx, this.tone);
+    this.sfxBus = gain(MIX.sfx * this.level.sfx, this.master);
+    this.voiceBus = gain(this.level.sfx, this.master);        // the storyteller
     const cave = ctx.createConvolver();
     cave.buffer = this.caveEcho();
     cave.connect(this.master);
@@ -230,6 +234,14 @@ const AudioSys = {
 
   /* Quiet everything while paused or in a background tab. */
   suspend(on) { if (this.ctx) { if (on) this.ctx.suspend(); else this.ctx.resume(); } },
+  /* The sliders: music on its own; effects, places and voices together. */
+  setLevels(music, sfx) {
+    this.level = { music: slider(music), sfx: slider(sfx) };
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime, to = (bus, v) => bus.gain.setTargetAtTime(v, now, 0.04);
+    to(this.musicOut, this.level.music);
+    to(this.ambBus, MIX.amb * this.level.sfx); to(this.sfxBus, MIX.sfx * this.level.sfx); to(this.voiceBus, this.level.sfx);
+  },
   toggleMute() {
     this.muted = !this.muted;
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : MIX.master, this.ctx.currentTime, 0.02);
