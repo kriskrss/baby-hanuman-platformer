@@ -5,8 +5,8 @@ then stop.** Claude writes the briefs and puts the finished clips in the game.
 
 ## How to pick up work
 
-1. Go down the table. A film is finished when its `clips/` folder has every shot listed in
-   its `PROMPTS.md`. Take the first film that is missing shots, and make only the missing ones.
+1. Go down the table. A film is finished when its `clips/` folder has every "shot to make" of
+   the table below. Take the first film that is missing shots, and make only the missing ones.
 2. Read that film's `PROMPTS.md` and [cutscene-1/STYLE.md](cutscene-1/STYLE.md).
 3. The character sheets and key paintings are ready in the film's `refs/`. Look at them first.
 4. Make one clip per shot, with its prompt as written and its pictures attached.
@@ -27,7 +27,7 @@ the game, edit the clips together, commit, or push.
 | 6 | 12, "Presents? For me?" | [cutscene-open-4/PROMPTS.md](cutscene-open-4/PROMPTS.md) | 3, 4, 5, 6 | before level 16, where World 4 begins |
 | 7 | 13, "The wind stops" | [cutscene-open-3/PROMPTS.md](cutscene-open-3/PROMPTS.md) | 4, 5, 6, 7, 8 | before level 11, where World 3 begins |
 
-These seven replace the last scenes that are still pictures: the opening of the game, its ending, and the beginning of Worlds 2 to 6.
+These seven replace the long scenes that are still pictures: the opening of the game, its ending, and the beginning of Worlds 2 to 6.
 The most important come first, so it is fine if the limit is reached before the end of the list. Where a shot is marked
 "already there", Claude uses a clip from an earlier film; do not make it again.
 

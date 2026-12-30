@@ -9,7 +9,6 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
-
 - [ ] Seven more films in place of still pictures: the opening, the ending, and the start of Worlds 2 to 6. Briefs are in `docs/MUSE-QUEUE.md`; when the clips are there, cut them in with their own music (opening and ending first)
 
 ## Later
