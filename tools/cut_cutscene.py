@@ -32,8 +32,9 @@ FILMS = {
         ("shot-6", 1.0, 7.2), ("shot-7", 1.6, 7.2), ("shot-8", 1.2, 7.2)],
     "intro": [("shot-1", 0.6, 4.8), ("shot-2", 0.9, 4.8), ("shot-3", 1.3, 7.2), ("shot-4", 0.6, 4.8), ("shot-5", 0.8, 4.8), ("shot-6", 0.9, 7.2),
               ("shot-7", 1.0, 4.8), ("shot-8", 0.9, 4.8), ("shot-9", 1.0, 4.8), ("shot-10", 1.0, 4.8), ("shot-11", 1.0, 7.2), ("shot-12", 1.0, 4.8)],
-    "ending": [("shot-1", 0.3, 7.2), ("shot-2", 0.9, 7.2), ("shot-3", 1.0, 4.8), ("shot-4", 0.8, 4.8), ("shot-5", 1.0, 7.2), ("shot-6", 0.8, 4.8),
-               ("shot-7", 0.8, 7.2), ("shot-8", 1.0, 7.2), ("shot-9", 1.2, 9.6)],
+    "ending": [("shot-1", 0.3, 7.2), ("shot-2", 0.9, 7.2), ("shot-3", 1.0, 4.8), ("shot-4", 0.8, 4.8), ("shot-5", 1.0, 7.2),
+               # until shot-7b is there: in shot-7 Hanuman is a small monkey, so fly a second longer, then stay close on Sita until the petals
+               ("shot-6", 0.05, 5.95), ("shot-7", 2.95, 2.7), ("shot-7", 5.65, 3.35), ("shot-8", 1.0, 7.2), ("shot-9", 1.2, 9.6)],
     "open-6": [("5/shot-1", 1.0, 2.4), ("5/shot-2", 0.6, 4.8), ("5/shot-6", 1.6, 4.8), ("shot-3", 1.0, 4.8), ("shot-4", 0.9, 4.8), ("shot-5", 0.4, 4.8),
                ("shot-6", 0.7, 4.8), ("shot-7", 1.2, 7.2), ("shot-8", 1.0, 4.8), ("shot-9", 1.0, 7.2)],
     "open-2": [("shot-1", 1.0, 4.8), ("shot-2", 0.8, 4.8), ("shot-3", 1.2, 7.2), ("shot-4", 1.0, 4.8), ("shot-5", 0.8, 4.8)],
@@ -49,7 +50,8 @@ FILMS = {
 SKIP = {(5, "shot-8"): (8.15, 9.6, 0.8, 1.75)}
 # Extra filters. Jambavan is gone in the last shot, so time passes in a dip to black; it
 # ends on a cut to black, a second before the end.
-EXTRA = {(6, "shot-7"): ",fade=t=out:st=6.7:d=0.45", (6, "shot-8"): ",fade=t=in:d=0.7,fade=t=out:st=6.2:d=0.04"}
+EXTRA = {(6, "shot-7"): ",fade=t=out:st=6.7:d=0.45", (6, "shot-8"): ",fade=t=in:d=0.7,fade=t=out:st=6.2:d=0.04",
+         ("ending", "shot-7", 2.95): ",crop=768:432:512:8,scale=1280:720:flags=lanczos,setsar=1"}
 WORLD = sys.argv[1] if len(sys.argv) > 1 else "1"
 WORLD = int(WORLD) if WORLD.isdigit() else WORLD
 CUT = FILMS[WORLD]
@@ -57,6 +59,7 @@ OUT = f"world{WORLD}" if isinstance(WORLD, int) else WORLD
 # 4.8 s is not a whole number of frames at 24 fps, so cut on the running total
 args, parts, frames, clock = [], [], 0, 0.0
 for i, (name, start, length, *white) in enumerate(CUT):
+    extra = EXTRA.get((WORLD, name), "") + EXTRA.get((WORLD, name, start), "")
     clock += length
     n = round(clock * 24) - frames
     frames += n
@@ -70,7 +73,7 @@ for i, (name, start, length, *white) in enumerate(CUT):
                      f"[r{i}][s{i}]xfade=duration={mix}:offset={a - start - mix:.3f}[t{i}]")
         src, start = f"[t{i}]", 0
     parts.append(f"{src}trim=start={start},setpts=PTS-STARTPTS,fps=24,trim=end_frame={n},setpts=PTS-STARTPTS,scale=1280:720,setsar=1"
-                 + (f",fade=t=in:d={white[0]}:color=white" if white else "") + EXTRA.get((WORLD, name), "") + f"[v{i}]")
+                 + (f",fade=t=in:d={white[0]}:color=white" if white else "") + extra + f"[v{i}]")
 graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(len(CUT))) + \
     f"concat=n={len(CUT)}:v=1,fade=t=in:d=0.5,fade=t=out:st={clock - 0.6}:d=0.6,format=yuv420p[v]"
 has = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout

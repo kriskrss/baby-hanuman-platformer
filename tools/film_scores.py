@@ -142,11 +142,11 @@ def film8():
     q.notes(0, "S6 S6 | D,6 P,6", bass, -1, 0.44, 0, 0.12)
     q.pads(0, ["S G P", "P, R N"], vel=0.34, attack=0.3, bright=2100)
     q.breath(0, "G'4 R'2 S'6 | S'2 D2 S'2 R'6", vel=0.46, send=0.5)
-    q.cue(36.0, 0.4)                                               # the ring; together at 40.9
+    q.cue(36.0, 0.4)                                               # the ring; together at 40
     q.pads(0, ["D, S G", "m, D S'", "S G P"], vel=0.24, attack=0.8, bright=1400, send=0.5)
     roll(q, 0, ["D, S G", "m, D S'", "S G P"], harp, "012321", 0.15, 0, 0.25, 0.5)
     q.breath(0, "P2 G1 S3 | D2 P1 m3 | G1 P1 S'4", sarangi, 0, 0.34, -0.1, 0.55)
-    shine(q, 37.8, 0.10); shine(q, 41.0, 0.15)
+    shine(q, 37.8, 0.10); shine(q, 40.0, 0.15)
     q.beat([2], "x..x..", bells, 0.12, 0.2, 0.5)
     q.cue(43.2, 0.4)                                               # a small girl and a lamp; lit at 45.9
     roll(q, 0, ["S G P", "D, S G", "P, R N"], felt, "0.1.2.", 0.13, -1, -0.15, 0.6)

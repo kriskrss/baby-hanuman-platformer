@@ -9,6 +9,7 @@ All wanted work for the game, most useful first. Keep it current.
 - [ ] Play the new powers and enemies by hand and tune how hard they are (so far only checked by the playtester and scripts)
 - [ ] Try a real Bluetooth controller on a phone (only tested with a simulated one)
 - [ ] Play it by hand on a real phone and in Safari (only tested in Chrome so far)
+- [ ] Cut shot 7b into the ending when Muse has made it: the grown Hanuman gives Sita the ring (until then the film stays close on Sita)
 - [ ] The village flags in the World 3 opening look like a modern national flag; shot 5b is on Muse's list
 
 ## Later

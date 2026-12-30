@@ -19,12 +19,18 @@ the game, edit the clips together, commit, or push.
 
 | Order | Film | Brief | Shots to make | Plays |
 |---|---|---|---|---|
-| 1 | 13, "The wind stops", one shot again | [cutscene-open-3/PROMPTS.md](cutscene-open-3/PROMPTS.md) | 5b | before level 11, where World 3 begins |
+| 1 | 8, "Someone reminded him", one shot again | [cutscene-ending/PROMPTS.md](cutscene-ending/PROMPTS.md), shot 7 | 7b | at the very end of the game |
+| 2 | 13, "The wind stops", one shot again | [cutscene-open-3/PROMPTS.md](cutscene-open-3/PROMPTS.md) | 5b | before level 11, where World 3 begins |
+
+**Shot 7b** is shot 7 again with its new prompt, saved as `clips/shot-7b.mp4`. Hanuman must be the grown young man of the
+other shots in that film. In the first take he was a small monkey.
 
 **Shot 5b** is shot 5 again, saved as `clips/shot-5b.mp4`. Use the same prompt and pictures, and add: "The small flags on
 the string are plain marigold yellow and red, one colour each, no stripes." In the first take they came out striped orange,
 white and green, like a modern national flag, and the story is set long, long ago. Everything else in that take was right.
 It is a nicety: the first take is in the game.
+
+This time make both.
 
 Done Dec 25, 2026: the [narration](narration/README.md), 172 lines at speed 135.
 

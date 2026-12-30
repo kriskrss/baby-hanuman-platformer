@@ -126,12 +126,12 @@ Fast, smooth tracking shot beside and a little behind him. Grown-up Hanuman, a t
 
 > **NARRATOR:** He found Sita and gave her Rama's ring, so she knew that help was coming. And in the end, she and Rama were together again.
 
-- **Direction:** Relief. Nobody is frightened in this shot.
-- **Attach:** `docs/cutscene-ending/refs/rama-sita.jpg`
-- **Save as:** `clips/shot-7.mp4`
+- **Direction:** Relief. Nobody is frightened in this shot. Hanuman is the grown man of shots 2 to 6.
+- **Attach:** `docs/cutscene-ending/refs/rama-sita.jpg`, `docs/cutscene-6/refs/grown-hanuman.jpg`
+- **Save as:** `clips/shot-7b.mp4` (in the first take, `shot-7.mp4`, he was a small monkey)
 
 ```text
-Medium shot, slow push in. In a moonlit garden of red ashoka flowers Sita, a gentle young woman in a red and gold sari with flowers in her dark hair, sits under a tree. A tiny Hanuman no bigger than a hand, with a tail and a saffron dhoti, kneels on a low branch in front of her and holds out a gold ring with both hands. She takes it, holds it to her heart, and her face fills with hope. The red petals rise and swirl across the whole picture, and when they clear it is sunny day and she stands smiling beside Rama, a calm young prince with blue skin, a gold crown, a bow on his shoulder and yellow silk, among garlands and lamps. Painterly 2D storybook animation, soft visible brushwork, thin dark-brown outlines, warm volumetric light, distance fading into pale haze, fluid hand-animated movement from the first frame to the last. Not photorealistic, not 3D. Every figure is dignified and kind. No text, no subtitles, no logos, no watermark, nobody who is not described here, no talking mouth movements, no camera shake. Keep faces and key action out of the bottom quarter of the frame.
+Medium shot, slow push in. In a moonlit garden of red ashoka flowers Sita, a gentle young woman in a red and gold sari with flowers in her dark hair, sits under a tree. Grown-up Hanuman, a tall, broad-shouldered, very strong young man with a human face, a short dark beard, a topknot, a saffron dhoti, gold armbands and a long brown tail, kneels on one knee on the grass at a respectful distance in front of her, seen in half profile from behind, his head bowed, and holds out a gold ring on his open palms. He is a man, the same size as in the other shots, not a child and not a monkey. She takes it, holds it to her heart, and her face fills with hope. The red petals rise and swirl across the whole picture, and when they clear it is sunny day and she stands smiling beside Rama, a calm young prince with blue skin, a gold crown, a bow on his shoulder and yellow silk, among garlands and lamps. Painterly 2D storybook animation, soft visible brushwork, thin dark-brown outlines, warm volumetric light, distance fading into pale haze, fluid hand-animated movement from the first frame to the last. Not photorealistic, not 3D. Every figure is dignified and kind. No text, no subtitles, no logos, no watermark, nobody who is not described here, no talking mouth movements, no camera shake. Keep faces and key action out of the bottom quarter of the frame.
 ```
 
 ## Shot 8. People still tell it: 7.2 s, so make at least 9 s
