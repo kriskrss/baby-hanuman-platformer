@@ -7,7 +7,8 @@ Claude cuts it up and puts it in the game.
 |---|---|---|---|
 | 1 | [Voices and places](1-sounds.md) | 15 | Real animal voices and background sound. Try one first: it depends on whether your tools can make sound. |
 | 2 | [Bosses, friends and what was missing](2-animation.md) | 16 | The bosses still do not really move. |
-| 3 | [Pictures](3-pictures.md) | 4 | App icon, shop banner, loading picture and a map. |
+| 3 | [Magic for the boss fights](4-boss-magic.md) | 12 | Light, lightning, shadow and shockwaves, on pure black. |
+| 4 | [Pictures](3-pictures.md) | 4 | App icon, shop banner, loading picture and a map. |
 
 ## How
 
@@ -23,7 +24,7 @@ Only add files to this folder. Do not change `refs/`, these lists or the game, a
 ## Check
 
 - [ ] **Sounds:** the file has sound, and there is no music and no person speaking in it.
-- [ ] **Clips:** the background stays one flat colour, the camera never moves, and the character stays whole, the same size and inside the frame.
+- [ ] **Clips:** the background stays one flat colour (pure black in the magic list), the camera never moves, and the character stays whole, the same size and inside the frame.
 - [ ] **Clips:** the face, clothes and colours do not change. Arms, legs, tails and trunks are never doubled or missing.
 - [ ] **Pictures:** no letters, no watermark, and Hanuman has a boy's face, one tail, two arms and two legs.
 - [ ] Nothing gory or frightening: this is a game for small children, about someone people pray to.
